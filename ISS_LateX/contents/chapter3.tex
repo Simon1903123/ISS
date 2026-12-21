@@ -1,0 +1,1239 @@
+\chapter{Authentication techniques and architectures}
+\raggedbottom % no stretched white space when a figure moves to the next page
+
+\section{What is authentication}
+
+\subsection{Definitions of authentication}
+There are three different definitions of \emph{authentication}:
+\begin{itemize}
+	\item \textbf{RFC-4949 (Internet security glossary)}:\\
+	      ``the process of verifying a claim that a system entity or system
+	      resource has a certain attribute value''
+	\item \textbf{\url{whatis.com}}:\\
+	      ``the process of determining whether someone or something is
+	      who or what it is declared to be''
+	\item \textbf{NIST IR 7298 (Glossary of Key Information Security Terms)}:\\
+	      ``verifying the identity of a user, process, or device, often as a
+	      prerequisite to allowing access to resources in an information
+	      system''
+\end{itemize}
+These definitions concern the authentication of an \emph{actor}, which can be not only a human being (interacting via software running on hardware) but also a software component or a hardware element (interacting via software). The common shorthand for authentication is \texttt{authN} or \texttt{authC}, while \texttt{authZ} is used for authorization, \textit{which is different but related} (see Chapter 1: authorization decides what an authenticated actor may do).
+
+\subsection{Authentication factors}
+To authenticate an actor, three categories of \textbf{authentication factors} can be used:
+\begin{itemize}
+	\item \textbf{Knowledge}: \emph{something only the user knows}, for example a static passphrase, a code, or a personal identification number.\\
+	      The associated risks concern how this knowledge is stored, how it is demonstrated, and how it is transmitted.
+	\item \textbf{Ownership}: \emph{something only the user possesses} (often called an ``authenticator''), for example a token, a smart card, or a smartphone.\\
+	      The associated risks concern the authenticator itself: it can be infected with malware, manufactured in a country that imposes government control, stolen, cloned, or used without the owner's authorization (e.g., an unlocked smartphone left unattended).
+	\item \textbf{Inherence}: \emph{something the user is}, for example a biometric characteristic (such as a fingerprint).\\
+	      The associated risks include counterfeiting and privacy concerns. Inherence factors are riskier than the previous ones because, for example, a biometric characteristic \emph{cannot be replaced when compromised}. For this reason, inherence factors should be limited to very secure environments, typically for local authentication only, as a mechanism to unlock a secret or a device.
+\end{itemize}
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter3/factors.png}
+	\caption{The three categories of authentication factors and their risks}
+	\label{fig:ch3-factors}
+\end{figure}
+
+\section{Digital authentication model (NIST SP 800-63B)}\label{chap:digital-auth-model}
+NIST describes digital authentication in two phases (Figure~\ref{fig:ch3-nist}).
+\begin{itemize}
+	\item \emph{Enrollment.} An actor who wants to use a system is called an \textbf{applicant}. If it already possesses an authenticator, it can provide it to the \textbf{CSP} (Credential Service Provider); otherwise, it can get one (for example, when a student enrols at the Politecnico, they receive a smart card that works as an authenticator). The CSP is the component that issues or enrols the user's credential and authenticator, and verifies and stores the associated attributes. When this procedure is completed successfully, the actor becomes a \textbf{subscriber}, i.e., an entity recorded in the authentication system.
+
+	\item \emph{Authentication.} Later, when the actor wants to use some network service, it is called a \textbf{claimant}, because it claims to be a valid user. An authentication protocol is run against a \textbf{verifier} to check this claim. When this process ends successfully, the actor becomes a subscriber \textbf{with an open authenticated session} with the \textbf{relying party}. The relying party is the end application, which requests the actor to be authenticated: it requests and receives an authN assertion from the verifier to assess the user's identity (and attributes). The verifier may communicate with the CSP to validate the binding between the authenticator used in the authentication protocol and the claimed credential.
+\end{itemize}
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter3/nist_model.png}
+	\caption{The NIST digital authentication model}
+	\label{fig:ch3-nist}
+\end{figure}
+
+\subsubsection{Recap}
+These roles may be separate or collapsed together. The table summarizes them, with two examples. On a \emph{Linux machine} used locally, enrollment creates a new user with a username (the credential) and a password (the authenticator); the operating system itself is the CSP; to use a service on the machine, the user performs a login, which is the verifier; the relying party is any software running on the machine that uses the identity proven by the login service. When Google Identity is used for other services, such as Doodle to schedule an appointment (Doodle offers to log in with Google or Facebook credentials), the relying party is Doodle, while the verifier (and also the CSP) is Google or Facebook.
+
+\begin{center}
+\small
+\begin{tabular}{p{0.15\linewidth}p{0.36\linewidth}p{0.16\linewidth}p{0.16\linewidth}}
+\hline
+\raggedright \textbf{Element} & \raggedright \textbf{What it is / does} & \raggedright \textbf{Linux machine} & \raggedright \textbf{Doodle with Google} \tabularnewline
+\hline
+\raggedright Credential & \raggedright Binds an authenticator to the subscriber via an ID; e.g., an X.509 certificate binds the identity and attributes written in it to the authenticator, i.e., the private key controlled by the user & \raggedright Username & \raggedright -- \tabularnewline
+\hline
+\raggedright Authenticator & \raggedright What the claimant uses to prove the claim & \raggedright Password & \raggedright -- \tabularnewline
+\hline
+\raggedright CSP & \raggedright Issues or enrols the user's credential and authenticator; verifies and stores the associated attributes & \raggedright Operating system & \raggedright Google or Facebook \tabularnewline
+\hline
+\raggedright Verifier & \raggedright Executes an authN protocol to verify possession of a valid authenticator and credential & \raggedright Login service & \raggedright Google or Facebook \tabularnewline
+\hline
+\raggedright Relying party & \raggedright Requests/receives an authN assertion from the verifier to assess the user's identity (and attributes) & \raggedright Any software using the login identity & \raggedright Doodle \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\section{Generic authentication protocol}
+Suppose that the user wants to access an application server (relying party); in this case, the server includes both the relying party and the verifier. The user is identified by a User ID and has a secret associated with it. Two different functions appear in the protocol:
+\begin{itemize}
+	\item $f$ is applied by the server to \emph{store} the secret: the verifier keeps a table with the User ID and the result of $f$ applied to the secret. The secret should never be stored in cleartext: if $f$ is the identity function, the secret is stored in cleartext, which is not recommended;
+	\item $F$ is applied by the user to \emph{prove} knowledge of the secret.
+\end{itemize}
+
+When the user wants to access the service, they receive an \textbf{authentication request}. They first provide the \textbf{User ID}; then the verifier sends a \textbf{proof request}, and the user replies with the \textbf{proof $ = F(S_{\mathrm{UID}})$}, i.e., the result of the function $F$ applied to the user's secret.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter3/generic_protocol.png}
+	\caption{Generic authentication protocol: $F$ proves the secret, $f$ stores it}
+	\label{fig:ch3-generic-protocol}
+\end{figure}
+
+In this scenario, several problems need to be addressed:
+\begin{itemize}
+	\item On the user side: how is the secret stored? How is it provided (e.g., a password typed on a keyboard can be disclosed by a keylogger)? Is the transmission of the proof secure?
+	\item On the server side: how are the secrets of the users stored? When a proof is received, how is it verified?
+\end{itemize}
+
+\subsection{Passwords (reusable)}
+Suppose that the secret is a \textbf{reusable password} (i.e., it is always the same). The user is identified by their User ID, and the secret is the password associated with that user. On the server side, there is a table containing the usernames and either the passwords in cleartext or a function $H$ computed over the passwords.
+
+Again, there is an \textbf{authentication request}, and the user sends their \textbf{UID}. Then a password request is made, and the user responds with \textbf{$P_{\text{UID}}$}.
+
+Assume that the network is secure and focus on the verifier's side. The client creates and transmits the proof typically with $F = I$, the identity function: the proof is the password sent in cleartext, which is of course dangerous.
+
+When the server receives the password, it must check whether it is correct. There are two cases:
+\begin{enumerate}
+	\item if the function $f$ used to store the password is the \textbf{identity function} ($f = I$), the server knows all the passwords in cleartext, and verifying them is simple. However, this is risky: whoever copies the database gains access to all the passwords;
+	\item (\emph{the suggested case}) $f$ is a \textbf{one-way hash} (a digest of the password): the server does not know the passwords in cleartext, but only their (unprotected) digests $H_{\mathrm{UID}}$. Access control is slightly more complex: when the proof is received, its hash is computed and compared with the hash stored in the password database. If the database is stolen, the attacker does not obtain the passwords in cleartext.
+\end{enumerate}
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter3/reusable_password_verification.png}
+	\caption{Reusable password: how the server verifies it, with $f = I$ or with a one-way hash}
+	\label{fig:ch3-reusable-password-verification}
+\end{figure}
+
+\subsubsection{Problems of reusable passwords}
+Password-based authentication is convenient for the user only if they have to remember just one reusable password. Unfortunately, many applications require several passwords, which a person cannot remember, so they end up stored on the user's side, a source of insecurity. The \textbf{disadvantages} of password-based authentication are:
+\begin{itemize}
+	\item \textbf{User-side password storage}: the password may be written on a post-it, or kept in a client-side password manager (also called password wallet), which stores it encrypted, typically with a single passphrase;
+	\item \textbf{Guessable passwords};
+	\item \textbf{Server-side password storage}: the server must know the password in cleartext or an unprotected digest of it (dictionary attack, Section~\ref{sec:ch3-dictionary});
+	\item \textbf{Sniffing}: the password can be sniffed while it is sent across the network;
+	\item \textbf{DB attacks}: the password DB at the verifier can be attacked (if it contains plaintext or only obfuscated passwords);
+	\item \textbf{Password guessing}: very dangerous if it can be done offline, for example against a list of password hashes;
+	\item \textbf{Password enumeration}: possible if the password is limited in length or character type, or if the authN protocol does not block repeated attempts;
+	\item \textbf{Password duplication}: the same password is used for different services. If the user has the same password for a high-security service and for a weaker one, an attacker can discover it on the weaker system and access the high-security one;
+	\item \textbf{Cryptography aging}: the solution adopted to verify the secret should not be tied to a specific cryptographic algorithm, otherwise it is difficult to change the algorithm when new attacks or more computing power appear;
+	\item \textbf{Password capture} via server spoofing and phishing;
+	\item \textbf{MITM attacks}.
+\end{itemize}
+
+\subsubsection{Password best practice}
+\begin{itemize}
+	\item Use a \textbf{mixture} of alphabetic characters (both uppercase and lowercase), digits, and special characters. Unfortunately, many systems do not allow special characters or limit the password length.
+	\item Use a \textbf{long} password, preferably at least 8 characters long.
+	\item \textbf{Avoid using dictionary words}, as attackers often use dictionaries of multiple languages.
+	\item \textbf{Change your password frequently}. If the same password is kept for a long time, attackers have more time for their computations. Changing it at least once or twice a year reduces the window of exposure.
+	\item Whenever possible, \textbf{consider not using passwords}; however, this may be unavoidable unless biometric techniques are used.
+\end{itemize}
+
+\subsubsection{Storing passwords}
+\paragraph{Storing passwords on the server-side}
+\begin{itemize}
+	\item Never store passwords in cleartext.
+	\item If the password is \textbf{encrypted}, the server must have access to the encryption key in cleartext, which is a security concern. It is better to \textbf{store a password digest}. However, beware of dictionary attacks, which can be sped up with \textbf{rainbow tables}. To mitigate these attacks, an unpredictable element called \textbf{salt} can be introduced (Section~\ref{sec:ch3-salt}).
+\end{itemize}
+
+\paragraph{Storing passwords on the client-side}
+\begin{itemize}
+	\item Passwords should be memorized by the user.
+	\item If there are many passwords to manage, consider using an encrypted file or a password wallet.
+\end{itemize}
+
+\subsection{The ``Dictionary'' Attack}\label{sec:ch3-dictionary}
+If the plain hash of a password is stored, dictionary attacks are possible under two hypotheses:
+\begin{enumerate}
+	\item the hash algorithm is known;
+	\item there is a leakage of information, so that the attacker has a copy of the \textbf{password hash values}.
+\end{enumerate}
+Hashes are not invertible, but the attacker can perform a \textbf{pre-computation}. So, even before having any password hash, the attacker can decide that it is worthwhile to prepare an attack against passwords stored as plain SHA-1 hashes.
+
+The attacker obtains a dictionary containing not only the Italian language but all possible languages, typically extended with words such as names of famous people. Here, ``word'' means a whole potential passphrase, not a part of it. For each word in the dictionary, the attacker computes its hash and stores it in a database, paired with the word.
+
+The main hypothesis is that the user has chosen one of the words contained in the dictionary. The attack proceeds as follows:
+\begin{enumerate}
+	\item At some point, the attacker obtains a password hash HP because of a leakage.
+	\item The attacker performs a simple \textbf{lookup}:
+	      \( w = \mathrm{lookup}(\mathrm{DB}, \mathrm{HP}) \),
+	      where DB is the precomputed database: the lookup searches for a tuple whose hash equals HP.
+	\item If the response is positive, the password is the word $w$. If not, the password is not in the dictionary.
+\end{enumerate}
+
+\textbf{Pre-computation} is the key: if the attacker waited until obtaining a copy of the password hash and only then started computing the hashes, it could be too late, because the password could have been changed in the meantime.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter3/dictionary_attack.png}
+	\caption{Dictionary attack: pre-computation first, then a simple lookup on the leaked hash}
+	\label{fig:ch3-dictionary-attack}
+\end{figure}
+
+\subsection{Rainbow table}
+A dictionary attack can be made faster and more effective with the \textbf{rainbow table} technique. It is still a \textit{dictionary attack}, \emph{but it involves a trade-off between space and time}. A complete table, with all possible passwords and their hashes, makes the lookup fast but requires a huge database. A rainbow table stores far fewer rows, and spends a bit more time to find the password when the corresponding hash is present. This is an improvement because \emph{it makes an exhaustive attack feasible for certain password sets}.
+
+Imagine creating a rainbow table to attack a password that is known to contain 12 digits. The exhaustive attack would require $10^{12}$ rows, each containing a password and its hash. A rainbow table can reduce the number of rows by a factor of 1000: we get a database of $10^9$ rows, where each row represents 1000 passwords. To achieve this, we use the \textbf{reduction function}:
+\[
+	r: h \Rightarrow p
+\]
+$r$ takes a hash as input and creates one possible password. \textbf{Beware that this is NOT the inverse of the hash ($h^{-1}$)}, which does not exist: it is just a mapping that, from a hash, creates one of the possible passwords of the whole set. In other words, the reduction function is a different function whose domain and codomain are \emph{swapped with respect to the hash function}.
+
+For other information, see \url{https://en.wikipedia.org/wiki/Rainbow_table}.
+
+\paragraph{Pre-computation}
+The pre-computation works as follows (Figure~\ref{fig:ch3-rainbow}):
+\begin{enumerate}
+	\item Select $10^9$ distinct passwords (the desired size), called $P$.
+	\item For each of them, start the computation from that password and iterate 1000 times: each time, compute the hash of the current password (called $k$), then apply the reduction function to go from $k$ to another possible password.
+	\item At the end, store in the database the starting password $P$ together with the result of the last reduction (called $p$).
+	\item The entry implicitly represents all the 1000 passwords of the chain. Note that no hash is stored.
+\end{enumerate}
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter3/rainbow_chain.png}
+	\caption{Rainbow table: one chain in the pre-computation, and the attack}
+	\label{fig:ch3-rainbow}
+\end{figure}
+
+\paragraph{Attack}
+The attack proceeds as follows:
+\begin{enumerate}
+	\item $\mathrm{HP}$ is the leaked hash of a password;
+	\item iterate at most 1000 times: each time, apply the reduction function to derive a possible password $p$ from the current hash value;
+	\item search the database for a row whose end of chain is $p$. If it exists, we have found the chain containing that hash; otherwise, compute a new value $k$ by hashing $p$, and repeat from step 2 with $k$;
+	\item after finding the chain, recompute it from its starting password $P$, to identify the password whose hash matches HP.
+\end{enumerate}
+
+Since the reduction function goes from a hash to one possible password, two different hashes can generate the same password, so two chains can merge: this is called \textbf{fusion}. To avoid it, instead of a single reduction function, a set of n reduction functions is used, one for each reduction step. Pre-computed rainbow tables for various hash functions and password sets (e.g., SHA1 for alphanumeric passwords) are on sale on the Internet, and this technique is used by various attack programs.
+
+\subsection{Using salt in storing passwords}\label{sec:ch3-salt}
+The critical point of the previous attacks is the pre-computation performed by the attacker. Without the rainbow table and without the database built from the dictionary, the attack would take a lot of time. Therefore, \textbf{do not provide the attacker with the information needed for pre-computation}, which is based on the idea that the attacker may guess the password (through the dictionary).
+
+\begin{itemize}
+	\item With the following technique, even if the attacker can guess a possible password, they cannot prepare the hash table, because every time a User ID is created, the system generates a \textbf{salt} that is different for each user.\\
+	      The salt is a random (unpredictable) and long (increased dictionary complexity) string of bytes. Users do not have to memorize the salt, which should contain rarely used or control characters.\\
+	      The hash is computed over the password concatenated with the salt:\\
+	      $\mathrm{HP} = hash(pwd | salt)$;
+	\item The verifier stores UID, $\mathrm{HP}_{\mathrm{UID}}$ and $salt_{\mathrm{UID}}$.\\
+	      Whoever steals the database also gets the salts, but only then can the computation start: it requires a lot of time, and meanwhile the password could be changed. Additionally, users with the same password have different HP.
+\end{itemize}
+
+This makes pre-computed dictionary attacks (including those based on rainbow tables) nearly impossible: the attacker can start only after stealing the database, and must repeat the work for each user.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter3/salt.png}
+	\caption{Plain digest versus salted digest: with the salt, equal passwords give different hashes}
+	\label{fig:ch3-salt}
+\end{figure}
+
+\subsubsection{Example: Passwords in Linux}
+Passwords were originally stored in \texttt{/etc/passwd}, hashed with a DES-based hash function named \texttt{crypt()}. Since \texttt{/etc/passwd} must be world-readable (it contains usernames, UID, GID, home, shell, etc.), the passwords have been moved to \texttt{/etc/shadow}, readable only by system processes. Passwords are stored in the following form (see \texttt{crypt(5)}):
+
+\begin{verbatim}
+  $id$salt$hashedpwd
+\end{verbatim}
+Different hash functions are used depending on the ID, for example:
+\begin{itemize}
+	\item 1 = MD5, \ldots, 5 = SHA-256, 6 = SHA-512, \ldots
+\end{itemize}
+If \texttt{\$id\$salt} is absent, the old DES-based hash is used (with a 12-bit salt, and the password truncated to 8 characters): danger! Some algorithms have an adjustable complexity, to counter brute-force attacks.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.85\linewidth]{images/chapter3/linux_shadow.png}
+	\caption{Format of a password entry in \texttt{/etc/shadow}}
+	\label{fig:ch3-linux-shadow}
+\end{figure}
+
+\begin{casehistory}{The LinkedIn Attack}
+	In June 2012, someone was able to copy 6.5 million passwords from LinkedIn, which were unsalted plain SHA-1 hashes. The person published those hashes on the Internet and asked for crowdsourcing, i.e., cooperative password cracking (computing the SHA-1 hash of words and checking whether someone finds a match). At least 236,578 passwords were found before Interpol was able to ban the website that published the password hashes.
+
+	Note that, at the same time, LinkedIn found out that its app for iPad/iPhone was sending in clear sensitive data (not relevant to LinkedIn!).
+\end{casehistory}
+
+\subsubsection{Example: Passwords in MySQL}
+\textbf{MySQL} is a database that stores usernames and passwords in the ``user'' table. MySQL (from v4.1) uses a \textbf{double hash (without salt!)} to store passwords:
+\[
+	\texttt{SHA-1(SHA-1(password))}
+\]
+The hex encoding of the result is stored, preceded by * (to distinguish this case from MySQL versions < 4.1). For example, for the password ``Superman!!!'', the field \texttt{user.password} is
+\begin{verbatim}
+    user.password = *868E8E4F0E782EA610A67B01E63EF04817F60005
+\end{verbatim}
+To verify that this is the double hash of the word, you can use the following command on Linux:
+\begin{verbatim}
+  $ echo -n "Superman!!!" | sha1sum | xxd -r -p | sha1sum
+\end{verbatim}
+This is the standard way for MySQL to store passwords, and it is not secure: it is advisable to change it and use a salted approach.
+
+The table summarizes the ways of storing passwords on the server.
+
+\begin{center}
+\small
+\begin{tabular}{p{0.15\linewidth}p{0.24\linewidth}p{0.27\linewidth}p{0.18\linewidth}}
+\hline
+\raggedright \textbf{Storage} & \raggedright \textbf{What the server keeps} & \raggedright \textbf{If the database is stolen} & \raggedright \textbf{Example} \tabularnewline
+\hline
+\raggedright Cleartext ($f = I$) & \raggedright The passwords & \raggedright The attacker gets all the passwords & \raggedright -- \tabularnewline
+\hline
+\raggedright Encrypted & \raggedright The encrypted passwords, and the key in cleartext & \raggedright With the key, the attacker gets all the passwords & \raggedright -- \tabularnewline
+\hline
+\raggedright Plain digest & \raggedright $H_{\mathrm{UID}}$, unprotected digest & \raggedright Pre-computed dictionary attacks and rainbow tables & \raggedright MySQL, LinkedIn \tabularnewline
+\hline
+\raggedright Salted digest & \raggedright $\mathrm{HP}_{\mathrm{UID}}$ and $salt_{\mathrm{UID}}$ & \raggedright No pre-computation: slow attack, per user & \raggedright Linux \texttt{/etc/shadow} \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\section{Strong (peer) authN}
+Recently, there has been a growing emphasis on moving away from standard authentication methods and adopting strong peer authentication. Specifications consistently request it, but they often do not define it formally, or define it in multiple, potentially confusing ways.
+
+\subsection{ECB Definition for Internet Banking}
+According to the European Central Bank (ECB; not to be confused with the ECB mode of Chapter 2), \emph{strong customer authentication (authN) is a procedure based on the use of two or more of knowledge, ownership, and inherence.} The selected elements must be \emph{mutually independent}, so that the breach of one does not compromise the others. At least one element should be non-reusable and non-replicable (except for inherence), and not capable of being surreptitiously stolen via the Internet. The procedure should be designed to protect the confidentiality of the authentication data; for example, if a password is used, it cannot be sent in clear text.
+
+\subsection{PCI-DSS Definition for Payment with Credit Cards}
+According to the PCI-DSS definition, which applies to payments with credit cards, starting from v3.2 multi-factor authentication (MFA) is required for access into the cardholder data environment (CDE). This requirement applies regardless of whether the network is trusted or untrusted, and it is also mandatory for administrators accessing the CDE.
+
+The only exception is direct console access, which is protected by physical security measures (e.g., entering the room where the server is located). For remote access, MFA is always required, especially from untrusted networks, and for users and third parties (e.g., maintenance).
+
+This was a best practice until January '18, and became mandatory thereafter.
+
+\textbf{Remember}: MFA does \textbf{not} mean using the same factor twice, like using two passwords.
+
+\subsection{Other definitions}
+According to the \textit{Handbook of Applied Cryptography},\\
+authentication is a \textbf{cryptographic challenge-response identification protocol}.
+
+More in general, it is a technique resisting a well-defined set of attacks.
+
+An authN technique can be classified as strong or weak depending on the attack model:
+\begin{itemize}
+	\item e.g., users of Internet Banking follow the ECB definition;
+	\item e.g., employees of a PSP (Payment Service Provider) adhere to the PCI-DSS definition.
+\end{itemize}
+
+In general, pay attention to your specific application field, because it defines the types of risks and the level of strength required for your strong authentication.
+
+\section{Challenge-Response Authentication (CRA)}
+\textbf{Idea.} The secret never travels. The verifier sends a fresh question (the \emph{challenge}), the claimant computes an answer from the challenge and its secret, and the verifier repeats the same computation and compares. CRA is one way to implement strong authentication.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter3/cra_generic.png}
+	\caption{Generic challenge-response authentication (CRA)}
+	\label{fig:ch3-cra-generic}
+\end{figure}
+
+\paragraph{Step by step} (Figure~\ref{fig:ch3-cra-generic})
+\begin{enumerate}
+	\item The claimant declares who it is (ID).
+	\item The verifier sends a challenge $C$, a random nonce.
+	\item The claimant computes the response $R = f(K, C)$ with its secret $K$ and sends it.
+	\item The verifier computes $f(K, C)$ on its side: if the result equals $R$, the claimant knows $K$.
+\end{enumerate}
+
+\subsubsection{General issues of CRA: the two rules}
+\begin{itemize}
+	\item \textbf{The challenge must be non-repeatable} (a random nonce): otherwise an attacker records an old response and \emph{replays} it.
+	\item \textbf{The function $f$ must be non-invertible}: otherwise whoever listens to $C$ and $R$ computes the secret as $K = f^{-1}(R, C)$.
+\end{itemize}
+
+\subsection{Symmetric CRA}
+\textbf{Idea.} Claimant and verifier share the same secret $K_{ID}$ (typically derived from the password), and $f$ is usually a hash: $r = h(K_{ID}, C)$.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter3/cra_symmetric.png}
+	\caption{Symmetric CRA: the verifier must know $K_{ID}$ in cleartext}
+	\label{fig:ch3-cra-symmetric}
+\end{figure}
+
+\subsubsection{General issues of Symmetric CRA}
+\begin{itemize}
+	\item \textbf{Fast}: a hash is faster than encryption. SHA-1 is deprecated, SHA-2 recommended, SHA-3 is the future.
+	\item \textbf{Weak point}: to recompute $r$, the verifier must know $K_{ID}$ \emph{in cleartext}. The table $\{ID : K_{ID}\}$ becomes a target: whoever steals it can impersonate every user (Figure~\ref{fig:ch3-cra-symmetric}, right).
+	\item \textbf{SCRAM} (Salted CRA Mechanism) fixes this: the verifier keeps \emph{hashed} passwords instead of cleartext keys. It also adds \emph{channel binding} (the authentication is tied to the secure channel in which it runs) and \emph{mutual authentication}, while so far only one side was authenticated.
+\end{itemize}
+
+\subsubsection{Mutual symmetric CRA (v1)}
+\noindent
+\begin{minipage}{0.4\textwidth}
+	Both sides authenticate; Alice and Bob share $K_{AB}$ (encryption instead of a hash: same idea).
+	\begin{enumerate}
+		\item Alice: ``I'm Alice'' ($A$).
+		\item Bob sends a challenge $C_B$.
+		\item Alice answers $\mathrm{enc}(K_{AB}, C_B)$: Alice is authenticated.
+		\item Alice sends her challenge $C_A$.
+		\item Bob answers $\mathrm{enc}(K_{AB}, C_A)$: Bob is authenticated.
+	\end{enumerate}
+	Nonces prevent replay. \textbf{Beware!} Outdated and insecure.
+\end{minipage}%
+\hspace{0.05\textwidth}%
+\begin{minipage}{0.55\textwidth}
+	\centering
+	\includegraphics[width=\linewidth]{images/chapter3/mutual_cra_v1.png}
+\end{minipage}
+
+\subsubsection{Mutual symmetric CRA (v2)}
+\noindent
+\begin{minipage}{0.4\textwidth}
+	IBM (SNA network) packed the same messages into \textbf{3 instead of 5}, for performance.
+	\begin{enumerate}
+		\item Alice sends $A$ \emph{and} her challenge $C_A$.
+		\item Bob answers $\mathrm{enc}(K_{AB}, C_A)$ \emph{and} adds his challenge $C_B$.
+		\item Alice answers $\mathrm{enc}(K_{AB}, C_B)$.
+	\end{enumerate}
+	It looks equivalent to v1 in function and security, \emph{but it is not}: see the attack below.
+\end{minipage}%
+\hspace{0.05\textwidth}%
+\begin{minipage}{0.55\textwidth}
+	\centering
+	\includegraphics[width=\linewidth]{images/chapter3/mutual_cra_v2.png}
+\end{minipage}
+
+\subsubsection{Attack to the mutual symmetric CRA (v2)}
+\noindent
+\begin{minipage}{0.4\textwidth}
+	Mike pretends to be Alice and makes \textbf{Bob answer his own challenge}.
+	\begin{enumerate}
+		\item Mike sends $A$, $C_A$.
+		\item Bob replies $C_B$, $\mathrm{enc}(K_{AB}, C_A)$. Mike cannot answer $C_B$: he does not know $K_{AB}$.
+		\item Mike opens a \textbf{second connection} and sends $A$, $C_B$: Bob's own challenge.
+		\item Bob replies $C_C$, $\mathrm{enc}(K_{AB}, C_B)$: exactly the missing answer.
+		\item Back on connection 1, Mike sends it: Bob accepts him as Alice.
+	\end{enumerate}
+	This is a \emph{reflection} attack. \emph{Countermeasure: limit the connections.}
+\end{minipage}%
+\hspace{0.05\textwidth}%
+\begin{minipage}{0.55\textwidth}
+	\centering
+	\includegraphics[width=\linewidth]{images/chapter3/reflection_attack.png}
+\end{minipage}
+
+\subsubsection{GSM (in)security}
+\textbf{Idea.} GSM (\emph{Global System for Mobile Communications}) authentication is a real symmetric CRA: the SIM proves to the network that it knows a secret key, without sending it. It is also the classic example of \emph{security through obscurity} (Chapter 2) going wrong.
+
+\paragraph{Who holds what} The SIM (\emph{Subscriber Identity Module}) holds the \textbf{individual subscriber authentication key} $Ki$, a 128-bit secret shared with the operator's Authentication Centre (AC). The phone (Mobile Station, \textbf{MS}) talks to the network through the Base Station (\textbf{BS}).
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter3/gsm_auth.png}
+	\caption{GSM authentication (A3, A8, A5) and how COMP128 produces SRES and $Kc$}
+	\label{fig:ch3-gsm-auth}
+\end{figure}
+
+\paragraph{GSM Security Overview} (Figure~\ref{fig:ch3-gsm-auth}, left)
+\begin{enumerate}
+	\item The BS sends a random 128-bit challenge $C$.
+	\item The SIM computes the 32-bit response $\mathrm{SRES} = A3(C, Ki)$ and the session key $Kc = A8(C, Ki)$.
+	\item The phone sends SRES; the network, which knows $Ki$, computes the same value and compares.
+	\item From now on the traffic is encrypted with A5, using $Kc$.
+\end{enumerate}
+SRES means \emph{Signed RESponse}, but despite its name it is \textbf{not a digital signature} (no public key is involved): it is a \textbf{keyed digest}.
+
+\paragraph{The three confidential algorithms}
+\begin{center}
+\small
+\begin{tabular}{p{0.1\linewidth}p{0.2\linewidth}p{0.58\linewidth}}
+\hline
+\textbf{Alg.} & \textbf{Where} & \textbf{Role} \tabularnewline
+\hline
+A3 & SIM & authentication: computes SRES \tabularnewline
+A8 & SIM & generates the symmetric session key $Kc$ \tabularnewline
+A5 & mobile device & stream cipher for the traffic. A5/1 is the most used; A5/2 is \emph{intentionally weakened} in some regions for surveillance; A5/3, based on the Kasumi block cipher, is not widely used \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph{COMP128} Mobile Network Operators (MNOs) choose A3, A8 and A5. Typically A3 and A8 are built with the same secret function COMP128 (Figure~\ref{fig:ch3-gsm-auth}, right): one computation $Z = \mathrm{COMP128}(C, Ki)$, all values 128 bits long, gives both outputs:
+\[
+	\mathrm{SRES} = msb(32, Z) \qquad\qquad Kc = lsb(54, Z)
+\]
+
+\paragraph{Why it broke} GSM violates Kerckhoffs' principle: the algorithms were secret, designed by a small group with no external review, and the design was weak. \textbf{COMP128-1} falls to chosen-challenge and differential cryptanalysis: about \textbf{150,000 challenges} are enough to compute $Ki$. With $Ki$ the attacker can:
+\begin{itemize}
+	\item \textbf{clone the SIM}: a copy with the same $Ki$ answers every challenge;
+	\item \textbf{decrypt the traffic}: $C$ travels in clear, so $Kc = A8(C, Ki)$.
+\end{itemize}
+In CRA terms, COMP128-1 is in practice \emph{invertible}: it breaks the second rule of CRA.
+
+\subsection{Asymmetric CRA}
+\textbf{Idea.} The secret is a private key that only the claimant owns; the verifier knows only the public key, so it stores \emph{no secret}.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter3/cra_asymmetric.png}
+	\caption{Asymmetric CRA: only the owner of the private key can recover $R$}
+	\label{fig:ch3-cra-asymmetric}
+\end{figure}
+
+\paragraph{Step by step} (Figure~\ref{fig:ch3-cra-asymmetric})
+\begin{enumerate}
+	\item The claimant sends its X.509 certificate, which binds its identity to its public key ($ID.PK$).
+	\item The verifier checks that ID is registered, picks a random nonce $R$, encrypts it with the public key and sends the challenge $\mathrm{enc}(ID.PK, R)$.
+	\item The claimant decrypts it with its private key $ID.SK$ and returns the result.
+	\item If the result equals $R$, the claimant has proven possession of $ID.SK$.
+\end{enumerate}
+
+\paragraph{Asymmetric CRA: analysis} It is \emph{the strongest usable mechanism}, and it requires no secret at the verifier. It is always used for \emph{peer authentication} (client and server) in IPsec, SSH and TLS, and it is the basis of FIDO (Section~\ref{chap:fido}). Downsides:
+\begin{itemize}
+	\item \textbf{Slowness}: asymmetric cryptography is slow.
+	\item \textbf{Unintentional signature} (Figure~\ref{fig:ch3-cra-unintentional-signature}): decrypting and signing are the \emph{same} computation with the private key. A malicious verifier can send the hash of a document as ``challenge'' and get it signed. Countermeasure: the claimant accepts only challenges in a \emph{specific format}.
+	\item \textbf{PKI issues}: trusted roots, name constraints, revocation. They disappear if the verifier stores $ID.PK$ directly, as SSH does, but then the PKI effort moves to the verifier, with the risk that someone alters the stored key.
+\end{itemize}
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.9\linewidth]{images/chapter3/cra_unintentional_signature.png}
+	\caption{Unintentional signature: a ``challenge'' that is really the hash of a document}
+	\label{fig:ch3-cra-unintentional-signature}
+\end{figure}
+
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.33\linewidth}p{0.33\linewidth}}
+\hline
+\raggedright & \raggedright \textbf{Symmetric CRA} & \raggedright \textbf{Asymmetric CRA} \tabularnewline
+\hline
+\raggedright Secret & \raggedright A key $K_{ID}$ shared by Claimant and Verifier (typically the password) & \raggedright The private key $ID.SK$, owned only by the Claimant \tabularnewline
+\hline
+\raggedright Stored at the Verifier & \raggedright $K_{ID}$ in cleartext (SCRAM: hashed passwords) & \raggedright No secrets: the certificate or $ID.PK$ \tabularnewline
+\hline
+\raggedright Speed & \raggedright Fast (hash function) & \raggedright Slow (asymmetric cryptography) \tabularnewline
+\hline
+\raggedright Main risks & \raggedright Attacks against the $\{ID: K_{ID}\}$ table; reflection attack on mutual v2 & \raggedright Unintentional signature; PKI issues \tabularnewline
+\hline
+\raggedright Examples & \raggedright GSM, SCRAM & \raggedright IPsec, SSH, TLS, FIDO \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\section{One-time password (OTP)}
+\textbf{Idea.} Each password is valid for a \textbf{single} authentication. If someone intercepts it, it is already used up.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter3/otp_list.png}
+	\caption{One-time passwords: each password of the list is used only once}
+	\label{fig:ch3-otp-list}
+\end{figure}
+
+The claimant sends its user ID; the server asks for a specific password of a list, e.g. number 48 if $P49_{UID}$ and $P50_{UID}$ are already used; the user sends $P48_{UID}$, which is marked as used (Figure~\ref{fig:ch3-otp-list}). The server keeps a table with the UIDs and a secret $S_{UID}$ used to generate the passwords (unknown to the user): it repeats the generation and compares.
+
+\paragraph{Summary}
+\begin{itemize}
+	\item[$+$] \textbf{Immune to sniffing}: passwords can even travel in plaintext, the next login uses a different one.
+	\item[$-$] \textbf{Subject to MITM}: an attacker playing the verifier gets a fresh, valid password and uses it at once. \textbf{Verifier authentication is essential.}
+	\item[$-$] Provisioning: many passwords to manage, and they may run out.
+	\item[$-$] Typing them is hard: they are random and complex, to prevent guessing.
+\end{itemize}
+
+\paragraph{OTP provisioning to the users} On a device without computing capabilities, or on an untrusted workstation: a \textbf{sheet of paper} with pre-computed passwords, or a \textbf{hardware authenticator} (crypto token) that stores or generates them. On a smart, trusted device (smartphone, laptop): a dedicated \textbf{app} computes them automatically.
+
+\subsection{The S/KEY system}
+\textbf{Idea.} The first OTP (Bell Labs, 1981). The user builds a \textbf{hash chain} from a secret; the verifier stores only the last link and asks for the passwords \textbf{backwards}.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter3/skey_chain.png}
+	\caption{S/KEY: hash chain generated by the user and used in reverse order}
+	\label{fig:ch3-skey-chain}
+\end{figure}
+
+\begin{enumerate}
+	\item \textbf{Setup}: the user generates a secret $S_{ID}$ and computes $P_1 = h(S_{ID})$, $P_2 = h(P_1)$, \ldots, $P_N = h(P_{N-1})$. The verifier stores only $P_N$, which is never used directly.
+	\item \textbf{Login}: the verifier asks for $P_{N-1}$ and receives $X$.
+	\item \textbf{Check}: if $h(X) \neq P_N$ then FAIL; else OK, and $X$ is stored as the new last value (next time it asks for $P_{N-2}$).
+\end{enumerate}
+\textbf{Why backwards?} From a used password you cannot compute the next one requested, because the hash is not invertible; and the verifier never needs to know the secret. RFC-1760, MD4 (other hashes possible); S/KEY is an \emph{off-line} (pre-computed) OTP. As every OTP it suffers \textbf{MITM}: use it with \textbf{server authentication}.
+
+\paragraph{S/KEY - generation of the password list} The user types a passphrase (PP, at least 8 characters, secret) concatenated with a \textbf{seed} sent in cleartext by the server: the same passphrase can serve several servers (different seeds) and be reused by changing the seed. The 128-bit MD4 result is folded into 64 bits by XORing the first and third 32-bit groups, and the second and fourth.
+
+\paragraph{S/KEY - passwords} 64 bits would be 16 hexadecimal characters, so they are typed as \textbf{six short English words} from a dictionary of $2^{11} = 2048$ (e.g., 0 = A, 1 = ABE, 2 = ACE): each word encodes 11 bits, six words give 66 bits, i.e., 64 bits of password plus 2 of checksum. Example: ``YOU SING A NICE OLD SONG'' = 1D6E5001884BD711 (hex). The sentence means nothing: it is only a friendly encoding. \textbf{Client and server must share the same dictionary.}
+
+\subsection{Time-based OTP}
+\textbf{Idea.} The password depends on the \textbf{time} and on the user's secret, so it changes by itself every few seconds:
+\[
+	p(ID, t) = h(t, S_{ID})
+\]
+Claimant and verifier own the same secret and synchronized clocks, so each of them can compute the same password on its own (Figure~\ref{fig:ch3-totp-timeline}).
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter3/totp_timeline.png}
+	\caption{TOTP: the messages exchanged and the authentication window}
+	\label{fig:ch3-totp-timeline}
+\end{figure}
+
+\paragraph{Step by step}
+\begin{enumerate}
+	\item The claimant asks for access.
+	\item The verifier sends an authentication request.
+	\item The claimant reads the value shown by its device (authenticator), the password of the current timeslot, and sends its ID plus this value $X$.
+	\item The verifier takes $S_{ID}$ from its table, computes the password with \emph{its own} clock, and compares.
+\end{enumerate}
+
+\paragraph{The authentication window} Sending the password takes time and clocks drift, so time is quantized into \textbf{timeslots} (usually 30 to 60 seconds) and the verifier also accepts the slot before and the slot after its own:
+\[
+	X == p(ID, t) \quad \Vert \quad X == p(ID, t - 1) \quad \Vert \quad X == p(ID, t + 1)
+\]
+where $t$ is the timeslot and ``$\Vert$'' means \texttt{logical or}, not concatenation. It requires local computation at the subscriber and clock synchronization (or tracking each subscriber's time shift).
+
+\paragraph{Limits}
+\begin{itemize}
+	\item \textbf{One authentication per timeslot}: unsuitable, for example, for a broker running many transactions concurrently.
+	\item \textbf{Sensitive database}: the verifier stores the secret of every user; if it is stolen, the attacker computes anyone's passwords. It happened with \emph{RSA SecurID}.
+	\item \textbf{Time-based attacks} against both subscribers and verifier (Figure~\ref{fig:ch3-totp-time-attack}), described below.
+\end{itemize}
+
+\paragraph{Time-based attacks} Clients and servers synchronize their clocks with an external source, so whoever controls that source controls ``time'': for example a \textbf{fake NTP} (Network Time Protocol) server, or a mobile network \textbf{femtocell} (a small cellular base station that also gives the time to phones).
+\begin{itemize}
+	\item \textbf{Against the subscriber} (A): the attacker sets the token's clock \emph{forward} to slot $t+N$. The token produces $h(t+N, S_{ID})$, useless today and therefore unnoticed. The attacker collects it and, when real time reaches $t+N$, uses it to log in.
+	\item \textbf{Against the verifier} (B): the attacker sets the verifier's clock \emph{back} to an old slot $t_0$. A password sniffed at $t_0$, normally expired, becomes valid again and can be replayed.
+\end{itemize}
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.9\linewidth]{images/chapter3/totp_time_attack.png}
+	\caption{Time-based attacks: a fake time source moves the clock of the token (A) or of the verifier (B)}
+	\label{fig:ch3-totp-time-attack}
+\end{figure}
+
+\paragraph{A TOTP example: RSA SecurID} A physical token that \textbf{continuously displays} the current password (token code): whoever reads it can use it. Hence a second factor, a PIN: owning the device plus knowing the PIN.
+\begin{itemize}
+	\item \textbf{Standard token}: the claimant sends $\{user, PIN, tokencode(seed, time)\}$ in clear, so the PIN can be sniffed.
+	\item \textbf{Pin-pad token}: the PIN is typed on the device and enters the computation, so only $\{user, tokencode^*(seed, time, PIN)\}$ travels. Based on user and PIN, the verifier checks $TC_{-1}$, $TC_{0}$, $TC_{+1}$, as in any TOTP.
+	\item \textbf{Two PINs}: the normal one, and a \emph{duress code} that authenticates but raises an alarm (e.g., when a criminal forces the user to log in).
+\end{itemize}
+
+\paragraph{SecurID: architecture} Besides the token, RSA provides the \textbf{ACE} (Access Control Engine): the \textbf{ACE server} is the verifier, and an \textbf{ACE client} is installed on every relying party. In Figure~\ref{fig:ch3-securid}, the user on the left sends $\{user, PIN, TC\}$ to an SSH server, which forwards it to the ACE server and gets OK; on the right, an attempt with a pin-pad token fails. It is a general model: when a company wants one authentication technology on many servers, it needs a \textbf{centralized verifier} serving all relying parties, as in the NIST scheme (Section~\ref{chap:digital-auth-model}).
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.85\linewidth]{images/chapter3/securid_architecture.png}
+	\caption{RSA SecurID architecture}
+	\label{fig:ch3-securid}
+\end{figure}
+
+\subsection{Event-based OTP}
+\textbf{Idea.} Replace the time with a \textbf{counter} $C$ that grows by one at every button press, so that authentications can be frequent:
+\[
+	p(ID, C) = h(C, S_{ID})
+\]
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter3/eotp_window.png}
+	\caption{EOTP: the counter window and resynchronisation}
+	\label{fig:ch3-eotp-window}
+\end{figure}
+
+\begin{itemize}
+	\item[$+$] No limit per timeslot.
+	\item[$-$] \textbf{Pre-computation}: whoever holds the authenticator for a moment can generate future passwords.
+	\item[$-$] \textbf{Desynchronization}: the user may press the button by mistake. The verifier accepts a \textbf{counter window} of fixed, small size (at most ten counters, to resist exhaustive attacks):
+	\[
+		X == p(ID, C) \ \Vert \ X == p(ID, C + 1) \ \Vert \ X == p(ID, C + 2) \ \Vert \ \ldots
+	\]
+	and \emph{stores the counter that matched}, resynchronizing (Figure~\ref{fig:ch3-eotp-window}). Beyond the window, a counter reset is needed (e.g., a child pressed the button more than ten times).
+\end{itemize}
+
+\subsection{Out-of-band OTP}
+\textbf{Idea.} The user receives nothing in advance (no list, no device): the server generates the OTP only when needed and delivers it on a \textbf{different channel}, typically an SMS. Useful when a list cannot be provided securely or the user's device is not trusted.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.8\linewidth]{images/chapter3/oob_otp.png}
+	\caption{Out-of-band OTP}
+	\label{fig:ch3-oob}
+\end{figure}
+
+\paragraph{Step by step} (Figure~\ref{fig:ch3-oob})
+\begin{enumerate}
+	\item[1--2.] The user sends user ID and \emph{reusable password}: weak alone, but they identify the user.
+	\item[3.] The verifier looks up the registered phone number.
+	\item[4.] It generates an OTP and sends it to the phone via SMS: \emph{out of band}, on another medium.
+	\item[5.] The user types the OTP just received.
+\end{enumerate}
+Widely used by banks and identity providers (e.g., SPID); the user needs only a minimal phone, not a smartphone. But step 5 needs a secure channel \textbf{with server authentication}, against MITM. And SMS is weak: mobile networks now run on VoIP and on the insecure SS7 protocol, so NIST suggests a \textbf{push notification over TLS} to the registered device, confirmed by the user's fingerprint.
+
+\begin{center}
+\small
+\begin{tabular}{p{0.11\linewidth}p{0.2\linewidth}p{0.18\linewidth}p{0.36\linewidth}}
+\hline
+\raggedright \textbf{Type} & \raggedright \textbf{Password} & \raggedright \textbf{Verifier stores} & \raggedright \textbf{Main issues} \tabularnewline
+\hline
+\raggedright S/KEY & \raggedright Hash chain from the user's secret, used in reverse order & \raggedright The last password used & \raggedright Password list to provision; MITM, so server authentication is needed \tabularnewline
+\hline
+\raggedright TOTP & \raggedright $p(ID, t) = h(t, S_{ID})$ & \raggedright The secret of each user & \raggedright Clock synchronization; one authN per timeslot; time attacks; sensitive database (RSA SecurID) \tabularnewline
+\hline
+\raggedright EOTP & \raggedright $p(ID, C) = h(C, S_{ID})$ & \raggedright The secret and the counter of each user & \raggedright Desynchronization (counter window); pre-computation by whoever accesses the authenticator \tabularnewline
+\hline
+\raggedright Out-of-band & \raggedright Generated by the server when needed, sent on another channel (SMS) & \raggedright Reusable password and phone number & \raggedright SMS and SS7 insecurity (NIST: push over TLS); MITM at step five \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\section{Authentication interoperability: OATH}
+\textbf{Idea.} Open standards, so that tokens and verifiers from different vendors work together. Before, buying RSA SecurID tokens meant buying ACE client and server from RSA too, and RSA did not even disclose the hash used for the token code. The \href{http://www.openauthentication.org/}{OATH} (Initiative for Open Authentication) standardizes OTPs and symmetric/asymmetric challenges: the client-server protocol and the data format on the client. Its \href{http://www.openauthentication.org/specifications}{specifications}:
+\begin{itemize}
+	\item \textbf{HOTP} (HMAC OTP, RFC-4226) and \textbf{TOTP} (Time-based OTP, RFC-6238);
+	\item \textbf{OCRA} (OATH Challenge-Response Protocol, RFC-6287);
+	\item \textbf{PSKC} (Portable Symmetric Key Container, RFC-6030): an XML container to transport the shared symmetric keys, which must be protected, with their metadata;
+	\item \textbf{DSKPP} (Dynamic Symmetric Key Provisioning Protocol, RFC-6063): a client-server protocol to provision symmetric keys to a crypto-engine.
+\end{itemize}
+
+\subsection{HOTP}
+Ingredients: $K$, the secret shared by verifier and subscriber; $C$, a counter (monotonic positive integer); $h$, a hash (SHA-1 by default); $sel$, a function that selects 4 bytes out of a long byte string.
+\begin{gather*}
+	\text{HOTP}(K, C) = \text{sel}(\text{HMAC-}h(K, C)) \ \& \ \mathtt{0x7FFFFFFF} \\
+	\text{HOTP code} = \text{HOTP}(K, C) \bmod 10^N
+\end{gather*}
+The mask $\mathtt{0x7FFFFFFF}$ sets $MSB = 0$ (no trouble if the result is read as a signed integer); $N$ = 6 to 8 digits. With a counter, this is an \textbf{event-based} OTP. Figure~\ref{fig:ch3-hotp} follows a real example step by step.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter3/hotp.png}
+	\caption{HOTP computation step by step (RFC 4226 test vector); TOTP only changes the counter}
+	\label{fig:ch3-hotp}
+\end{figure}
+
+\subsection{TOTP}
+TOTP is HOTP where the counter is the number of intervals $TS$ elapsed since a fixed origin $T_0$:
+\[ C = \frac{(T - T_0)}{TS} \]
+Defaults (RFC-6238): $T_0$ = Unix epoch (1/1/1970), $T$ = \texttt{unixtime(now)}, $TS$ = 30 seconds, $h$ = SHA-1 (or SHA-256, SHA-512), $N$ = 6. \textbf{The same base functions implement both TOTP and EOTP.}
+
+Google provides free open-source implementations of HOTP and TOTP, client and server, which made the standard widespread. In \textbf{Google Authenticator}: $K$ is given base-32 encoded (usually as a QR code), $C$ is a \texttt{uint\_64}, $TS$ = 30 s, $N$ = 6, and $sel(X)$ takes an offset from the 4 least-significant bits of $X$ and returns $X[\texttt{offset}...\texttt{offset + 3}]$. Codes shorter than 6 digits are left-padded with zeroes (123 $\rightarrow$ 000123).
+
+\section{Two-/Multi- Factors AuthN (2FA/MFA)}
+\textbf{Idea.} Strong authentication needs more than one factor (2FA or MFA). The second factor also \textbf{protects the physical authenticator}, usually with a PIN, in one of three ways (Figure~\ref{fig:ch3-pin-modes}):
+\begin{itemize}
+	\item \textbf{PIN transmitted along with the OTP}: it can be sniffed when typed or sent.
+	\item \textbf{PIN entered to compute the OTP itself}: as in RSA SecurID with pin pad; the PIN never travels.
+	\item \textbf{PIN (or inherence factor) used to unlock the authenticator}: very risky if there is no protection from \textbf{multiple unlock attempts}, if the \textbf{lock mechanism} is weak (a poor fingerprint sensor), or if \textbf{unlocking lasts for a time window} (whoever grabs the unlocked device becomes you).
+\end{itemize}
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.9\linewidth]{images/chapter3/pin_modes.png}
+	\caption{Three ways of protecting the authenticator with a PIN}
+	\label{fig:ch3-pin-modes}
+\end{figure}
+
+\paragraph{Importance of MFA: the iPhone ransomware} In May 2014, iCloud accounts protected by a single factor were accessed without authorization. With the ``remote lock'' of ``Find My iPhone'' the attackers locked iPhones and iPads, showing ``\textit{Device hacked by Oleg Pliss!}'' and asking 100 USD/EUR on a PayPal account (lock404(at)hotmail.com), which was fake: paying solved nothing. The alternative was the ``recovery mode'', losing all data and apps. \href{http://thehackernews.com/2014/05/apple-devices-hacked-by-oleg-pliss-held.html}{More info here.}
+
+\section{Authentication of human beings}
+To make sure that the subscriber is a human and not a program: \textbf{CAPTCHA} (\textit{Completely Automated Public Turing test to tell Computers and Humans Apart}, e.g., a picture with distorted characters) or \textbf{biometrics} (e.g., fingerprints).
+
+\subsection{Biometric systems}
+\textbf{Idea.} Measure a biological characteristic: fingerprint, voice, retina, iris, hand's blood vein pattern, heart rate, hand geometry. Every technique can be circumvented, and biometrics cannot be replaced, so extra measures are needed. Two parameters:
+\begin{itemize}
+	\item \textbf{FAR (False Acceptance Rate)}: how often an impostor is accepted.
+	\item \textbf{FRR (False Rejection Rate)}: how often the legitimate user is rejected.
+\end{itemize}
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.75\linewidth]{images/chapter3/far_frr.png}
+	\caption{FAR and FRR depend on the threshold}
+	\label{fig:ch3-far-frr}
+\end{figure}
+
+In Figure~\ref{fig:ch3-far-frr} the matching fingerprints (blue) and the non-matching ones (red) overlap, so a \textbf{threshold} is needed: moving it lowers one rate and raises the other, and \textbf{they are never both zero}. They depend heavily on the cost of the device, and biology varies (a wounded finger, a voice altered by emotion, a retina altered by alcohol or drugs). Non-technical issues:
+\begin{itemize}
+	\item \textbf{Psychological acceptance}: ``Big Brother'' syndrome; intrusive, possibly harmful techniques (retinal scans are not for everyone).
+	\item \textbf{Privacy}: it is identification, not just authentication, and it is irrepudiable.
+	\item \textbf{Cannot be changed if copied}: so biometric data must not travel on the network; they are useful only \emph{locally}, to replace a PIN or a password.
+	\item \textbf{No standard API/SPI}: high development costs, dependence on few vendors.
+\end{itemize}
+
+\section{Kerberos (and SSO)}
+\textbf{Idea.} A \textbf{Trusted Third Party} (TTP) authenticates users for all the services of a domain (MIT project Athena; the name is the three-headed dog guarding the underworld). The password \textbf{never travels}: it is used \emph{only locally}, as a symmetric key. What travels are \textbf{tickets}.
+\begin{itemize}
+	\item \textbf{Realm}: the Kerberos domain, i.e., the systems using Kerberos.
+	\item \textbf{Credential}: \texttt{user.instance@realm}, where the instance is the role the user is playing in that operation.
+	\item \textbf{Ticket}: encrypted with the \textbf{symmetric key of the target server}, so only that server can read it. One ticket per credential. It mainly authenticates the client, optionally also the server.
+	\item \textbf{Lifetime}: in v4 at most 21 hours (255 slots of five minutes); in v5 an explicit validity period, even years, but short tickets are recommended.
+	\item \textbf{IP binding}: in v4 tickets were bound to the client's IP address; IPs can be spoofed, so in v5 it is optional.
+\end{itemize}
+
+\subsection{Protocol description}
+Three servers: the \textbf{AS} (Authentication Server) and the \textbf{TGS} (Ticket-Granting Server), which together form the TTP, and the \textbf{SS} (Service Server) that provides the service\footnote{Editor's note: This section is taken from \url{https://en.wikipedia.org/wiki/Kerberos_(protocol)}. I thought it could be simpler and more concise, and it aligns with the content in the slides}. The key to follow everything (Figure~\ref{fig:ch3-kerberos}): \textbf{each message is encrypted with a key that only its recipient knows}.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.9\linewidth]{images/chapter3/kerberos.png}
+	\caption{Kerberos: the messages exchanged ($\{X\}K$ means $X$ encrypted with the key $K$)}
+	\label{fig:ch3-kerberos}
+\end{figure}
+
+\paragraph{User Client-based Login example without Kerberos} For comparison: the client turns the password into a symmetric key (key scheduling or one-way hash, depending on the cipher suite; PKINIT, RFC 4556, allows public keys instead), and the server compares what it receives with its database.
+
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.35\linewidth}p{0.35\linewidth}}
+\hline
+\raggedright \textbf{Exchange} & \raggedright \textbf{Client sends} & \raggedright \textbf{Client receives} \tabularnewline
+\hline
+\raggedright \textbf{Client Authentication} (with AS) & \raggedright user ID, in cleartext (no password, no key) & \raggedright \textbf{A}: Client/TGS session key, encrypted with the user's key (from the password) \newline \textbf{B}: TGT (client ID, address, validity, Client/TGS session key), encrypted with the TGS key \tabularnewline
+\hline
+\raggedright \textbf{Client Service Authorization} (with TGS) & \raggedright \textbf{C}: the TGT (B) + ID of the service \newline \textbf{D}: authenticator (client ID, timestamp), encrypted with the Client/TGS session key & \raggedright \textbf{E}: client-to-server ticket (client ID, address, validity, Client/Server session key), encrypted with the SS key \newline \textbf{F}: Client/Server session key, encrypted with the Client/TGS session key \tabularnewline
+\hline
+\raggedright \textbf{Client Service Request} (with SS) & \raggedright \textbf{E}: the ticket \newline \textbf{G}: new authenticator (client ID, timestamp), encrypted with the Client/Server session key & \raggedright \textbf{H}: the timestamp of G (+1 in v4), encrypted with the Client/Server session key \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph{What each step proves}
+\begin{enumerate}
+	\item \textbf{AS}: it finds the user in its database (e.g., Active Directory) and derives the user's key from the stored password. The client can open A only if the password typed by the user is right: this is the password check, done \emph{locally}. B (the TGT) is unreadable by the client: it just carries it.
+	\item \textbf{TGS}: it opens the TGT with its own key, finds the session key inside, uses it to open the authenticator D, and checks that the client IDs of B and D match. The fresh timestamp prevents replay.
+	\item \textbf{SS}: it opens the ticket E with its own key, gets the Client/Server session key, opens G and compares the client IDs. Returning the timestamp in H proves to the client that the server is genuine (mutual authentication); then the service starts.
+\end{enumerate}
+In short: \textbf{the password gives the TGT, the TGT gives the tickets, the tickets give the services}. One login, many services.
+
+\paragraph{Kerberos versions}
+\begin{itemize}
+	\item \textbf{MIT V4}: the original, DES only.
+	\item \textbf{MIT V5} (RFC-1510): other algorithms, explicit begin-end validity, inter-realm authentication, forwardable and extendable tickets, a single login for all Kerberized services (K-POP, K-NFS, K-LPD, K-telnet, K-ftp, K-dbms); in Windows domains since Windows 2000.
+	\item \textbf{RFC-4120} (supersedes RFC-1510): algorithm flexibility (from DES-CRC32 to 3DES, RC4, AES, Camellia, MD4, MD5) and \textbf{pre-authentication} against password enumeration and dictionary attacks on the TGT: in Windows, the \texttt{AS\_REQ} must contain a timestamp encrypted with the user's key.
+\end{itemize}
+
+\paragraph{TGT request with PKINIT} The \texttt{PKINIT} extension (Public Key Initialization, RFC 4556) brings asymmetric cryptography into the \texttt{AS\_REQ}, the first request to the AS. The AS stores the users' \textbf{public keys} instead of passwords, and encrypts its answer with the user's public key; the user decrypts it with the private key. Even if the AS is attacked, \textbf{no passwords are compromised}.
+
+\subsection{SSO (Single Sign-On)}
+\textbf{Idea.} A single ``credential'' to access all the services of a system; Kerberos is one example (Figure~\ref{fig:ch3-sso}).
+\begin{itemize}
+	\item \textbf{Fictitious SSO}: a client that manages and types the passwords for you (``password wallet''); only for some applications.
+	\item \textbf{Integral SSO}: one real multi-application authentication technique (asymmetric CRA, Kerberos), which likely requires changing the applications; or multi-domain SSO (e.g., SAML tokens, which generalize Kerberos tickets).
+\end{itemize}
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.85\linewidth]{images/chapter3/sso.png}
+	\caption{Fictitious SSO versus integral SSO}
+	\label{fig:ch3-sso}
+\end{figure}
+
+\section{FIDO}\label{chap:fido}
+\textbf{Idea.} FIDO (\textit{Fast IDentity Online}), an industry standard of the FIDO Alliance, simplifies authentication without inventing a new device: it uses \textbf{any personal device capable of asymmetric cryptography} (laptop, smartphone) to answer a challenge and to sign texts. Two uses: \emph{passwordless user experience} (biometrics) and \emph{2nd factor user experience}. It is built for privacy: services cannot collaborate to track a user, and biometric data never leave the device.
+
+\paragraph{FIDO registration} Other systems create a classic username and password, or reuse a Facebook or Google identity; FIDO uses the user's device and asymmetric cryptography:
+
+\noindent
+\begin{minipage}{0.4\textwidth}
+	\begin{enumerate}
+		\item The user chooses a FIDO authenticator accepted by the service's policy.
+		\item The user unlocks it: fingerprint, button, PIN, \ldots
+		\item The device creates a new key pair \emph{unique for device, service and account}.
+		\item The public key goes to the service, linked to the account; private key and biometric data never leave the device.
+	\end{enumerate}
+\end{minipage}%
+\hspace{0.05\textwidth}%
+\begin{minipage}{0.55\textwidth}
+	\centering
+	\includegraphics[width=\linewidth]{images/chapter3/fido_registration.png}
+\end{minipage}
+
+\vspace*{3mm}
+The identity can even be fictitious: only the key matters. \emph{Asymmetric cryptography, but no X.509 certificate}: the server simply associates the public key with a name.
+
+\paragraph{FIDO login} After signing up, logging in takes four steps:
+
+\noindent
+\begin{minipage}{0.4\textwidth}
+	\begin{enumerate}
+		\item The service sends a challenge; the user gives username and (reusable) password.
+		\item The user unlocks the authenticator, as at registration.
+		\item The device picks the key via the \emph{account identifier} given by the service and signs the challenge.
+		\item The service verifies the signature with the stored public key: user logged in.
+	\end{enumerate}
+\end{minipage}%
+\hspace{0.05\textwidth}%
+\begin{minipage}{0.55\textwidth}
+	\centering
+	\includegraphics[width=\linewidth]{images/chapter3/fido_login.png}
+\end{minipage}
+
+\paragraph{FIDO U2F registration} (Figure~\ref{fig:ch3-u2f-registration}) The website \textbf{must} have a \textbf{FIDO U2F backend}. The backend sends a registration request with a hash (like a nonce, for integrity); the browser or app forwards it to the U2F device (hardware or software); the user explicitly activates the device, which generates the key pair and the \textbf{key handle}, an identifier of that key (typically the hash of the public key). Public key and key handle go back to the backend, which validates and stores them.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.85\linewidth]{images/chapter3/u2f_registration.png}
+	\caption{FIDO U2F registration}
+	\label{fig:ch3-u2f-registration}
+\end{figure}
+
+\paragraph{FIDO U2F authentication} (Figure~\ref{fig:ch3-u2f-authentication}) The user submits username and reusable password; the backend sends a challenge plus the key handle; the user activates the device, which selects the key by its handle and signs the challenge; the backend verifies it.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.85\linewidth]{images/chapter3/u2f_authentication.png}
+	\caption{FIDO U2F authentication}
+	\label{fig:ch3-u2f-authentication}
+\end{figure}
+
+\paragraph{FIDO: Other Characteristics \& Security Analysis} FIDO uses biometrics only locally, to enable the keys; \textbf{secure transactions}, i.e., a signature also over the transaction text, with the same key, against MITM; a FIDO backend on the application server and a FIDO client on the user device. Security and privacy:
+\begin{itemize}
+	\item \textbf{Strong authentication} (asymmetric cryptography) and \textbf{no 3rd party}: no X.509, direct trust between user and server.
+	\item \textbf{No secrets on the server side}: only public keys and user IDs, which need integrity and authentication, not confidentiality.
+	\item \textbf{Biometric data} never leave the device.
+	\item \textbf{No phishing}: the response is a signature over a text that includes the RP identity, useless on another server.
+	\item \textbf{No linkability}: a new key pair at every registration, so services (and accounts) cannot be linked.
+	\item \textbf{Unlimited private keys}: not stored but \textbf{recomputed} when needed from an \textbf{internal secret} and the \textbf{RP identity}.
+\end{itemize}
+
+\paragraph{FIDO Evolution} Feb 2013 FIDO Alliance; Dec 2014 FIDO v1.0; Jun 2015 Bluetooth and NFC as U2F transports; Nov 2015 Web API submitted to W3C; Feb 2016 W3C Web Authentication WG; Nov 2017 FIDO v2.0.
+
+\paragraph{FIDO 2.0} (Figure~\ref{fig:ch3-fido2}) The RP web application uses the \texttt{web authN JS API} (WebAuthn), running in the browser on top of the platform (Linux, iOS, Android). Two choices: a \textbf{local authenticator} (e.g., a private key in a file on Windows), or an \textbf{external device} connected with the new \textbf{CTAP} (\textit{Client To Authenticator Protocol}) over USB, BT, NFC: a \emph{roaming authenticator}, usable with several devices.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.85\linewidth]{images/chapter3/fido2.png}
+	\caption{FIDO 2.0: WebAuthn API, platform authenticators and roaming authenticators via CTAP}
+	\label{fig:ch3-fido2}
+\end{figure}
+
+Internal authenticators are cryptographic elements, more or less secure, able to store and use asymmetric keys: \textbf{Packed attestation} (limited resources, e.g., a Secure Element in Android); \textbf{TPM attestation} (a robust chip); \textbf{Android Key attestation} (from Android Nougat); \textbf{Android SafetyNet attestation} (via the SafetyNet API); \textbf{FIDO U2F attestation} (FIDO-U2F Message Format).
+
+\section{A prova di coglione}
+
+\paragraph*{Il capitolo in una frase.} Autenticare vuol dire verificare che un attore sia chi dice di essere, usando uno o più \textbf{fattori} (qualcosa che sa, che ha, che è). Il punto debole classico è la \textbf{password riusabile}, e tutto il capitolo è una sequenza di modi per farla soffrire meno o per farne a meno: hash con salt, challenge-response, OTP, più fattori, Kerberos, FIDO.
+
+\paragraph*{In trenta secondi.}
+\begin{itemize}
+    \item \textbf{AuthN non è authZ}: autenticazione (\emph{chi sei}) contro autorizzazione (\emph{che cosa puoi fare}). L'attore può essere una persona, un software o un dispositivo.
+    \item \textbf{Tre fattori}: conoscenza (password, PIN), possesso (token, smart card, smartphone), inerenza (biometria, che però non si può sostituire se viene copiata).
+    \item \textbf{Modello NIST}: in fase di \emph{enrollment} un applicant diventa subscriber presso il CSP; in fase di \emph{authentication} un claimant dimostra la sua identità a un verifier, che la garantisce al relying party.
+    \item \textbf{Password}: sul server mai in chiaro, mai cifrate, mai hash nudo; sempre \textbf{hash con salt}, che toglie all'attaccante la precomputazione (dizionari, rainbow table).
+    \item \textbf{Strong authentication}: almeno due fattori \emph{diversi} e indipendenti (MFA), oppure un \textbf{challenge-response} crittografico. Il CRA asimmetrico è il meccanismo più forte che si possa usare.
+    \item \textbf{OTP}: password valide una volta sola (S/KEY, TOTP, HOTP, via SMS). Battono lo sniffing ma non il MITM: il server va autenticato. OATH le standardizza (HOTP, TOTP).
+    \item \textbf{Architetture}: Kerberos (terza parte fidata, ticket, la password non viaggia mai, Single Sign-On) e FIDO (una coppia di chiavi per ogni servizio, nessun segreto sul server, niente phishing).
+\end{itemize}
+
+
+\subsection{Chi risolve che cosa}
+La tabella per orientarsi: ogni tecnica del capitolo nasce contro un problema preciso.
+\begin{center}
+\small
+\begin{tabular}{p{0.28\linewidth}p{0.6\linewidth}}
+\hline
+\raggedright \textbf{Problema} & \raggedright \textbf{Che cosa lo risolve} \tabularnewline
+\hline
+\raggedright Furto del database delle password & \raggedright hash con salt; oppure nessun segreto sul server (CRA asimmetrico, FIDO, Kerberos con PKINIT) \tabularnewline
+\hline
+\raggedright Dizionari e rainbow table & \raggedright il \textbf{salt}, diverso per ogni utente: niente precomputazione \tabularnewline
+\hline
+\raggedright Sniffing della password & \raggedright challenge-response, OTP, Kerberos (la password resta in locale) \tabularnewline
+\hline
+\raggedright Replay & \raggedright challenge che sia un nonce; OTP; timestamp negli authenticator di Kerberos \tabularnewline
+\hline
+\raggedright Guessing ed enumerazione & \raggedright password robuste, limite ai tentativi; in Kerberos la pre-autenticazione \tabularnewline
+\hline
+\raggedright Server falso, phishing, MITM & \raggedright autenticare anche il server (verifier); FIDO, che firma una risposta legata all'identità del servizio \tabularnewline
+\hline
+\raggedright Authenticator rubato o lasciato incustodito & \raggedright un secondo fattore, di solito un PIN (MFA) \tabularnewline
+\hline
+\raggedright Tanti server, tanti sistemi di login & \raggedright un verifier centralizzato (modello NIST, SecurID), Kerberos, SSO, standard aperti (OATH) \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+
+\subsection{Che cosa vuol dire autenticare}
+\paragraph*{Le definizioni.} Tutte dicono la stessa cosa: verificare che un'entità (persona, processo, dispositivo) abbia davvero l'identità o l'attributo che dichiara, spesso come premessa per darle accesso alle risorse. Abbreviazioni: \texttt{authN} (o \texttt{authC}) per l'autenticazione, \texttt{authZ} per l'autorizzazione, che viene dopo.
+
+\paragraph*{I tre fattori e i loro rischi.}
+\begin{center}
+\small
+\begin{tabular}{p{0.14\linewidth}p{0.24\linewidth}p{0.5\linewidth}}
+\hline
+\raggedright \textbf{Fattore} & \raggedright \textbf{Esempi} & \raggedright \textbf{Rischi} \tabularnewline
+\hline
+\raggedright Conoscenza & \raggedright password, codice, PIN & \raggedright come si conserva, come si dimostra, come si trasmette \tabularnewline
+\hline
+\raggedright Possesso & \raggedright token, smart card, smartphone (``authenticator'') & \raggedright malware, controllo del governo del paese produttore, furto, clonazione, uso da parte di altri (lo smartphone sbloccato lasciato sul tavolo) \tabularnewline
+\hline
+\raggedright Inerenza & \raggedright impronta, iride, voce & \raggedright contraffazione, privacy, e soprattutto \textbf{non si sostituisce} se compromessa: da usare solo in locale, per sbloccare un segreto o un dispositivo \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph*{Il modello NIST (SP 800-63B).} Due fasi e cinque ruoli, che possono anche coincidere.
+\begin{itemize}
+    \item \textbf{Enrollment}: un \emph{applicant} si registra presso il \textbf{CSP} (Credential Service Provider), che rilascia o registra la credenziale e l'authenticator, e verifica e conserva gli attributi. Alla fine l'applicant diventa \emph{subscriber}.
+    \item \textbf{Authentication}: quando vuole usare un servizio, il subscriber diventa \emph{claimant} e dimostra la sua identità a un \textbf{verifier} con un protocollo; il verifier manda un'asserzione al \textbf{relying party}, l'applicazione finale.
+    \item \textbf{Credenziale} contro \textbf{authenticator}: la credenziale lega l'authenticator al subscriber attraverso un identificativo (lo username, un certificato X.509); l'authenticator è ciò che usa per dimostrarlo (la password, la chiave privata).
+    \item Esempi: su una macchina Linux il CSP è il sistema operativo, il verifier è il login, il relying party è qualsiasi programma che usa l'identità; con ``Accedi con Google'' su Doodle, Google è CSP e verifier, Doodle è il relying party.
+\end{itemize}
+
+
+\subsection{Le password riusabili}
+\paragraph*{Lo schema generico.} Il server conserva per ogni utente $f(\text{segreto})$; l'utente dimostra di conoscere il segreto mandando $F(\text{segreto})$. Con le password classiche $F$ è l'identità: la password viaggia in chiaro. La domanda vera è come scegliere $f$.
+
+\paragraph*{I problemi, in breve.} Troppe password da ricordare (finiscono su un post-it o in un password wallet); password indovinabili; sniffing; attacchi al database del server; guessing, terribile se fatto \emph{offline} su una lista di hash; enumerazione se la password è corta o i tentativi non sono limitati; la stessa password su più servizi (la si ruba sul servizio debole e la si usa su quello forte); un sistema legato a un algoritmo che invecchia; phishing e server falsi; MITM.
+
+\paragraph*{Buone pratiche.} Caratteri misti, almeno 8 caratteri, niente parole di dizionario (in nessuna lingua), cambiarla una o due volte l'anno; quando si può, niente password.
+
+\paragraph*{Come conservarle sul server.}
+\begin{center}
+\small
+\begin{tabular}{p{0.16\linewidth}p{0.28\linewidth}p{0.26\linewidth}p{0.18\linewidth}}
+\hline
+\raggedright \textbf{Come} & \raggedright \textbf{Che cosa tiene il server} & \raggedright \textbf{Se rubano il database} & \raggedright \textbf{Esempi} \tabularnewline
+\hline
+\raggedright In chiaro & \raggedright le password & \raggedright le hanno tutte & \raggedright -- \tabularnewline
+\hline
+\raggedright Cifrate & \raggedright password cifrate, e la chiave in chiaro & \raggedright con la chiave, le hanno tutte & \raggedright -- \tabularnewline
+\hline
+\raggedright Hash nudo & \raggedright $H(\text{password})$ & \raggedright dizionari precalcolati e rainbow table & \raggedright MySQL, LinkedIn \tabularnewline
+\hline
+\raggedright \textbf{Hash con salt} & \raggedright $HP = hash(pwd \mid salt)$ e il salt & \raggedright niente precomputazione: attacco lento, utente per utente & \raggedright Linux \texttt{/etc/shadow} \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph*{L'attacco a dizionario.} Ipotesi: si conosce l'algoritmo di hash e l'attaccante ottiene una copia degli hash. In anticipo, l'attaccante calcola l'hash di ogni parola di un dizionario enorme (tutte le lingue, nomi famosi) e lo salva; quando ottiene un hash rubato, gli basta una \textbf{ricerca}. La chiave è la \textbf{precomputazione}: se cominciasse a calcolare solo dopo il furto, l'utente potrebbe aver già cambiato password.
+
+\paragraph*{Le rainbow table.} Un attacco a dizionario con un compromesso \textbf{spazio-tempo}: molte meno righe, un po' più di calcolo nella ricerca. Si usa una \textbf{funzione di riduzione} $r$, che da un hash produce \emph{una} password possibile (non è l'inversa dell'hash, che non esiste). Ogni riga è una catena hash-riduzione-hash-riduzione\ldots{} di cui si salvano solo la password iniziale e quella finale. Esempio: password di 12 cifre, $10^{12}$ righe con il dizionario completo, $10^{9}$ righe con catene da 1000. Per attaccare si applicano riduzioni e hash all'hash rubato finché non si trova la fine di una catena, poi si ricalcola la catena dall'inizio. Due catene possono fondersi (\emph{fusion}): per evitarlo si usa una funzione di riduzione diversa per ogni passo. Se ne vendono di già pronte.
+
+\paragraph*{Il salt.} Ogni volta che si crea un utente, il sistema genera un valore casuale e lungo, il \textbf{salt}, e conserva $HP = hash(pwd \mid salt)$ insieme al salt. Chi ruba il database ottiene anche i salt, ma può cominciare a calcolare solo da quel momento, e deve rifare tutto per ogni utente. In più, due utenti con la stessa password hanno hash diversi.
+\begin{itemize}
+    \item \textbf{Linux}: le password stanno in \texttt{/etc/shadow} (leggibile solo dal sistema), nel formato \texttt{\$id\$salt\$hash}; \texttt{id} indica l'algoritmo (1 = MD5, 5 = SHA-256, 6 = SHA-512). Senza \texttt{\$id\$salt} si usa il vecchio \texttt{crypt()} basato su DES: salt da 12 bit e password troncata a 8 caratteri. Pericolo.
+    \item \textbf{LinkedIn} (2012): 6,5 milioni di hash SHA-1 senza salt pubblicati online; con il cracking collettivo ne sono state trovate almeno 236.578.
+    \item \textbf{MySQL} (dalla 4.1): $SHA1(SHA1(password))$, senza salt. Non sicuro.
+\end{itemize}
+
+
+\subsection{Strong authentication}
+Le specifiche la chiedono sempre, ma la definiscono in modi diversi: è forte o debole \emph{rispetto a un modello di attacco}.
+\begin{itemize}
+    \item \textbf{BCE} (Banca Centrale Europea, per l'internet banking; da non confondere con il modo ECB del capitolo 2): almeno \textbf{due} fattori tra conoscenza, possesso e inerenza, \textbf{indipendenti} (la violazione di uno non compromette gli altri); almeno uno non riutilizzabile e non replicabile (inerenza a parte) e non rubabile via Internet; i dati di autenticazione restano riservati (per esempio, niente password in chiaro).
+    \item \textbf{PCI-DSS} (pagamenti con carta, dalla v3.2): la MFA è obbligatoria per accedere ai dati dei titolari delle carte (il \emph{cardholder data environment}), anche da reti fidate e anche per gli amministratori; unica eccezione l'accesso diretto alla console, protetto fisicamente. Obbligatoria da gennaio 2018.
+    \item \textbf{Handbook of Applied Cryptography}: un protocollo crittografico di challenge-response.
+\end{itemize}
+\textbf{MFA non vuol dire usare due volte lo stesso fattore}: due password sono un fattore solo.
+
+
+\subsection{Challenge-response (CRA)}
+\paragraph*{L'idea.} Il verifier manda una \textbf{sfida}, il claimant risponde con un valore calcolato dalla sfida e da un segreto, il verifier fa lo stesso calcolo e confronta. Il segreto non viaggia mai. Due regole: la sfida dev'essere \textbf{irripetibile} (un nonce casuale, contro il replay) e la funzione \textbf{non invertibile} (altrimenti chi ascolta ricava il segreto da sfida e risposta).
+
+\paragraph*{CRA simmetrico.} Segreto condiviso (di solito la password), funzione tipicamente un hash (SHA-2). Il problema: il verifier deve conoscere $K_{ID}$ in chiaro, quindi la sua tabella diventa un bersaglio. \textbf{SCRAM} (Salted CRA) lo risolve tenendo sul verifier password con hash, e aggiunge \emph{channel binding} (l'autenticazione è legata al canale sicuro) e autenticazione mutua.
+
+\paragraph*{Il caso dell'autenticazione mutua.} Nella versione 1 Alice e Bob si scambiano due sfide separate (il protocollo è vecchio e insicuro). La versione 2 di IBM (SNA) risparmia messaggi mettendo la sfida di Bob nella stessa risposta: Alice manda $A, C_A$; Bob risponde $C_B$ ed $enc(K_{AB}, C_A)$; Alice risponde $enc(K_{AB}, C_B)$. Sembra equivalente, ma non lo è: \textbf{attacco a riflessione}. Mike si finge Alice, riceve $C_B$, apre una \emph{seconda} connessione con Bob mandandogli proprio $C_B$ come sfida, e Bob gli calcola la risposta giusta. Contromisura: limitare le connessioni. Morale: ottimizzare un protocollo può romperlo.
+
+\paragraph*{GSM, ovvero la security through obscurity.} Tre algoritmi segreti, in violazione di Kerckhoffs: A3 (autenticazione, nella SIM), A8 (genera la chiave di sessione, nella SIM), A5 (cifratura stream nel telefono; A5/2 indebolito apposta per sorveglianza, A5/3 basato su Kasumi poco usato). La SIM ha una chiave $Ki$ da 128 bit condivisa con l'Authentication Centre; la rete manda una sfida casuale da 128 bit, e la SIM risponde con $SRES$ (32 bit), che nonostante il nome è un keyed digest, non una firma. Spesso A3 e A8 sono fatti con \textbf{COMP128}: $Kc$ = i 54 bit meno significativi, $SRES$ = i 32 più significativi. COMP128-1 è debole: con circa \textbf{150.000} sfide scelte si ricava $Ki$, quindi si clona la SIM e si decifra il traffico. Progettato da pochi, senza revisioni esterne: è il prezzo dell'oscurità.
+
+\paragraph*{CRA asimmetrico.} Il claimant presenta il suo certificato; il verifier gli manda un nonce $R$ cifrato con la sua chiave pubblica; se il claimant restituisce $R$, ha dimostrato di avere la chiave privata. È \textbf{il meccanismo più forte che si possa usare} e non lascia \textbf{nessun segreto sul verifier}; lo usano IPsec, SSH, TLS e FIDO. I limiti: è lento; se il formato dell'input non è vincolato, il claimant potrebbe \textbf{firmare senza volerlo} (decifrare e firmare sono la stessa operazione con la chiave privata); porta con sé i problemi della PKI (root fidate, revoca), evitabili solo tenendo le chiavi pubbliche sul verifier, come fa SSH, con il rischio che qualcuno le alteri.
+
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.33\linewidth}p{0.35\linewidth}}
+\hline
+\raggedright & \raggedright \textbf{CRA simmetrico} & \raggedright \textbf{CRA asimmetrico} \tabularnewline
+\hline
+\raggedright Segreto & \raggedright chiave condivisa (la password) & \raggedright chiave privata, solo del claimant \tabularnewline
+\hline
+\raggedright Sul verifier & \raggedright $K_{ID}$ in chiaro (SCRAM: hash) & \raggedright nessun segreto: certificato o chiave pubblica \tabularnewline
+\hline
+\raggedright Velocità & \raggedright alta & \raggedright bassa \tabularnewline
+\hline
+\raggedright Rischi & \raggedright furto della tabella; riflessione & \raggedright firma involontaria; problemi di PKI \tabularnewline
+\hline
+\raggedright Esempi & \raggedright GSM, SCRAM & \raggedright IPsec, SSH, TLS, FIDO \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+
+\subsection{One-time password (OTP)}
+\paragraph*{L'idea.} Ogni password vale per una sola autenticazione. Quindi è \textbf{immune allo sniffing} (una password intercettata è già scaduta) e può anche viaggiare in chiaro. Ma \textbf{non protegge dal MITM}: un finto verifier può farsi dare la password buona e usarla subito. Serve autenticare il server. Altri limiti: bisogna distribuire molte password, e quelle casuali sono scomode da digitare. Si consegnano su carta, in un token hardware, o le calcola un'app su un dispositivo fidato.
+
+\paragraph*{Le varianti.}
+\begin{itemize}
+    \item \textbf{S/KEY} (Bell Labs, 1981, RFC 1760): l'utente costruisce una \textbf{catena di hash} dal suo segreto, $P_1 = h(S)$, $P_2 = h(P_1)$, \ldots, $P_N$. Il server tiene solo $P_N$ e chiede le password \textbf{in ordine inverso}: riceve $X$, controlla che $h(X) = P_N$, e poi conserva $X$. Il server non conosce il segreto, perché l'hash non si inverte. La passphrase (almeno 8 caratteri) si concatena a un seed del server, così si può riusare su più server; le password da 64 bit si digitano come \textbf{sei parole inglesi} da un dizionario di 2048 (11 bit a parola, 66 bit: 64 di password e 2 di checksum).
+    \item \textbf{TOTP} (basata sul tempo): $p(ID, t) = h(t, S_{ID})$. Il tempo è diviso in intervalli (30--60 s) e il verifier accetta l'intervallo precedente, quello attuale e il successivo. Una sola autenticazione per intervallo. Richiede orologi sincronizzati, quindi è attaccabile spostando il tempo (un falso server NTP, una femtocella). E il verifier conserva il segreto di ogni utente: un database delicatissimo (incidente di RSA SecurID).
+    \item \textbf{EOTP} (basata su eventi): $p(ID, C) = h(C, S_{ID})$, con un contatore che avanza a ogni pressione del tasto. Niente limite per intervallo, ma chi ha in mano l'authenticator per un momento può precalcolare password. Contro la desincronizzazione il verifier accetta una finestra di contatori (al massimo una decina) e memorizza quello che ha funzionato; oltre, serve un reset.
+    \item \textbf{OTP out-of-band}: l'utente si identifica con ID e password riusabile, il server genera un OTP e lo manda su un altro canale (l'SMS), l'utente lo inserisce. Lo usano banche e SPID; basta un telefono qualsiasi. L'ultimo passo richiede un canale con il server autenticato. L'SMS è debole (SS7, VoIP): NIST suggerisce una notifica push su TLS confermata con l'impronta.
+\end{itemize}
+
+\paragraph*{RSA SecurID, l'esempio da ricordare.} Un dispositivo che mostra in continuazione il codice TOTP. Siccome chiunque lo veda può usarlo, si aggiunge un PIN (secondo fattore): si manda $\{user, PIN, tokencode\}$. Nella variante con tastierino il PIN entra nel calcolo e non viaggia più. Ogni dispositivo ha anche un \textbf{duress code}, un secondo PIN che fa scattare un allarme se l'utente è costretto ad autenticarsi. L'architettura: l'\textbf{ACE server} fa da verifier, l'\textbf{ACE client} sta su ogni relying party. È il modello generale: chi ha tanti server vuole \textbf{un verifier centralizzato}.
+
+
+\subsection{Standard aperti: OATH}
+Con SecurID bisognava comprare dispositivi, client e server tutti da RSA, che non pubblicava nemmeno l'algoritmo. \textbf{OATH} (Initiative for Open Authentication) standardizza OTP e challenge-response per renderli interoperabili.
+\begin{itemize}
+    \item \textbf{HOTP} (RFC 4226): $HOTP(K, C) = sel(HMAC\text{-}h(K, C)) \ \& \ \mathtt{0x7FFFFFFF}$, dove $sel$ sceglie 4 byte e la maschera azzera il bit più significativo; il codice è $HOTP \bmod 10^N$, con $N$ = 6--8 cifre. È una EOTP.
+    \item \textbf{TOTP} (RFC 6238): la stessa formula con $C = (T - T_0)/TS$; di default $T_0$ = epoch Unix, $TS$ = 30 s, SHA-1, 6 cifre. Con le stesse funzioni si fanno sia la versione a tempo sia quella a eventi.
+    \item Gli altri: \textbf{OCRA} (challenge-response, RFC 6287), \textbf{PSKC} (contenitore XML per le chiavi simmetriche, RFC 6030), \textbf{DSKPP} (distribuzione delle chiavi, RFC 6063).
+    \item \textbf{Google Authenticator}: implementazione open source di HOTP e TOTP, chiave in base 32 (di solito un QR code); è il motivo della diffusione dello standard.
+\end{itemize}
+
+
+\subsection{MFA e autenticazione delle persone}
+\paragraph*{Il PIN che protegge l'authenticator.} Tre modi, dal peggiore al migliore per lo sniffing: il PIN viaggia insieme all'OTP (si può intercettare); il PIN entra nel calcolo dell'OTP (SecurID con tastierino); il PIN o l'impronta \emph{sbloccano} l'authenticator, che è rischioso se i tentativi non sono limitati, se il sensore è scadente, o se lo sblocco resta valido per un po' (chi prende il dispositivo sbloccato diventa te).
+
+\paragraph*{Perché serve la MFA: il ransomware degli iPhone} (2014). Account iCloud protetti da un solo fattore, violati; con ``Trova il mio iPhone'' gli attaccanti bloccavano i dispositivi e chiedevano 100 dollari su un conto PayPal falso. L'alternativa era il ripristino, perdendo tutti i dati.
+
+\paragraph*{È una persona o un programma?} CAPTCHA oppure biometria.
+
+\paragraph*{Biometria.} Impronta, voce, retina, iride, vene della mano, battito, geometria della mano: tutte aggirabili in qualche modo. Due parametri:
+\begin{itemize}
+    \item \textbf{FAR} (False Acceptance Rate): quante volte accetta chi non dovrebbe;
+    \item \textbf{FRR} (False Rejection Rate): quante volte rifiuta chi dovrebbe passare.
+\end{itemize}
+Le distribuzioni dei ``buoni'' e dei ``cattivi'' si sovrappongono, quindi serve una soglia: spostandola uno scende e l'altro sale, e \textbf{non vanno mai a zero insieme}. Dipendono molto dal costo del sensore, e le caratteristiche cambiano (un dito ferito, la voce emozionata). Problemi non tecnici: accettazione (``Grande Fratello'', tecniche invasive), privacy (è identificazione, non solo autenticazione), \textbf{non si cambia} se copiata (quindi non va mai mandata in rete: serve solo in locale, al posto di un PIN), nessuna API standard (costi alti e dipendenza dai fornitori).
+
+
+\subsection{Kerberos e Single Sign-On}
+\paragraph*{L'idea.} Una \textbf{terza parte fidata} (TTP) autentica gli utenti per tutti i servizi del dominio (il \emph{realm}). La password \textbf{non viaggia mai}: si usa solo in locale, trasformata in una chiave simmetrica. Al posto della password circolano i \textbf{ticket}, cifrati con la chiave del server di destinazione, quindi leggibili solo da lui. Le credenziali hanno la forma \texttt{user.instance@realm}, dove l'istanza è il ruolo che l'utente sta usando.
+
+\paragraph*{Il protocollo in tre scambi.} I protagonisti sono AS (Authentication Server) e TGS (Ticket-Granting Server), che insieme formano la TTP, e SS (il server del servizio).
+\begin{enumerate}
+    \item \textbf{Client $\to$ AS}: solo lo user ID, in chiaro. L'AS risponde con (A) una chiave di sessione client-TGS cifrata con la chiave dell'utente (derivata dalla password) e (B) il \textbf{TGT}, cifrato con la chiave del TGS. Il client decifra A solo se la password che ha inserito è giusta; B non può leggerlo.
+    \item \textbf{Client $\to$ TGS}: il TGT, il servizio richiesto e un \emph{authenticator} (ID e timestamp cifrati con la chiave di sessione). Il TGS decifra il TGT, ne estrae la chiave di sessione, verifica l'authenticator e risponde con un \textbf{ticket per il servizio} (cifrato con la chiave del SS) e una nuova chiave di sessione client-servizio.
+    \item \textbf{Client $\to$ SS}: il ticket e un nuovo authenticator. Il SS decifra il ticket con la sua chiave, verifica l'authenticator e restituisce il timestamp cifrato: così si autentica anche il server.
+\end{enumerate}
+In sintesi: la password serve solo per ottenere il TGT; il TGT serve per ottenere i ticket dei servizi; i ticket servono per entrare nei servizi. Una sola autenticazione, tanti servizi.
+
+\paragraph*{Versioni e miglioramenti.}
+\begin{itemize}
+    \item \textbf{v4}: ticket di durata massima 21 ore (255 intervalli da 5 minuti), legati all'indirizzo IP del client, solo DES.
+    \item \textbf{v5} (RFC 1510, poi RFC 4120): altri algoritmi (AES e altri), validità esplicita, legame con l'IP facoltativo (l'IP si falsifica), autenticazione tra realm diversi, ticket inoltrabili; usato nei domini Windows dal 2000. RFC 4120 aggiunge la \textbf{pre-autenticazione} (un timestamp cifrato con la chiave dell'utente già nella prima richiesta) contro enumerazione e attacchi a dizionario sul TGT.
+    \item \textbf{PKINIT} (RFC 4556): l'AS conserva le chiavi \emph{pubbliche} degli utenti e cifra la risposta con quelle. Niente password sul server: se lo attaccano, non c'è niente da rubare.
+\end{itemize}
+
+\paragraph*{SSO.} Una sola credenziale per tanti servizi. \textbf{Fittizio}: un password wallet che inserisce le password al posto tuo, solo per alcune applicazioni. \textbf{Integrale}: tecniche multi-applicazione (CRA asimmetrico, Kerberos), che di solito richiedono di modificare le applicazioni, o multi-dominio (token SAML, che generalizzano i ticket di Kerberos).
+
+
+\subsection{FIDO}
+\paragraph*{L'idea.} Uno standard (FIDO Alliance) per autenticazione senza password (biometria) o come secondo fattore, che non inventa un nuovo dispositivo: usa qualsiasi dispositivo personale capace di crittografia asimmetrica (smartphone, laptop) per rispondere a una sfida e firmare.
+
+\paragraph*{Registrazione e login.}
+\begin{itemize}
+    \item \textbf{Registrazione}: l'utente sblocca l'authenticator (impronta, PIN, tasto); il dispositivo crea una \textbf{nuova coppia di chiavi}, unica per dispositivo, servizio e account; la chiave pubblica va al servizio, la privata e i dati biometrici non escono mai dal dispositivo. Niente certificati X.509: il server associa la chiave pubblica a un nome, che può anche essere di fantasia.
+    \item \textbf{Login}: il servizio manda una sfida; l'utente sblocca l'authenticator; il dispositivo sceglie la chiave giusta e firma la sfida; il servizio verifica con la chiave pubblica salvata. In U2F il server indica la chiave con un \emph{key handle} (di solito l'hash della chiave pubblica).
+\end{itemize}
+
+\paragraph*{Perché è così sicuro.}
+\begin{itemize}
+    \item autenticazione forte (asimmetrica) e nessuna terza parte nel protocollo;
+    \item \textbf{nessun segreto sul server}: ci sono solo chiavi pubbliche e identificativi, che vanno protetti in integrità, non in riservatezza;
+    \item la biometria resta sul dispositivo;
+    \item \textbf{niente phishing}: la risposta è una firma che include l'identità del servizio, quindi non vale su un altro server;
+    \item \textbf{nessun tracciamento}: chiavi diverse per ogni servizio e ogni account, quindi i servizi non possono collegare le identità;
+    \item chiavi illimitate: le private non si memorizzano, si \textbf{ricalcolano} da un segreto interno e dall'identità del servizio;
+    \item \textbf{transazioni sicure}: si può firmare anche il testo della transazione, contro il MITM.
+\end{itemize}
+
+\paragraph*{FIDO2} (2017). Il browser espone un'API JavaScript (\textbf{WebAuthn}, standard W3C), e il protocollo \textbf{CTAP} collega un authenticator esterno (USB, Bluetooth, NFC: un authenticator \emph{roaming}, usabile con più dispositivi). In alternativa si usa un authenticator interno alla piattaforma: TPM, Secure Element, Android Key.
+
+
+\subsection{I numeri da sapere}
+\begin{center}
+\small
+\begin{tabular}{p{0.32\linewidth}p{0.56\linewidth}}
+\hline
+\raggedright \textbf{Che cosa} & \raggedright \textbf{Numero} \tabularnewline
+\hline
+\raggedright Password & \raggedright almeno 8 caratteri; cambiarla una o due volte l'anno \tabularnewline
+\hline
+\raggedright Linux \texttt{\$id\$} & \raggedright 1 = MD5, 5 = SHA-256, 6 = SHA-512; senza id, DES con salt da 12 bit e 8 caratteri \tabularnewline
+\hline
+\raggedright LinkedIn 2012 & \raggedright 6,5 milioni di SHA-1 senza salt; almeno 236.578 password trovate \tabularnewline
+\hline
+\raggedright Rainbow table (esempio) & \raggedright 12 cifre: da $10^{12}$ righe a $10^{9}$, con catene da 1000 \tabularnewline
+\hline
+\raggedright PCI-DSS & \raggedright MFA dalla v3.2, obbligatoria da gennaio 2018 \tabularnewline
+\hline
+\raggedright GSM & \raggedright $Ki$ e sfida da 128 bit; $SRES$ 32 bit; $Kc$ 54 bit; circa 150.000 sfide per rompere COMP128-1 \tabularnewline
+\hline
+\raggedright S/KEY & \raggedright passphrase $\ge$ 8 caratteri; password da 64 bit = 6 parole da 11 bit (dizionario da 2048) \tabularnewline
+\hline
+\raggedright TOTP & \raggedright intervalli da 30--60 s, finestra $\pm 1$; RFC 6238: 30 s, SHA-1, 6 cifre \tabularnewline
+\hline
+\raggedright EOTP & \raggedright finestra fino a circa 10 contatori \tabularnewline
+\hline
+\raggedright HOTP & \raggedright 4 byte, maschera \texttt{0x7FFFFFFF}, 6--8 cifre \tabularnewline
+\hline
+\raggedright Kerberos v4 & \raggedright ticket al massimo 21 ore (255 $\times$ 5 minuti) \tabularnewline
+\hline
+\raggedright FIDO & \raggedright Alliance 2013, v1.0 2014, v2.0 2017 \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+
+\subsection{Le coppie che si confondono sempre}
+\begin{center}
+	\small
+	\begin{tabular}{p{0.2\linewidth}p{0.2\linewidth}p{0.48\linewidth}}
+		\hline
+		\raggedright \textbf{Questo\ldots} & \raggedright \textbf{\ldots non è questo} & \raggedright \textbf{La differenza} \tabularnewline
+		\hline
+		\raggedright AuthN & \raggedright AuthZ & \raggedright Chi sei, contro che cosa puoi fare. \tabularnewline
+		\hline
+		\raggedright Credenziale & \raggedright Authenticator & \raggedright La credenziale lega l'authenticator all'utente (username, certificato); l'authenticator è ciò che dimostra (password, chiave privata). \tabularnewline
+		\hline
+		\raggedright Verifier & \raggedright Relying party & \raggedright Il verifier controlla l'identità; il relying party è l'applicazione che si fida del suo verdetto. \tabularnewline
+		\hline
+		\raggedright Hash della password & \raggedright Hash con salt & \raggedright Il primo si attacca con dizionari precalcolati; il secondo obbliga a ricominciare da zero per ogni utente. \tabularnewline
+		\hline
+		\raggedright Funzione di riduzione & \raggedright Inversa dell'hash & \raggedright La riduzione produce \emph{una} password possibile da un hash; l'inversa non esiste. \tabularnewline
+		\hline
+		\raggedright MFA & \raggedright Due password & \raggedright Fattori di tipo diverso e indipendenti, contro lo stesso fattore ripetuto. \tabularnewline
+		\hline
+		\raggedright CRA simmetrico & \raggedright CRA asimmetrico & \raggedright Segreto condiviso, anche sul verifier; contro chiave privata solo dell'utente, nessun segreto sul verifier. \tabularnewline
+		\hline
+		\raggedright CRA & \raggedright OTP & \raggedright Nel CRA il server manda una sfida nuova; nell'OTP il server chiede la prossima password valida. \tabularnewline
+		\hline
+		\raggedright TOTP & \raggedright EOTP & \raggedright Tempo (orologi sincronizzati, una autenticazione per intervallo) contro contatore (finestra contro la desincronizzazione). \tabularnewline
+		\hline
+		\raggedright S/KEY & \raggedright TOTP & \raggedright Il server di S/KEY tiene solo l'ultima password usata; quello di TOTP tiene il segreto di ogni utente. \tabularnewline
+		\hline
+		\raggedright SRES (GSM) & \raggedright Firma & \raggedright Nonostante il nome, $SRES$ è un keyed digest: non c'è nessuna chiave pubblica. \tabularnewline
+		\hline
+		\raggedright FAR & \raggedright FRR & \raggedright Accetta un impostore, contro rifiuta il legittimo: abbassarne uno alza l'altro. \tabularnewline
+		\hline
+		\raggedright TGT & \raggedright Ticket di servizio & \raggedright Il TGT, cifrato per il TGS, serve a ottenere i ticket; il ticket, cifrato per il server, serve a entrare nel servizio. \tabularnewline
+		\hline
+		\raggedright SSO fittizio & \raggedright SSO integrale & \raggedright Un wallet che inserisce le password per te, contro un unico meccanismo di autenticazione (Kerberos, CRA asimmetrico, SAML). \tabularnewline
+		\hline
+		\raggedright FIDO & \raggedright PKI classica & \raggedright Entrambi asimmetrici, ma FIDO non usa certificati: il server associa direttamente la chiave pubblica all'account. \tabularnewline
+		\hline
+		\raggedright Authenticator di piattaforma & \raggedright Roaming & \raggedright Dentro il dispositivo (TPM, Secure Element), contro esterno via CTAP (USB, BT, NFC) e usabile ovunque. \tabularnewline
+		\hline
+	\end{tabular}
+\end{center}
+
+
+\subsection{Le frasi da portarsi a casa}
+\begin{itemize}
+    \item Sul server la password si conserva con hash e salt: mai in chiaro, mai cifrata, mai con l'hash nudo.
+    \item Dizionari e rainbow table vivono di precomputazione; il salt gliela toglie.
+    \item MFA vuol dire fattori diversi e indipendenti, non due password.
+    \item In un challenge-response la sfida è un nonce e la funzione non si inverte.
+    \item Risparmiare un messaggio può aprire un attacco a riflessione.
+    \item GSM: algoritmi segreti, COMP128 rotto, SIM clonate. Kerckhoffs aveva ragione.
+    \item Il CRA asimmetrico è il meccanismo più forte che si possa usare, e non lascia segreti sul server.
+    \item L'OTP batte lo sniffing, non il MITM: il server va autenticato.
+    \item La biometria non si cambia: si usa solo in locale, per sbloccare.
+    \item FAR e FRR non vanno mai a zero insieme.
+    \item In Kerberos la password non lascia mai il client.
+    \item FIDO: una chiave per ogni servizio, niente segreti sul server, niente phishing, niente tracciamento.
+\end{itemize}

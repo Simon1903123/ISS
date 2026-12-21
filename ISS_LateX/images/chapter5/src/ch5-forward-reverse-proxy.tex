@@ -1,0 +1,62 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\begin{document}
+\begin{tikzpicture}
+  % ---------- (a) forward proxy ----------
+  \node[host] (c1) at (0,0.8) {client};
+  \node[host] (c2) at (0,-0.8) {client};
+  \begin{scope}[on background layer]
+    \node[zone=intc, fit=(c1)(c2)] (in1) {};
+  \end{scope}
+  \node[zlabel, above=1mm of in1] {Internal users};
+  \node[fw, right=12mm of in1, text width=22mm] (fp) {\textbf{forward proxy}};
+  \node[netcloud, right=12mm of fp] (n1) {web servers\\on the Internet};
+  \draw[flow] (c1.east) -- (fp.north west);
+  \draw[flow] (c2.east) -- (fp.south west);
+  \draw[flow] (fp.east) -- (n1.west);
+  \node[note, below=3mm of fp, text width=40mm] {shared cache, user authN/authZ,\\allowed sites, data types};
+  \node[zlabel, text=infoc] at ($(fp.north)+(0,1.5)$) {(a) Egress: forward proxy};
+  \draw[dashed, lc!40, thick] (-1.2,-2.35) -- (10.0,-2.35);
+  % ---------- (b) reverse proxy ----------
+  \begin{scope}[xshift=0.6cm, yshift=-4.9cm]
+  \node[netcloud] (n2) at (0,0) {clients\\on the Internet};
+  \node[fw, right=12mm of n2, text width=22mm] (rp) {\textbf{reverse proxy}};
+  \node[host, right=12mm of rp, yshift=8mm] (s1) {web server};
+  \node[host, right=12mm of rp, yshift=-8mm] (s2) {web server};
+  \begin{scope}[on background layer]
+    \node[zone=dmzc, fit=(s1)(s2)] (srv) {};
+  \end{scope}
+  \node[zlabel, above=1mm of srv] {Real servers};
+  \draw[flow] (n2.east) -- (rp.west);
+  \draw[flow] (rp.north east) -- (s1.west);
+  \draw[flow] (rp.south east) -- (s2.west);
+  \node[note, below=3mm of rp, text width=40mm] {TLS endpoint, load balancing,\\cache, compression, WAF,\\hides the real servers};
+  \node[zlabel, text=infoc] at ($(rp.north)+(0,1.5)$) {(b) Ingress: reverse proxy};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

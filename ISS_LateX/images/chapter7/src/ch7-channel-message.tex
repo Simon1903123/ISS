@@ -1,0 +1,64 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}[pk/.style={fld, fill=white, minimum width=9mm, minimum height=5mm, font=\sffamily\scriptsize}]
+  % ---- (a) channel security
+  \node[zlabel] at (2.9,1.45) {(a) channel security};
+  \node[host, minimum width=11mm] (a) at (0,0) {A};
+  \node[host, minimum width=11mm] (b) at (5.8,0) {B};
+  \draw[->, lc!50] (b.south) -- (5.8,-1.3); \draw[okc, thick, fill=okc!18, rounded corners=7pt] (0.75,-0.38) rectangle (5.05,0.38);
+  \node[pk] at (1.75,0) {m1};
+  \node[pk, minimum width=5mm, fill=lc!10] at (2.6,0) {1};
+  \node[pk] at (3.45,0) {m2};
+  \node[pk, minimum width=5mm, fill=lc!10] at (4.3,0) {1};
+  \node[note, text=okc] at (2.9,0.7) {authentication, integrity, privacy};
+  \node[note] at (2.9,-0.75) {everything inside is protected,\\even bits that need no protection};
+  \node[pk, minimum width=14mm, draw=badc, text=badc, anchor=north] (st) at (5.8,-1.3) {m1 m2};
+  \node[note, text=badc, anchor=north] at (5.8,-1.85) {stored in clear:\\no non-repudiation};
+  % ---- (b) message security
+  \begin{scope}[xshift=8.0cm]
+  \node[zlabel] at (2.9,1.45) {(b) message (data) security};
+  \node[host, minimum width=11mm] (a2) at (0,0) {A};
+  \node[host, minimum width=11mm] (b2) at (5.8,0) {B};
+  \draw[badc, thick, dashed] (a2.east) -- (b2.west); \draw[->, lc!50] (b2.south) -- (5.8,-1.3);
+  \node[note, text=badc] at (2.9,0.7) {insecure channel};
+  \node[pk, draw=okc, double, fill=okc!18, minimum width=16mm] at (1.9,0) {m1 + sig};
+  \node[pk, minimum width=5mm, fill=lc!10] at (3.2,0) {1};
+  \node[pk, minimum width=5mm, fill=lc!10] at (4.0,0) {1};
+  \node[note] at (2.9,-0.75) {each message protects itself;\\the rest travels unprotected};
+  \node[pk, draw=okc, double, fill=okc!18, minimum width=16mm, text=okc, anchor=north] at (5.8,-1.3) {m1 + sig};
+  \node[note, text=okc, anchor=north] at (5.8,-1.85) {still protected when stored:\\non-repudiation};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

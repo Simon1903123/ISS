@@ -1,0 +1,64 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\begin{document}
+\begin{tikzpicture}
+  \node[fw, minimum width=22mm, minimum height=12mm, text width=22mm] (fw) at (0,0) {\textbf{firewall}};
+  \node[netcloud] (net) at (-4.8,0) {Internet};
+  % real DMZ
+  \node[host, text width=19mm] (ws) at (-2.4,-2.7) {web server};
+  \begin{scope}[on background layer]
+    \node[zone=dmzc, fit=(ws), inner sep=8pt] (dmz) {};
+  \end{scope}
+  \node[zlabel, below=1mm of dmz] {real DMZ};
+  % decoy DMZ
+  \node[host, text width=21mm, draw=badc, thick] (hp) at (2.4,-2.7) {\textbf{honey pot}\\{\footnotesize easy to attack}};
+  \begin{scope}[on background layer]
+    \node[zone=decc, fit=(hp), inner sep=8pt] (dec) {};
+  \end{scope}
+  \node[zlabel, below=1mm of dec] {decoy DMZ};
+  \node[box, draw=infoc, fill=infoc!10, thick, text width=27mm] (mon) at (5.9,-2.7) {\textbf{monitoring}\\{\footnotesize observes the attacker,\\collects malware}};
+  \draw[infoc, thick, dashed, -{Stealth}] (mon.west) -- (dec.east);
+  % internal
+  \node[host, text width=19mm] (h) at (5.0,0.7) {real servers};
+  \node[host, text width=19mm, draw=badc, thick] (fake) at (5.0,-0.6) {fake salary\\server};
+  \begin{scope}[on background layer]
+    \node[zone=intc, fit=(h)(fake), inner sep=8pt] (int) {};
+  \end{scope}
+  \node[zlabel, above=1mm of int] {Internal network};
+  \node[note, text=badc, align=left, anchor=west] at ($(int.east)+(1mm,-0.6)$) {internal honey pot:\\who is trying to\\change salaries?};
+  % links
+  \draw[link] (net.east) -- (fw.west);
+  \draw[link] (fw.east) -- (int.west |- fw.east);
+  \draw[link] (fw.south west) -- (dmz.north);
+  \draw[link] (fw.south east) -- (dec.north);
+  % attacker path (through the firewall)
+  \draw[flow, badc, dashed] ($(net.east)+(0,2.5mm)$) -- ($(fw.west)+(0,2.5mm)$);
+  \draw[flow, badc, dashed] ($(fw.south)+(2mm,0)$) -- ($(dec.north west)+(5mm,0)$);
+  \node[note, text=badc, align=right, anchor=east] at (0.6,-1.45) {attacker lured\\to the decoy};
+\end{tikzpicture}
+\end{document}

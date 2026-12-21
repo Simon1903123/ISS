@@ -1,0 +1,54 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\begin{document}
+\begin{tikzpicture}
+  \node[netcloud] (net) at (0,0) {Internet};
+  \node[router] (r) at (3.2,0) {PF};
+  \node[note, below=1mm of r] {screening\\router};
+  % internal LAN with bus
+  \coordinate (bx) at (5.7,0);
+  \node[fw, text width=21mm] (b) at (7.4,1.35) {\textbf{bastion host}\\{\footnotesize circuit/app gateway}};
+  \node[host, text width=21mm] (h1) at (7.4,0) {host};
+  \node[host, text width=21mm] (h2) at (7.4,-1.2) {server};
+  \begin{scope}[on background layer]
+    \node[zone=intc, fit=(b)(h1)(h2)(bx), inner xsep=8pt] (int) {};
+    \draw[link] (5.7,1.85) -- (5.7,-1.6);
+    \foreach \h in {b,h1,h2} \draw[link] (\h.west) -- (\h.west -| bx);
+  \end{scope}
+  \node[zlabel, above=1mm of int] {Internal network};
+  \draw[link] (net.east) -- (r.west);
+  \draw[link] (r.east) -- (bx);
+  % flows
+  \draw[flow, badc, dashed] ($(net.east)+(0.5mm,2.5mm)$) -- ($(r.west)+(-0.5mm,2.5mm)$);
+  \draw[flow, badc, dashed] (r.north) to[out=70, in=180] ($(b.west)+(-0.8mm,0)$);
+  \draw[flow, badc, dashed] ($(b.south)+(-4mm,0)$) -- ($(h1.north)+(-4mm,0)$);
+  \node[note, text=badc, align=left] at (2.2,1.9) {controlled services:\\Internet $\to$ router $\to$ bastion $\to$ inside\\(two lines of defense)};
+  \draw[flow, okc, dashed] (r.south east) to[out=-40, in=180] ($(h2.west)+(-0.8mm,-1.5mm)$);
+  \node[note, text=okc, align=left] at (3.1,-1.95) {directly enabled services:\\router $\to$ inside (one line only)};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,45 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\begin{document}
+\begin{tikzpicture}
+  % row 1: transparent
+  \node[host] (c1) at (0,0) {client};
+  \node[fw, minimum height=11mm] (pf) at (4.2,0) {packet\\filter};
+  \node[host] (s1) at (8.4,0) {server};
+  \draw[flow, okc, {Stealth[length=2.6mm]}-{Stealth[length=2.6mm]}] (c1.east) -- (s1.west)
+    node[pos=0.22, above, note, text=okc] {one connection};
+  \node[note, above=4mm of pf] {\textbf{Transparent}: the client talks directly to the server;\\the filter only lets packets pass or drops them};
+  % row 2: proxy
+  \node[host] (c2) at (0,-2.6) {client};
+  \node[fw, minimum height=11mm] (px) at (4.2,-2.6) {proxy\\(gateway)};
+  \node[host] (s2) at (8.4,-2.6) {server};
+  \draw[flow, infoc, {Stealth[length=2.6mm]}-{Stealth[length=2.6mm]}] (c2.east) -- (px.west) node[midway, above, note, text=infoc] {connection 1};
+  \draw[flow, infoc, {Stealth[length=2.6mm]}-{Stealth[length=2.6mm]}] (px.east) -- (s2.west) node[midway, above, note, text=infoc] {connection 2};
+  \node[note, below=3mm of px] {\textbf{Proxy}: the client--server model is broken; the server only sees the proxy.\\More protection and client authentication, but the proxy itself becomes a target};
+\end{tikzpicture}
+\end{document}

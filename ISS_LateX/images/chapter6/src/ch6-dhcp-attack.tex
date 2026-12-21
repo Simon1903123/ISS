@@ -1,0 +1,55 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}
+  \draw[link, line width=1.6pt] (-0.6,0) -- (11.2,0);
+  \node[note, anchor=west] at (-0.6,-0.28) {LAN = one broadcast domain};
+  \node[host] (v) at (0.8,1.5) {victim};
+  \node[host] (d) at (4.0,1.5) {real DHCP\\server};
+  \node[host, draw=badc, thick, fill=badc!8] (a) at (7.2,1.5) {attacker\\{\footnotesize fake DHCP}};
+  \node[router] (g) at (10.2,1.5) {GW};
+  \node[netcloud, minimum width=20mm, minimum height=11mm] (net) at (10.2,3.5) {Internet};
+  \foreach \n in {v,d,a,g} \draw[link] (\n.south) -- (\n.south |- 0,0);
+  \draw[link] (g.north) -- (net.south);
+  % step 1
+  \node[note, anchor=east, align=right] at (-0.2,1.5) {\textbf{1} DHCP request:\\L2 broadcast,\\everybody hears it};
+  % step 2
+  \draw[msg, badc] (a.north west) to[out=150, in=30] node[pos=0.5, above, note, text=badc, align=center] {\textbf{2} fake reply, faster than the real one:\\IP 10.0.0.2, netmask /30 (255.255.255.252),\\gateway 10.0.0.1 = attacker, DNS = attacker} (v.north east);
+  % step 3
+  \draw[msg, infoc, dashed] (0.8,-0.6) -- (7.1,-0.6);
+  \draw[msg, infoc, dashed] (7.3,-0.6) -- (10.2,-0.6);
+  \foreach \x in {0.8,7.2,10.2} \draw[infoc, dashed] (\x,-0.05) -- (\x,-0.6);
+  \node[note, text=infoc, below=0.5mm, align=center] at (5.5,-0.6) {\textbf{3} every packet goes victim $\to$ attacker $\to$ real gateway (logical MITM);\\with NAT on the attacker, the replies come back through the attacker too};
+\end{tikzpicture}
+\end{document}

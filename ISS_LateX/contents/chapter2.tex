@@ -1,0 +1,1541 @@
+\chapter{Cryptographic techniques for cybersecurity}
+
+\section{Cryptography}
+For many centuries, the most used technique to protect information has been \textbf{cryptography}: a mathematical technique based on two algorithms:
+\begin{itemize}
+    \item the \emph{encryption} algorithm takes a message in clear and transforms it so that it becomes unintelligible;
+    \item the \emph{decryption} algorithm makes it readable again, recovering the original text.
+\end{itemize}
+
+Besides the algorithms, a key $K_1$ is needed for encryption and a key $K_2$ for decryption; both are streams of bits. Cryptography is used both in communication and for data storage (for example, to store data on disks so that only authorized users can read them). Two other keywords are common:
+\begin{itemize}
+    \item \textbf{Plaintext or cleartext}: the unencrypted message, typically denoted P;
+    \item \textbf{Ciphertext}: the encrypted message, typically denoted C. In some countries, the term ``encrypted'' may sound offensive for religious reasons (related to the cult of the dead); in such cases, ``enciphered'' is preferred.
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter2/concept.png}
+    \caption{What is cryptography?}
+\end{figure}
+
+\subsection{Cryptography's strength (Kerckhoffs' principle)}\label{sec:ch2-kerckhoffs}
+\textbf{Kerckhoffs' principle} (1883) states that the security of a cryptosystem must lie only in the choice of its keys: everything else, including the algorithm itself, should be considered public knowledge. This holds only if the keys:
+\begin{itemize}
+    \item are kept secret;
+    \item are managed only by trusted systems;
+    \item are of adequate length.
+\end{itemize}
+If these properties are met, keeping the encryption and decryption algorithms secret is useless. It is actually better to make them public, so that they can be widely analysed and their possible flaws and vulnerabilities identified.
+
+\subsection{Security through obscurity (STO)}
+Kerckhoffs' principle is related to \textbf{security through obscurity} (STO): a system is protected, but the details of how it has been protected are not disclosed.
+
+Generally, STO alone is not considered a valid security mechanism: if someone discovers how the system has been protected (and there are also non-technical ways to discover it), the system is no longer secure.
+
+However, some people (such as the military) tend to apply STO as an additional layer. This is acceptable only if a really strong algorithm is used, which does not need to be secret.
+
+\section{Symmetric cryptography}
+There are different kinds of cryptography, depending on the relation between $K_1$ and $K_2$.
+
+\subsection{Secret key / symmetric cryptography}
+In \textbf{symmetric} (or \textbf{secret key}) cryptography, a single key is shared by the sender and the receiver. In Figure~\ref{fig:ch2-symmetric}, the plaintext and the key are the inputs of the encryption block (E). The result is an incomprehensible text, which is transmitted to the receiver. To retrieve the original text, the receiver applies the decryption block (D) with the same key used for encryption. If a different key is used, the algorithm still produces an output, but it is wrong (and typically not understandable).
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.7\textwidth]{images/chapter2/symmetric_cryptography.png}
+    \caption{Symmetric cryptography}
+    \label{fig:ch2-symmetric}
+\end{figure}
+
+The formulas are:
+\begin{itemize}
+    \item $K_1 = K_2 = K$
+    \item $C = enc(K, P)$ or $C = \{P\}_K$, which means ``encrypt the plaintext P using the key K''
+    \item $P = dec(K, C) = enc^{-1}(K, C)$
+\end{itemize}
+
+The open issue is represented by the dashed line in the figure: how can the key be shared securely between the sender and the receiver? This is discussed in Section~\ref{sec:ch2-key-distribution-symm}.
+
+\subsection{Block algorithms}
+Symmetric algorithms that operate on a fixed number of bits at a time (a \emph{block}) are called \textbf{block algorithms}. There are many of them, and the table in Figure~\ref{fig:ch2-block-algorithms} shows just a small selection: the first column gives the name, the second the key length, and the third the block size, i.e., the basic unit that each algorithm encrypts.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.7\textwidth]{images/chapter2/block_algorithms.png}
+    \caption{Some famous symmetric encryption algorithms (block)}
+    \label{fig:ch2-block-algorithms}
+\end{figure}
+
+\begin{itemize}
+    \item DES, a standard for many years, is now considered obsolete and should never be used.
+    \item AES is the most commonly used block algorithm, currently recognized as the state of the art (the strongest).
+    \item RC5 performs optimally when its block size is double the word size of the CPU on which it is implemented (e.g., 64-bit architecture $\rightarrow$ 128-bit block).
+\end{itemize}
+
+Why are there so many algorithms? Because there are various types of computers, and many algorithms are not suitable for CPUs with low computing power.
+
+\subsubsection{The EX-OR (XOR) function}
+XOR is the ideal ``confusion'' operator, and it is available on all CPUs.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.3\textwidth]{images/chapter2/XOR function.png}
+    \caption{XOR function}
+\end{figure}
+
+Its truth table contains 50\% of 0 and 50\% of 1. Therefore, if XOR is applied to two random inputs (probability 0:1 = 50\% : 50\%), the output is equally random: XOR does not change the probability distribution of the input, even though it generates different outputs. AND, for example, is more likely to produce 0. Some properties, where $A'$ denotes the complement (NOT) of $A$:
+\begin{itemize}
+    \item if $A \oplus B = Z$ then $Z \oplus B = A$ or $Z \oplus A = B$
+    \item $A \oplus 0 = A$
+    \item $A \oplus 1 = A'$
+    \item $A \oplus A = 0$
+    \item $A \oplus A' = 1$
+\end{itemize}
+
+\subsubsection{DES}
+\textbf{DES} (Data Encryption Standard) is defined by FIPS 46/2. FIPS (Federal Information Processing Standards) are the standards issued by NIST for the American government. The modes for applying DES to data that are not exactly one block long are described in FIPS 81.
+
+DES has a 64-bit key, but its effective strength is that of a 56-bit key, because 8 bits are used for parity: when a DES key is generated, only 56 bits are truly random, and after every 7 bits the algorithm inserts a bit that is the parity of the preceding 7. An attacker trying to break DES only needs to discover these 56 random bits. DES is the only algorithm that distinguishes between the nominal key length (64 bits, the total) and the effective one (56 bits, the truly random ones).
+
+DES was developed in the 1970s and uses a 64-bit data block, a size chosen when computers were less powerful. It was designed to run on special-purpose hardware (an encryption processor), because its basic operations are:
+\begin{itemize}
+    \item \textbf{XOR}: not a problem $\rightarrow$ elementary operation;
+    \item \textbf{Shift}: not a problem $\rightarrow$ elementary operation;
+    \item \textbf{Permutation}: expensive operation. The permutations are not random (there are several of them), but implementing them directly in hardware was much more efficient.
+\end{itemize}
+
+\subsubsection{Triple DES (3DES, TDES)}
+\textbf{Triple DES} is the repeated application of DES three times, with two or three different 56-bit keys: the output of each encryption is the input of the next one.
+
+It is normally implemented in \textbf{EDE} mode (encrypt-decrypt-encrypt), which in its standard form uses two keys: the plaintext is encrypted with $K_1$, the result is decrypted with $K_2$ (this does not really decrypt, since the key is different: it just applies another transformation), and this output is encrypted again with $K_1$. EDE was chosen because setting $K_1 = K_2 = K_3$ turns 3DES into simple DES, so the same implementation supports both. Apart from this, EEE and EDE work equally well. It has been shown that 3DES with two keys can have lower security guarantees than expected.
+
+In particular, denoting with $K_{eq}$ the equivalent key length:
+\begin{itemize}
+    \item 3DES with 2 keys, $K_{eq} = 56$ bits if $2^{59}$B of memory is available, otherwise $K_{eq} = 112$ bits:
+    $$C' = enc(K_1, P) \quad C'' = dec(K_2, C') \quad C = enc(K_1, C'')$$
+    \item 3DES with 3 keys, $K_{eq} = 112$ bits:
+    $$C' = enc(K_1, P) \quad C'' = dec(K_2, C') \quad C = enc(K_3, C'')$$
+\end{itemize}
+3DES is standardized as FIPS 46/3 and ANSI X9.52 (the X9 family contains the standards for security in banking and financial applications).
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.35\linewidth]{images/chapter2/3-DES.png}
+    \caption{Visual representation of 3DES}
+\end{figure}
+
+\paragraph{Why not double DES?}
+Applying any encryption algorithm twice is vulnerable to the \textbf{meet-in-the-middle} attack (described below). It is a \emph{known-plaintext attack}: the attacker knows at least one plaintext and the corresponding ciphertext. With N-bit keys, the attack decrypts the data with at most $2^{N+1}$ attempts, instead of the $2^{2N}$ steps expected from an ideally secure algorithm with a 2N-bit key. For this reason, double encryption is never used: the computation time doubles, but the effective key length increases by just one bit.
+
+Furthermore, it has been proven that if the base symmetric algorithm is a group, there exists an equivalent key $K_3$ such that:
+$$enc(K_2, enc(K_1, P)) = enc(K_3, P)$$
+In this case, double encryption doubles the time needed for encryption and decryption, but it does not gain a single bit of $K_{eq}$.
+
+\paragraph{Meet-in-the-middle attack}
+By hypothesis, N-bit keys are used, and the attacker knows a plaintext (P) and the corresponding ciphertext (C) such that:
+$$C = enc(K_2, enc(K_1, P))$$
+Note that $\exists M$ such that:
+$$M = enc(K_1, P)$$
+$$C = enc(K_2, M)$$
+The idea is to attack the two halves separately and to ``meet'' in the intermediate value M. The attacker computes $2^N$ values $X_i = enc(K_i, P)$ and $2^N$ values $Y_j = dec(K_j, C)$, then searches for the keys $K_i$ and $K_j$ such that $X_i = Y_j$. In total, this requires $2^N + 2^N = 2^{N+1}$ operations. There can be ``false positives'', but they can be easily discarded if more than one $(P, C)$ pair is available.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{images/chapter2/meet_in_the_middle.png}
+    \caption{Meet-in-the-middle attack}
+\end{figure}
+
+How can the attacker obtain a $(P, C)$ pair? Consider a company that protects its communication between Turin and Milan with double DES. The attacker sniffs the network (reading the encrypted data), sends a message over that line (so they control the plaintext), and then observes the corresponding ciphertext, automatically generated by the security system. This gives a $(P, C)$ pair without knowing the keys.
+
+\subsubsection{AES (Advanced Encryption Standard)}
+To replace DES, the US government launched a competition for a new symmetric algorithm: \textbf{AES} (Advanced Encryption Standard). There were 15 candidates, but only 5 finalists. The winner, called RIJNDAEL, was announced on 2nd Oct 2000, and the algorithm was published in November 2001 as FIPS-197.
+
+AES uses a key length of 128 / 192 / 256 bits and a block size of 128 bits.
+
+Although it was published in 2001, AES has been gradually adopted only after 2010. It took so long because crypto algorithms are like wine: the best ones are those aged for several years.
+
+\subsection{Application of block algorithms}
+A block algorithm encrypts exactly one block. How can it be applied to a data quantity different from its block size? In the following, B denotes the size of the algorithm's block and D the size of the data to process. There are three cases:
+\begin{enumerate}
+    \item \textbf{Data size to encrypt > algorithm's block size}: the data are split into blocks, and a mode defines how the blocks are encrypted:
+    \begin{itemize}
+        \item \textbf{ECB (Electronic Code Book)}: nowadays considered not secure; it must never be used.
+        \item \textbf{CBC (Cipher Block Chaining)}: currently the best way to apply an encryption algorithm to data bigger than its block size.
+    \end{itemize}
+    \item \textbf{Data size not a multiple of the block size} (e.g., data 2.6 blocks long): the last, partial block needs a special treatment:
+    \begin{itemize}
+        \item \textbf{Padding}: the last block is filled up to the block size. Note that this technique is not used for data that are just shorter than one block.
+        \item \textbf{CTS (CipherText Stealing)}: permits the use of block algorithms without padding, avoiding an increase in the size of the ciphertext compared to the plaintext.
+    \end{itemize}
+    \item \textbf{Data size to encrypt < algorithm's block size} (e.g., one byte at a time): ad-hoc modes are used, such as \textbf{CFB (Cipher FeedBack), OFB (Output Feedback), CTR (Counter mode)}.
+\end{enumerate}
+ATTENTION! These are NOT algorithms: they are modes of application of an algorithm. It is necessary to specify the algorithm, the key size and, for a block algorithm, also the mode of application: for example, AES-128-CBC means ``AES with a 128-bit key, applied in CBC mode''.
+
+\subsubsection{ECB}
+
+\paragraph{Encryption}
+ECB splits the plaintext into blocks and encrypts each block separately with the key; for each block $i = 0, \dots, N$:
+$$C_i = enc(K, P_i)$$
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/chapter2/ECB-encrypt.png}
+    \caption{Encryption with ECB}
+\end{figure}
+
+ECB must NOT be used! [Lioy said that the exam will not be passed if ECB is used somehow.] In particular, it must not be used on long messages (any message longer than 1 block) because:
+\begin{itemize}
+    \item if the attacker intercepts the ciphertext and exchanges the position of 2 blocks, this is not detected (\emph{block swapping}): the attacker can exchange data inside an encrypted message;
+    \item identical blocks generate identical ciphertexts, so ECB is vulnerable to known-plaintext attacks. These attacks require the precomputation of all possible encryptions of a known plaintext: by comparing an encrypted block with all the precomputed encryptions, the attacker can figure out the key.
+\end{itemize}
+
+\subparagraph{Known-plaintext attack example}
+Suppose we want to intercept the messages sent by the rector of the Politecnico di Torino. His messages will probably contain the word ``Torino'', so we encrypt this word with all possible keys. Then we sniff the blocks sent by the rector: if one of them equals an encryption of ``Torino'', the key that produced that encryption decrypts the rest of the message. Two objections are possible. How is ``Torino'' written (e.g., ``TORINO'' or ``Torino'')? And what if ``Torino'', since it is shorter than one block, is split across two blocks (e.g., $P_i$ = ``...To'', $P_{i+1}$ = ``rino...'')? In practice, the known-plaintext attack works because people usually exchange data in a structured format, whose metadata are known (e.g., a fixed header).
+
+For example, a Word file containing just one word occupies several KB, not just a few bytes: Word adds to every document a header that is always the same and always at the beginning of the file. The encrypted first block of a Word file can therefore serve as a dictionary for Word files: the attacker does not even have to guess some plaintext, only the file format.
+
+\paragraph{Decryption}
+Decryption is straightforward: each ciphertext block is decrypted with the key. A transmission error affects only the decryption of that specific block; it does not propagate to other blocks.
+\begin{itemize}
+    \item For each block, $P_i = enc^{-1}(K, C_i)$
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/chapter2/ECB-decrypt.png}
+    \caption{Decryption with ECB}
+\end{figure}
+
+\subsubsection{CBC (Cipher Block Chaining)}
+
+\paragraph{Encryption}
+CBC solves the problems of ECB. It divides the plaintext into blocks, but before encrypting each block it XORs it with the ciphertext of the previous block. This introduces unpredictability: identical plaintext blocks no longer give identical ciphertexts. However, the first block has no previous ciphertext (and it is often the predictable header of a file, as seen above). Therefore, CBC needs an additional element, the \textbf{Initialization Vector} (IV), considered as $C_0$, whose only purpose is to alter the first plaintext block.
+
+CBC also protects against block swapping: if blocks are swapped, decryption produces a different output, because each block is combined with the wrong XOR element.
+\begin{itemize}
+    \item For each block, $C_i = enc(K, P_i \oplus C_{i-1})$
+    \item Requires IV
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/chapter2/CBC-encrypt.png}
+    \caption{CBC encryption}
+\end{figure}
+
+\paragraph{Decryption}
+The receiver must also know the IV, which is needed to decrypt the first block (since XOR is the inverse operator of itself). The IV must be different every time (hopefully random), so that it cannot be guessed: its purpose is to make it impossible to precompute the possible encryptions of the first block. It must also be a \textbf{nonce} (number used once): it is generated and never reused in the future.
+
+In some cases, the IV is sent in clear: even if the attacker knows it, they can start the computation only at that moment, which is time-consuming, and they can attack only that message, because the next one will have another IV. The IV can also be sent encrypted with ECB, since it is just one block.
+
+Unlike ECB, one transmission error affects the decryption of two blocks. For example, an error in $C_1$ makes both $P_1$ and $P_2$ incorrect. $P_3$ is unaffected, because its decryption needs only $C_2$ and $C_3$, which are error-free.
+\begin{itemize}
+    \item $P_i = enc^{-1}(K, C_i) \oplus C_{i-1}$
+    \item Requires IV to be known by the receiver
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/chapter2/CBC-decrypt.png}
+    \caption{CBC decryption}
+\end{figure}
+
+\subsubsection{Padding (aligning, filling)}
+The plaintext cannot always be split into blocks of the same size. In the figure, the data consist of two complete blocks and a partial block at the end. To encrypt this last part, \textbf{padding} is used: bits are added at the end of the original data until their size is a multiple of the block. Padding has two problems:
+\begin{itemize}
+    \item the ciphertext gets longer than the plaintext: adding useless data means transmitting or storing more data than needed;
+    \item which value should the padding bits have? How can the receiver distinguish the padding from the original plaintext?
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter2/padding.png}
+    \caption{Padding (Data \& Filling)}
+\end{figure}
+
+There are numerous padding techniques:
+\begin{itemize}
+    \item if the length is known or can be obtained, as for a C string, null bytes can be added at the end: 0x00 0x00 0x00;
+    \item the original DES specified to add one ``1'' bit followed by as many ``0'' as needed: 1000000;
+    \item one byte with value 128 followed by null bytes: 0x80 0x00 0x00;
+    \item the last byte's value equals the length of the padding: 0x?? 0x?? 0x03 (3 bytes of padding: the last one has value 3, and the value of the previous ones must be specified).
+\end{itemize}
+
+In the last technique, the choice of the other bytes (0x??) plays a crucial role in preventing or mitigating various types of attacks (L is the length of the padding):
+\begin{itemize}
+    \item (Schneier) null bytes, e.g., 0x00 0x00 0x03
+    \item (SSL/TLS) bytes with value L, e.g., 0x03 0x03 0x03
+    \item (SSH2) random bytes, e.g., 0x05 0xF2 0x03
+    \item (IPsec/ESP) progressive number, e.g., 0x01 0x02 0x03
+    \item Byte with value L-1, e.g., 0x02 0x02 0x02
+\end{itemize}
+
+\paragraph{Some notes}
+Some of these techniques offer a (minimal) integrity control: if the key is wrong or the data have been manipulated, the padding bytes are incoherent (e.g., a length bigger than one block, or wrong padding values).
+
+Padding is typically applied to large data, on the last fragment resulting from the division into blocks (e.g., in ECB or CBC). If $|D| < |B|$, an ad-hoc technique is preferred (CFB, OFB, CTR, \ldots): if there is just one byte, it is not good to add 65 bytes of padding.
+
+Even if the plaintext is an exact multiple of the block, padding must be added anyhow; otherwise, the receiver could misinterpret the last block. In this case, a whole block of padding is added: the biggest padding is required when there is no padding to add.
+
+With SSH2, since the padding bytes are random, identical data give different ciphertexts (even when encrypted with the same key).
+
+The padding type determines (some of) the possible attacks, which also depend on the algorithm used.
+
+\subsubsection{Ciphertext stealing (CTS)}
+With padding, the ciphertext is bigger than the plaintext. This may not be acceptable in several cases, for example for data encrypted on a hard disk, which must fit on the same disk. \textbf{Ciphertext stealing} (CTS) replaces padding: the last (partial) block is filled with bytes taken from the encrypted second-to-last block, and these bytes are removed from the second-to-last block, which becomes a partial one. After encryption, the last two blocks are exchanged. CTS is useful when the size of the data cannot increase after encryption, at the price of a slightly longer computation.
+
+Formally, the standard mode of operation is applied to all but the last two blocks of data. The following steps describe how to handle the last two plaintext blocks, $P_{n-1}$ and $P_n$, where the length of $P_{n-1}$ equals the block size of the cipher in bits, B; the length of the last block, $P_n$, is M bits; and K is the key in use. M can range from 1 to B, inclusive, so $P_n$ could possibly be a complete block. The CBC version also uses the ciphertext block just before the two blocks concerned, $C_{n-2}$, which may in fact be the IV if the plaintext fits within two blocks.
+
+The description uses the following functions and operators:
+\begin{itemize}
+    \item \textbf{Head(data, a)}: returns the first a bits of the `data' string.
+    \item \textbf{Tail(data, a)}: returns the last a bits of the `data' string.
+    \item \textbf{enc(K, data)}: uses the underlying block cipher in encrypt mode on the `data' string, with the key K.
+    \item \textbf{dec(K, data)}: uses the underlying block cipher in decrypt mode on the `data' string, with the key K.
+    \item \textbf{XOR ($\oplus$)}: bitwise Exclusive-OR, equivalent to bitwise addition without the use of a carry bit.
+    \item \textbf{$||$}: concatenation operator; it combines the strings on either side of the operator.
+    \item $\mathbf{0^a}$: a string of a 0 bits.
+\end{itemize}
+
+\paragraph{CTS example with ECB (encryption)}
+The idea, in short:
+\begin{enumerate}
+    \item the plaintext is split into blocks;
+    \item the second-to-last block is full, so it can be encrypted with the key;
+    \item the last block is not full, and this creates a problem;
+    \item the encrypted block $E_{n-1}$ is split into two parts, head and tail; the tail has the same size as the part missing in the last block;
+    \item the tail is appended to the partial block, creating a full block, which is encrypted;
+    \item this full block is transmitted first, and then the head is transmitted.
+\end{enumerate}
+The receiver must reverse the procedure. The bits of the tail are encrypted twice. The blocks are exchanged because, if the head were sent first without its tail, the beginning of the next block would be interpreted as part of the previous one. Please note that ECB must never be used: the example only makes CTS easier to understand.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/chapter2/CTS_with_ECB.png}
+    \caption{CTS with ECB (encryption)}
+\end{figure}
+
+Formally:
+\begin{enumerate}
+    \item $E_{n-1} = enc(K, P_{n-1})$. Encrypt $P_{n-1}$ to create $E_{n-1}$, as in standard ECB mode.
+    \item $C_n = Head(E_{n-1}, M)$. The first M bits of $E_{n-1}$ form the final ciphertext block, $C_n$. In all cases, the last two blocks are sent in a different order than the corresponding plaintext blocks.
+    \item $D_n = P_n || Tail(E_{n-1}, B - M)$. Pad $P_n$ with the low-order bits of $E_{n-1}$.
+    \item $C_{n-1} = enc(K, D_n)$. Encrypt $D_n$ to create $C_{n-1}$. For the first M bits, this is equivalent to ECB mode (apart from the ciphertext ordering). The last $B - M$ bits are encrypted for the second time under this key (the first time was in step 1, when $E_{n-1}$ was produced).
+\end{enumerate}
+
+\paragraph{CTS example with CBC (encryption)}
+The idea is the same, with the chaining of CBC. $P_{n-1}$ is XORed with $C_{n-2}$ and encrypted, giving $E_{n-1}$. Then $P_n$ is padded with zeros and XORed with $E_{n-1}$; the result, $D_n$, is encrypted and transmitted in position $n-1$. Of $E_{n-1}$, only the head is transmitted, as the last block $C_n$. The tail of $E_{n-1}$ seems to be lost, but it is not: XOR with zero does not alter data, so the tail is embedded unchanged in $D_n$, and the receiver recovers it by decrypting $C_{n-1}$. In this way, the ciphertext has the same size as the plaintext, and no padding is needed. This mode is widely used today, especially for encrypting storage on embedded devices such as smartphones.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/chapter2/CTS_with_CBC.png}
+    \caption{CTS with CBC (encryption)}
+\end{figure}
+
+Formally:
+\begin{enumerate}
+    \item $X_{n-1} = P_{n-1} \oplus C_{n-2}$. XOR $P_{n-1}$ with the previous ciphertext block, $C_{n-2}$, to create $X_{n-1}$, as in standard CBC mode.
+    \item $E_{n-1} = enc(K, X_{n-1})$. Encrypt $X_{n-1}$ to create $E_{n-1}$, as in standard CBC mode.
+    \item $C_n = Head(E_{n-1}, M)$. The first M bits of $E_{n-1}$ form the final ciphertext block, $C_n$. In all cases, the last two blocks are sent in a different order than the corresponding plaintext blocks.
+    \item $P = P_n || 0^{B-M}$. Pad $P_n$ with zeros at the end to create P, of length B. This zero padding is important for step 5.
+    \item $D_n = E_{n-1} \oplus P$. XOR $E_{n-1}$ with P to create $D_n$. For the first M bits of the block, this is equivalent to CBC mode: the first M bits of the previous ciphertext, $E_{n-1}$, are XORed with the M bits of the last plaintext block. Thanks to the zero padding of step 4, the XOR simply copies the last $B - M$ bits of $E_{n-1}$ to the end of $D_n$: these are the same bits that were stripped off $E_{n-1}$ in step 3, when $C_n$ was created.
+    \item $C_{n-1} = enc(K, D_n)$. Encrypt $D_n$ to create $C_{n-1}$. For the first M bits, this is equivalent to CBC mode (apart from the ciphertext ordering). The last $B - M$ bits are encrypted for the second time under this key (the first time was in step 2, when $E_{n-1}$ was produced).
+\end{enumerate}
+
+\subsubsection{CTR (Counter mode)}
+CTR is useful for plaintext smaller than one block, which would make no sense to encrypt with padding. It is the most used technique to encrypt N bits at a time (a ``group'', often a byte) with a block algorithm. It has nice properties: it permits random direct access to any group of the ciphertext, and it does not require padding.
+
+In CBC, for instance, individual blocks cannot be encrypted or decrypted independently, because of the chaining. With CTR, a single block can be decrypted; this requires a nonce (also known as IV) and a counter, combined in some predefined way, such as concatenation, sum or XOR.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/chapter2/CTR.png}
+    \caption{CTR (counter mode)}
+\end{figure}
+
+In the figure, a group $P_{gi}$ (e.g., 1 byte), smaller than one block, is above a register that is exactly one block long. The register is filled with the nonce and the counter, combined in the predetermined way. Since the register is one block long, it can be encrypted directly with the key. Then the leftmost group of the result is selected: for instance, if $P_{gi}$ is 1 byte, only the first (most significant) byte of the encrypted register is used. This group is XORed with $P_{gi}$, generating the ciphertext $C_{gi}$, which can be transmitted over the network.
+
+At the receiver, another register, initialized in the same way as the sender's, undergoes the same operation, and the XOR gives back the plaintext. Sender and receiver must share the same nonce and keep identical counter values to stay synchronized. This type of transmission is vulnerable to cancellation attacks: if a message is removed, synchronization is lost. This risk can be mitigated with integrity techniques (Section~\ref{sec:ch2-integrity}).
+
+\paragraph{Example of CTR}
+A long data stream must be enciphered in CTR mode, byte-oriented, with key K, nonce N, and f(\ldots) is just concatenation. MSB(\ldots) selects the most significant byte of the encrypted register. For the sender:
+\begin{lstlisting}[language=C, basicstyle=\ttfamily\small, breaklines=true]
+for (i=0; i<data_size; i++)
+    ctext[i] = ptext[i] xor MSB( enc(K, nonce || i) )
+\end{lstlisting}
+
+For the receiver, if he needs to decipher only bytes no. 30 and 31:
+\begin{lstlisting}[language=C, basicstyle=\ttfamily\small, breaklines=true]
+ptext[30] = ctext[30] xor MSB( enc(K, nonce || 30) )
+ptext[31] = ctext[31] xor MSB( enc(K, nonce || 31) )
+\end{lstlisting}
+
+Note: the byte-oriented CTR mode of a block algorithm may be considered a stream algorithm (see Section~\ref{sec:ch2-stream}).
+
+The table summarizes the modes seen so far.
+
+\begin{center}
+\small
+\begin{tabular}{p{0.08\linewidth}p{0.29\linewidth}p{0.12\linewidth}p{0.12\linewidth}p{0.21\linewidth}}
+\hline
+\raggedright \textbf{Mode} & \raggedright \textbf{Encryption of block (or group) $i$} & \raggedright \textbf{IV / nonce} & \raggedright \textbf{Last block} & \raggedright \textbf{Notes} \tabularnewline
+\hline
+\raggedright ECB & \raggedright $C_i = enc(K, P_i)$ & \raggedright None & \raggedright Padding or CTS & \raggedright Never use it: block swapping, identical blocks give identical ciphertexts \tabularnewline
+\hline
+\raggedright CBC & \raggedright $C_i = enc(K, P_i \oplus C_{i-1})$ & \raggedright IV ($C_0$), a nonce & \raggedright Padding or CTS & \raggedright Best mode for data longer than one block; an error affects two blocks \tabularnewline
+\hline
+\raggedright CTR & \raggedright $C_{gi} = P_{gi} \oplus$ one group of $enc(K, nonce \parallel counter)$ & \raggedright Nonce and counter & \raggedright No padding needed & \raggedright Random access to any group; similar to a stream algorithm \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Symmetric stream encryption algorithms}\label{sec:ch2-stream}
+\textbf{Stream algorithms} operate on one bit or one byte at a time, so there is no need to divide data into blocks. In this category, the \textbf{one-time pad} is the only ideal algorithm, but it requires a key as long as the message, which makes it impractical for most use cases.
+
+Real algorithms use pseudo-random key generators, so sender and receiver must be synchronized. Examples of modern algorithms are Salsa20 and ChaCha20; older ones include RC4 and SEAL.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/chapter2/type_stream.png}
+    \caption{Algorithms of type stream}
+\end{figure}
+
+In the figure, the plaintext data stream on the left is encrypted one bit at a time. Since the data stream can be long, the key stream must be long too. The key stream is produced by a key generator initialized with a seed; the seed is essentially the key, because it must be identical for the sender and the receiver. The encryption function is just an XOR: no more complex function is required, because XOR with an unpredictable key stream gives an unpredictable output.
+
+The receiver decrypts with the same key stream, i.e., with the same seed and the same key generation algorithm.
+
+If an attacker deletes a portion of the ciphertext stream, decryption produces wrong results, because the wrong part of the key stream is used. On the other hand, these algorithms are known for their speed.
+
+\subsubsection{Salsa20 and ChaCha20}
+Salsa20 and ChaCha20 are symmetric stream algorithms invented by D. J. Bernstein, with 128-bit or 256-bit keys. ChaCha20 improves Salsa20 with more ``diffusion'' of bits: changing 1 bit of the input changes more bits of the output. ChaCha20 is also faster on some architectures.
+
+The base operation is a 32-bit ARX (add-rotate-XOR), and the base function is:
+$$f(Key_{256}, Nonce_{64}, Counter_{64}) = 512 \text{ bit keystream block}$$
+Since the counter is an input of the function, any block can be decrypted at random, in $O(1)$ time. Salsa20 performs 20 mixing rounds of the input, while Salsa20/12 and Salsa20/8 perform only 12 and 8 rounds respectively, which is faster but less secure. ChaCha20 has been standardized and is widely adopted, with documentation in RFC-8439 (ChaCha20 and Poly1305 for IETF protocols). The IETF has slightly modified the original specification, with a bigger nonce and a smaller block counter:
+\begin{itemize}
+    \item 96-bit nonce;
+    \item 32-bit block counter; the counter may start from 1 (rather than 0) if the first block is used to generate the one-time authentication key, as in AEAD (authenticated encryption, Section~\ref{sec:ch2-ae});
+    \item hence a limit of 256 GB ($2^{32}$ 64-byte blocks);
+    \item to overcome this limit, use the original definition by Bernstein.
+\end{itemize}
+
+ChaCha20 has become famous because it is used by Google (for Chrome on Android), OpenSSH and various CSPRNGs (cryptographically secure pseudo-random number generators, e.g., /dev/urandom since Linux kernel 4.8).
+
+\subsection{Key distribution for symmetric cryptography}\label{sec:ch2-key-distribution-symm}
+Symmetric encryption uses a single secret key, so one key is needed for each pair (or group) of users. In Figure~\ref{fig:ch2-symm-encryption}, X shares a key with Y; if X wants to talk with Z, they need a different key. Alternatively, X, Y and Z can share a common group key; however, every member of the group can then read every message, even the messages not addressed to them.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/chapter2/symmetric_encryption.png}
+    \caption{Symmetric encryption}
+    \label{fig:ch2-symm-encryption}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/chapter2/key_distribution_for_symm.png}
+    \caption{Key distribution for symmetric encryption}
+\end{figure}
+
+A complete pairwise private communication between N parties requires $N \times (N-1) / 2$ keys: one for each pair of parties, i.e., one for each side and diagonal of a polygon with N vertices. When N gets bigger, the number of keys increases significantly. The problem is how to distribute the keys securely to the communicating parties. There are two solutions:
+\begin{itemize}
+    \item \textbf{OOB (Out-Of-Band)}: the key is shared without using the electronic channel used for the messages. Direct communication, such as whispering the key to someone, would be an ideal solution.
+    \item \textbf{Distribution by means of key exchange algorithms} (Section~\ref{sec:ch2-key-exchange}).
+\end{itemize}
+
+\section{Public key / asymmetric cryptography}
+A second type of cryptography, invented in the 1970s, is \textbf{public key} (or \textbf{asymmetric}) cryptography. In this type of cryptography,
+$$K_1 \neq K_2$$
+The keys are used in pairs: data encrypted with one key can be decrypted only with the other one, and the roles of the two keys can be exchanged. The keys are named after the way they are stored: one is public (\textbf{public key}, PK), while the other is kept private (\textbf{private key}, SK).
+
+Asymmetric cryptography has a high computational load, so it is usually used to distribute secret keys and to create electronic signatures (together with hashing), not for storing data. The main algorithms include Diffie-Hellman, RSA, DSA, ElGamal and others.
+
+\subsection{Keys}
+Figure~\ref{fig:ch2-asym-comm} shows the two ways of using a key pair. In the upper case, a message is encrypted with the private key of the sender and sent to the receiver, who decrypts it with the corresponding public key: all other individuals know the public key, so they can all decrypt the message. In the lower case, the sender encrypts with the public key of the destination: only the destination owns the corresponding private key, so only the destination can decrypt.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.4\textwidth]{images/chapter2/asym_comm.png}
+    \caption{How a key pair can be used in asymmetric encryption in a communication}
+    \label{fig:ch2-asym-comm}
+\end{figure}
+
+These two uses of a key pair provide two different functionalities: digital signature and confidentiality without shared secrets.
+
+\subsubsection{Digital signature}
+The basic idea of a digital signature corresponds to the upper case of Figure~\ref{fig:ch2-asym-comm}: data are encrypted with the private key of the author.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\textwidth]{images/chapter2/digital_signature.png}
+    \caption{Digital signature}
+\end{figure}
+
+Suppose X wants to sign a document. X encrypts the document with his private key. Anyone can decrypt it with X's public key, so the content is not secret, but it is ``signed'' by the sender: with any other public key, decryption fails. This is a proof, and legally valid evidence, that the bits were created by a specific person.
+
+If the message is large, encrypting it entirely would be time-consuming. For this reason, only a \textbf{digest} of the data is encrypted: a short, fixed-length summary computed with a hash function (Section~\ref{sec:ch2-hash}). This provides both data authentication and integrity.
+
+However, this is NOT the real implementation of the digital signature, which is explained in Section~\ref{sec:ch2-signature}.
+
+\subsubsection{Confidentiality without shared secrets}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/chapter2/confidentiality.png}
+    \caption{Confidentiality without shared secrets}
+\end{figure}
+
+A secret message can be sent to a receiver using only the receiver's public key. The message is encrypted with the public key, and only the intended recipient owns the private key needed to decrypt it. This eliminates the need to share a key between sender and receiver. However, encrypting and decrypting large messages can become time-consuming.
+
+\subsection{Public key algorithms}
+The two main algorithms used nowadays are \textbf{RSA} (Rivest - Shamir - Adleman) and \textbf{DSA} (Digital Signature Algorithm).
+
+\subsubsection{RSA}
+RSA is based on the product of two prime numbers. An attacker who observes the product must discover its two factors to compromise the system. Therefore, very long keys are needed: if the product were, for example, 21, it would be easy to find its prime factors, 3 and 7. There is no efficient method to factor a large number into its prime factors, so the larger the number, the harder the problem for the attacker.
+
+RSA can implement both functionalities: digital signature and confidentiality without shared secrets. It was patented only in the USA by RSA, but the patent expired on 20/09/2000 (no problems of royalties).
+
+\subsubsection{DSA}
+DSA is the primary contender for digital signatures. It exploits a different one-way mathematical problem: given a base and an exponent, computing the power (in modular arithmetic) is easy, but an attacker who sees only the result cannot easily find the exponent, even if the base is known. This is the \emph{discrete logarithm} problem: computing a logarithm in modular arithmetic.
+
+The limitation of DSA is that it can only create digital signatures, because the algorithm contains a one-way lossy compression function: since information is lost, the original plaintext cannot be recovered. The US government made this design choice intentionally when creating DSA, aiming to prevent citizens from hiding information.
+
+To achieve confidentiality without shared secrets, the El-Gamal algorithm must be used (it follows the same principle as DSA). DSA is a standard defined by NIST for the DSS (Digital Signature Standard, FIPS-186).
+
+\subsubsection{Hardware and examples}
+
+\paragraph{Twinkle}
+Every year, the Eurocrypt conference focuses on cryptography in Europe. At its rump session, where interesting and promising ideas are presented, a scientist from RSA Laboratories saw Professor Adi Shamir (the ``S'' of RSA) present an unusual piece of hardware called TWINKLE (The Weizmann Institute Key Locating Engine). It is an electro-optical computer that implements the sieving step used to factor large numbers. Twinkle was expected to find the factors of an RSA key two to three orders of magnitude faster than a conventional fast PC. It operates at a very high clock rate (10 GHz), must trigger LEDs at precise time intervals, and uses wafer-scale technology. According to Shamir's estimates, it could be fabricated for about \$5,000. Unfortunately, Shamir never came back to the next conference to show the device.
+
+\paragraph{Twirl (The Weizmann Institute Relation Locator)}
+TWIRL is an electronic device designed to factor large integers. It implements the sieving step of the Number Field Sieve factorization algorithm, which in practice is the most expensive step of factorization. Thanks to high algorithmic parallelization adapted to the hardware constraints, TWIRL is several orders of magnitude more efficient than previous designs. The design is fairly detailed but remains hypothetical, since the device has never been built. TWIRL uses current VLSI technology and could factor 1024-bit integers, thus breaking 1024-bit RSA keys, in one year, at the cost of a few dozen million US dollars.
+
+\paragraph{Firmware signature for TI calculators}
+These facts show that RSA is not totally secure: sooner or later, the factors will be found and the mathematical problem solved. An example is the TI83+ graphing calculator, whose firmware is protected by a 512-bit RSA signature. A signed firmware is software protected by a digital signature: if anybody alters the software, the signature verification fails, and a hardware control refuses to operate with the modified software. The signature key was factored in July 2009, after 73 days of computation on a 1.9 GHz dual-core Athlon64 PC; in 1999, the same computation would have required 8000 MIPS-years plus a Cray C916. Now, all users may autonomously modify the firmware themselves.
+
+\subsection{Key distribution for asymmetric cryptography}
+Private keys must never be disclosed and must be protected. Public keys, instead, need no protection: they must be distributed as widely as possible. The problem is: who guarantees the binding (correspondence) between a public key and the identity of its owner? There are two solutions:
+\begin{enumerate}
+    \item exchange of keys Out-Of-Band (OOB) (e.g., key party!);
+    \item distribution of the public key by means of a specific data structure named \textbf{public-key certificate} (= digital certificate). But what is the format of the certificate? Do you trust the certificate issuer? (Section~\ref{sec:ch2-certificate}).
+\end{enumerate}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter2/key_excahnges_asymm.png}
+    \caption{Asymmetric key exchanges}
+\end{figure}
+
+\subsection{Secret key exchange by asymmetric algorithms}\label{sec:ch2-key-exchange}
+In principle, asymmetric cryptography alone can guarantee confidentiality without a shared secret, but it is slow, so it is applicable only to small quantities of data. For this reason, it is commonly used to send the secret key chosen for a symmetric algorithm. This solves at the same time the key distribution problem of symmetric algorithms and the slowness of asymmetric ones on big data.
+
+In Figure~\ref{fig:ch2-secret-key-exchange}, X wants to send an encrypted message to Y. X produces a key K (usually 128-256 bits long) and encrypts it with the public key of Y (PK.Y), obtaining $\epsilon$. Since K is small, its asymmetric encryption is fast enough. Y decrypts $\epsilon$ with its private key (SK.Y) and obtains K, which is used for the rest of the communication between X and Y (in the example, to send ``hello''). The key K can be changed for each message or for each network session, but it is not meant to be long-term (e.g., years). This type of encryption is applied every time a connection to a server is created.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{images/chapter2/secret_key_exchange.png}
+    \caption{Secret key exchange by asymmetric algorithms}
+    \label{fig:ch2-secret-key-exchange}
+\end{figure}
+
+Is this scheme always acceptable? In some environments, it is not acceptable that X alone decides the key used for the communication. Y could argue that X's key is not safe: maybe it has been disclosed, and someone could decrypt the communication without violating the asymmetric encryption used to exchange the key. The same reasoning applies if Y decides the key. In such cases, the key can be produced jointly with the Diffie-Hellman algorithm.
+
+\subsubsection{Diffie-Hellman algorithm}
+In the \textbf{Diffie-Hellman} (DH) algorithm, the two parties (Alice and Bob) build the key together: each one contributes a secret random number, and the key itself is never transmitted.
+\begin{itemize}
+    \item Alice and Bob agree on two public integers: p (a large prime number) and g (the ``generator'', a primitive root modulo p) such that $1 < g < p$; typically, g = 2, 3 or 5. The length of a DH key is the number of bits in the binary representation of p.
+    \item Alice autonomously chooses a random integer $x > 0$ and computes $A = g^x \mod p$. Bob chooses a random integer $y > 0$ and computes $B = g^y \mod p$.
+    \item Alice and Bob exchange these values in clear.
+    \item Alice computes $K_A = B^x \mod p$. Bob computes $K_B = A^y \mod p$.
+    \item It is easy to see that $K_A = K_B = g^{xy} \mod p$: the parties have decided together the value of the symmetric key, because it depends on both x and y.
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\textwidth]{images/chapter2/DH_MITM.png}
+    \caption{Diffie-Hellman (DH)}
+\end{figure}
+
+\paragraph{Vulnerabilities}
+An attacker who knows p and g and sniffs the exchanged values A and B (a passive man-in-the-middle, see Chapter 1) cannot compute $K_{AB}$, because they would also need x or y. Therefore, the Diffie-Hellman algorithm is resistant to sniffing attacks.
+
+However, it is vulnerable to active man-in-the-middle attacks, in which the attacker can manipulate the data. The manipulation can be detected if the exchanged values are authenticated: this requires certificates for the Diffie-Hellman keys, or a variant of the algorithm called Authenticated Diffie-Hellman (or MQV, named after its inventors, Menezes-Qu-Vanstone).
+
+DH uses only public information exchanged in clear, and it is considered the first public key algorithm ever invented. Since it is used to agree on a secret key, it is called a \textbf{key-agreement} algorithm, as opposed to the key-distribution scheme seen above. It was patented in the USA, but it has been royalty-free since April 29, 1997.
+
+\paragraph{DH: man-in-the-middle attack}
+After sniffing, the only way to attack Diffie-Hellman is a brute-force attack to find $x = \log_g A \mod p$; this is infeasible, since it is a discrete logarithm problem. An attacker performing an active man-in-the-middle attack, instead, can succeed.
+
+Suppose that an attacker Z sits in the middle of the communication. Like Alice and Bob, Z computes $M = g^z \mod p$. When Alice sends A, Z intercepts it and sends M to Bob instead; when Bob sends B, Z intercepts it and sends M to Alice. So Alice computes $K_A = M^x \mod p$, while Bob computes $K_B = M^y \mod p$.
+
+This time, the two values are not equal: $K_{AM} = g^{xz} \mod p$, while $K_{BM} = g^{yz} \mod p$. Each peer is computing a key shared with the man in the middle, who can decrypt any data they encrypt, inspect or modify them, and re-encrypt them for the destination with the other key.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{images/chapter2/dh_man_in_the_middle.png}
+    \caption{DH: man-in-the-middle attack}
+\end{figure}
+
+The attack is possible because a peer that receives a value has no proof of who sent it. For this reason, a possible solution is to use certificates. For example, in HTTPS the browser could produce a key and send it encrypted with the public key of the server, or the server could publish its DH value signed with its private key.
+
+The table compares the two families of algorithms seen so far.
+
+\begin{center}
+\small
+\begin{tabular}{p{0.16\linewidth}p{0.34\linewidth}p{0.36\linewidth}}
+\hline
+\raggedright \textbf{Aspect} & \raggedright \textbf{Symmetric} & \raggedright \textbf{Asymmetric} \tabularnewline
+\hline
+\raggedright Keys & \raggedright One secret key, shared by sender and receiver ($K_1 = K_2$) & \raggedright A key pair: public key (PK) and private key (SK) ($K_1 \neq K_2$) \tabularnewline
+\hline
+\raggedright Speed & \raggedright Fast & \raggedright Slow (high computational load) \tabularnewline
+\hline
+\raggedright Typical use & \raggedright Encryption of data, in communication and storage & \raggedright Distribution of secret keys, digital signatures \tabularnewline
+\hline
+\raggedright Key problem & \raggedright Distributing the shared keys: $N \times (N-1) / 2$ keys; OOB or key exchange algorithms & \raggedright Binding a public key to an identity: OOB or public-key certificates \tabularnewline
+\hline
+\raggedright Examples & \raggedright DES, 3DES, AES, ChaCha20 & \raggedright RSA, DSA, Diffie-Hellman, ElGamal \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\section{Elliptic curve cryptography}
+A newer kind of asymmetric cryptography is \textbf{ECC} (Elliptic Curve Cryptosystem). Instead of modular arithmetic, the operations are executed on the points of a 2D (elliptic) curve: not all the points of the Cartesian plane are valid, but only those that satisfy the curve equation. Since the representation of a point is more complex than a number, the discrete logarithm problem on such a curve is, in general, harder than in normal modular arithmetic. This allows keys shorter by a factor of approximately 1/10.
+
+Most algorithms have been revisited to adapt them to elliptic curves (RSA cannot be adapted):
+\begin{itemize}
+    \item \textbf{ECDSA for digital signature}:
+    \begin{itemize}
+        \item the message digest is computed with a normal hash function (e.g., SHA-256);
+        \item the signature is a pair of scalars derived from the digest plus some operations on the curve.
+    \end{itemize}
+    \item \textbf{ECDH} for key agreement;
+    \item \textbf{ECMQV} for authenticated key agreement;
+    \item \textbf{ECIES (EC Integrated Encryption Scheme)} for key distribution:
+    \begin{itemize}
+        \item it generates a symmetric encryption key (e.g., an AES-128 one) with operations on the curve;
+        \item it provides the receiver with the information (based on their public key) needed to recompute the encryption key.
+    \end{itemize}
+\end{itemize}
+
+\paragraph{Case history: Sony PS3 hacking}
+The Sony PS3 is a Linux machine on which Sony blocks direct access to the system, as well as any modification to it, by digitally signing the firmware with its own signature. The PS3 has embedded Linux with a loader that verifies the ECDSA signature of binaries before execution. The generation of an ECDSA signature requires a random nonce; otherwise, the private key can be computed from the signature. The problem arose because Sony decided to use a fixed random number (technically, no longer a nonce). As a consequence, the private key was computed and distributed worldwide, allowing anyone to run their own binaries on their PS3. Sony attempted to take the hackers to court, accusing them of violating its software. However, the judge dismissed the charge, because the security measure was not implemented correctly.
+
+\section{Length of cryptographic keys}
+If Kerckhoffs' conditions are met (Section~\ref{sec:ch2-kerckhoffs}), that is:
+\begin{itemize}
+    \item the encryption algorithm was well designed;
+    \item the keys (N bits long) are kept secret;
+    \item the algorithm is executed by a trusted party (e.g., no malware);
+\end{itemize}
+then the only possible attack is the \textbf{brute force} (exhaustive) attack, which tries all the keys. The number of trials is proportional to $2^{Nbit}$:
+$$T \propto 2^{Nbit}$$
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/chapter2/length_key.png}
+    \caption{Length of cryptographic keys}
+    \label{fig:ch2-key-length}
+\end{figure}
+
+The table in Figure~\ref{fig:ch2-key-length} shows what is currently considered secure or insecure.
+
+The first row refers to symmetric keys. Currently, any key shorter than 128 bits is considered insecure, because of the current speed of CPUs and the possibility of parallelizing the key search (e.g., using several computers, each working on a specific set of keys).
+
+The second row refers to asymmetric keys with FFC (Finite Field Cryptography, e.g., DH and DSA) and IFC (Integer Factorization Cryptography, e.g., RSA), where any key under 2048 bits is considered insecure. There are no borders in the column, but an arrow that is always expanding to the right.
+
+The third row refers to asymmetric keys using ECC, where the minimum key size is 256 bits. The area of low security increases each year, because computers become more powerful.
+
+Another challenge is to determine how long data must remain secret. If secrets must remain secure, it is essential to avoid the low-security arrow and always stay in the right part of the table. However, longer keys make the algorithms slower, and not simply proportionally: for symmetric algorithms, doubling the key cuts the performance in half, while for asymmetric algorithms, doubling the key means a performance lower by a factor from 4 to 10.
+
+\section{Message integrity}\label{sec:ch2-integrity}
+So far, we have seen methods to prevent a third party from understanding a message sent from a sender to a receiver. However, an attacker can still intercept the traffic and change the encrypted message. This does not allow the attacker to alter the message in a specific way, but they can change it in an unpredictable way (for example, by flipping some bits). In certain types of communication, the decrypted message then becomes unintelligible, so the receiver understands that something went wrong during transmission and asks for retransmission: a continuous attack of this kind is, at the very least, a Denial of Service (DoS, see Chapter 1).
+
+In other cases, for example when the message is a bank account number, the result is likely a different but still valid number, and the destination has no way to check whether it is wrong. This is particularly dangerous when the communication takes place between automatic systems.
+
+So, along with confidentiality, integrity is a very important matter. As seen in Chapter 1, integrity is not about preventing modifications of data: it means that the receiver can verify whether the received data have been modified. This is important not only in communications but also for data stored on disk, where we may want to verify that nobody changed the data after they were written. The importance of integrity is shown by a study conducted by the UK army, which estimated that only 10\% of their communications needed confidentiality, but 100\% of them needed integrity. Integrity also implies authentication, since a message that has not been modified is also authentic (i.e., it is the same as sent by the sender).
+
+To guarantee integrity, the technique used is to compute a digest, i.e., a fixed-length summary of the whole message to be protected. A digest is conceptually similar to a checksum (widely used in communication to detect transmission errors); however, the algorithms used to compute a checksum are easy to attack. Therefore, a digest is usually calculated via a \textbf{cryptographic hash function}.
+
+The digest must be:
+\begin{itemize}
+    \item fast to compute;
+    \item impossible or very difficult to invert;
+    \item resistant to ``collisions'': it should be difficult to find two different messages that produce the same digest.
+\end{itemize}
+
+\subsection{Cryptographic hash functions}\label{sec:ch2-hash}
+A cryptographic hash function works as follows:
+\begin{itemize}
+    \item split the message M into N blocks $M_1, \dots, M_N$;
+    \item iteratively apply a base function (f);
+    \item $V_k = f(V_{k-1}, M_k)$ with $V_0 = IV$ and $h = V_N$.
+\end{itemize}
+The IV is an initialization value that does not need to be announced or to be random. Typically, it is fixed and specified inside the algorithm itself, since source and destination must perform the same computation.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/chapter2/Hash_function.png}
+    \caption{Hash functions (dedicated)}
+\end{figure}
+
+\subsubsection{SHA-2 family}
+The most widely used algorithms nowadays belong to the \textbf{SHA-2 family}: they share the same structure, with increasing digest sizes. They inherit the structure of SHA-1, which has been broken and should never be used anymore, so it is possible that soon they will not be secure enough. SHA-3 has already been developed and should be the choice to adopt once its strength is proven.
+
+Starting from SHA-1, the SHA-2 family was developed by making the digest longer, and it became the replacement of SHA-1 after the attacks against it. The main algorithms are SHA-256, which uses a 32-bit word, and SHA-512, which uses a 64-bit word (suitable for 32-bit and 64-bit PCs, respectively).
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/chapter2/hash_algoritms.png}
+    \caption{Cryptographic hash algorithms}
+\end{figure}
+
+\paragraph{Digest length}
+The digest length is important to avoid \textbf{aliasing}, i.e., the collision of two different messages producing the same digest. Breaking a digest algorithm means finding a second message that generates the same digest as the first one. If the algorithm is well designed and generates a digest of N bits, the probability of aliasing is $P_A \propto \frac{1}{2^{Nbits}}$. This is why digests with many bits are required, as statistical events are involved.
+
+Because of the \emph{birthday paradox}, an N-bit digest algorithm becomes insecure when more than $2^{N/2}$ digests are generated: at that point, the probability that two messages have the same digest is $P_A \sim 50\%$. An attacker who sniffs the network can simply store all the messages and digests passing by. With many of them stored, it is likely that two different messages have the same digest, and the attacker can exchange them.
+
+A cryptosystem is \textbf{balanced} when its encryption and digest algorithms have the same resistance. So, SHA-256 and SHA-512 have been designed for use respectively with AES-128 and AES-256, while SHA-1 (i.e., SHA-160) matched Skipjack-80 (an algorithm developed by the NSA, the US secret service). Notice that AES has half the bits of SHA, because of the $N/2$ above.
+
+\subsubsection{SHA-3 family}
+Because of the possible weakness of the SHA-2 family, a competition was held for a new dedicated hash function, SHA-3. The winner, announced on 2 October 2012, was the Keccak algorithm, praised for its many qualities, including its elegant design and its ability to run well on many different computing devices. The clarity of its construction lends itself to easy analysis (during the competition, all submitted algorithms were made available for public examination and criticism), and Keccak has higher performance in hardware than SHA-2 or any of the other finalists.
+
+Keccak is used to define various hash functions (FIPS-202). There are four SHA-3 hash functions (Table~\ref{tab:ch2-sha3}), intended as the replacement of the corresponding SHA-2 functions, because they produce the same output length and have the same strength.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Strength of different hash functions belonging to SHA-3 family as function of digest length and block size}
+    \label{tab:ch2-sha3}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{l c c c l c}
+    \toprule
+    \textbf{Function} & \textbf{Output} & \textbf{Block} & \textbf{Capacity} & \textbf{Definition} & \textbf{Strength} \\
+    \midrule
+    SHA3-224(M)   & 224 & 1152 & 448  & Keccak[448](M $||$ 01, 224)  & 112 \\
+    SHA3-256(M)   & 256 & 1088 & 512  & Keccak[512](M $||$ 01, 256)  & 128 \\
+    SHA3-384(M)   & 384 & 832  & 768  & Keccak[768](M $||$ 01, 384)  & 192 \\
+    SHA3-512(M)   & 512 & 576  & 1024 & Keccak[1024](M $||$ 01, 512) & 256 \\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+Moreover, there are variable-length outputs, since the output length can be parametrized. Of course, a shorter digest gives weaker protection.
+
+Other variations have been defined (NIST SP.800-185):
+\begin{itemize}
+    \item cSHAKE (customizable domain parameters);
+    \item KMAC (keyed digest);
+    \item TupleHash (hash of a tuple, where sequence matters);
+    \item ParallelHash (fast hash by exploiting internal CPU parallelism).
+\end{itemize}
+
+\subsection{Protecting the digest}
+The digest itself must be protected. In the simple case in which a digest is used to verify that a file on disk has not been changed, a good approach is to store the digest in a different and secure place, where it cannot be altered. When sending data, instead, the digest cannot be exchanged out of band, so it must be intrinsically secure. Two techniques are mostly adopted:
+\begin{itemize}
+    \item \textbf{Authentication by means of keyed digest} (Section~\ref{sec:ch2-keyed-digest}), which provides integrity and data authentication;
+    \item \textbf{Authenticated encryption} (Section~\ref{sec:ch2-ae}), which provides confidentiality, integrity and data authentication.
+\end{itemize}
+
+\paragraph{MAC, MIC, MID}
+When a digest is added to a message to protect its integrity, the added code is called \textbf{MIC} (Message Integrity Code). If a message has not been modified, it is also authentic, so the same code is also called \textbf{MAC} (Message Authentication Code). The two terms mean the same thing: MIC is usually used in telecommunications and networking, while MAC is mostly used in the application field.
+
+When talking about MIC or MAC, the digest is usually assumed to be keyed, as we will see next. Since the code is added to the original message, a unique identifier of the message, called \textbf{MID} (Message IDentifier), is usually included as well, to avoid replay attacks (see Chapter 1). In this context, a replay attack does not attack the integrity of a single message, but the integrity of the transmission process.
+
+\subsubsection{Authentication by means of keyed digest}\label{sec:ch2-keyed-digest}
+The digest is sent along with the message, but it is calculated not only on the data but also on a secret key shared by the sender and the receiver:
+\begin{itemize}
+    \item \textbf{Sender}: $d = digest(K, M)$;
+    \item \textbf{Transmission}: $M \parallel d$;
+    \item \textbf{Receiver}: $d' = digest(K, M)$;
+    \item \textbf{Verification}: if ($d == d'$) then OK, else something has been changed during transmission (the data or the digest, it does not matter).
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/chapter2/keyed_digest.png}
+    \caption{A scheme of how a keyed digest works}
+\end{figure}
+
+This technique requires only one operation (computing the digest) and adds only a few data. It also \textbf{guarantees authentication}, since only those who know the key can compare the transmitted digest with the digest calculated on the received data. It is the fastest solution to provide integrity and authentication to data.
+
+However, it does not provide non-repudiation. Suppose that the sender of a commercial order denies having sent it, and the receiver takes the sender to court. The receiver shows the message along with the digest, which proves integrity and authenticity. However, this does not prove that the sender originated the order: the receiver has the data and the key, so they could have computed a valid keyed digest by themselves. So, the receiver is sure that the data come from the sender and have not been modified (authentication), but neither of the two parties can demonstrate to a third party that the other one created the message (no non-repudiation).
+
+\paragraph{HMAC}
+HMAC is defined in RFC-2104 and uses a base hash function H. So, HMAC is not a hash function but \textbf{a way to compute a secure MAC starting from a hash function H}. H must have a block size of B bytes and an output L bytes long, where $B > L$. Some definitions:
+\begin{itemize}
+    \item \textbf{ipad} = 0x36 repeated B times, i.e., a padding that fills the whole block.
+    \item \textbf{opad} = 0x5C repeated B times.
+    \item Keys such that $|K| < L$ are deprecated: never use a key smaller than the output. For example, HMAC with SHA-1 requires a key of at least 160 bits.
+    \item If $|K| > B$, then $K' = H(K)$; else $K' = K$: if the key is bigger than the block, it is reduced by computing its hash (otherwise, the original key is used).
+    \item If $|K'| < B$, then $K'$ is 0-padded up to B bytes.
+\end{itemize}
+Given that, $hmac = H(K' \oplus opad \parallel H(K' \oplus ipad \parallel data))$.
+
+First, $K'$ is XORed with ipad and prepended to the data, and the hash is computed. Then, $K'$ is XORed with opad and prepended to the result of the hash, and the hash is computed again. So, HMAC is basically a double hash of the data, combined in some way with the key: this is much stronger than just pre- or post-appending the key to the data. HMAC is the most widely used solution to create a MAC (or MIC, which is the same), and it is typically used to protect integrity.
+
+\paragraph{CBC-MAC}
+A MAC can also be computed with a symmetric algorithm instead of a hash function: this is \textbf{CBC-MAC}. It uses a block-oriented symmetric encryption algorithm in CBC mode with a null IV, and takes the last encrypted block as the MAC. The message M is split into N blocks $M_1, \dots, M_N$:
+\begin{itemize}
+    \item take $V_0 = IV = 0$;
+    \item for $k = 1, \dots, N$, compute $V_k = enc(K, M_k \oplus V_{k-1})$;
+    \item finally, cbc-mac = $V_N$.
+\end{itemize}
+So, the size of the CBC-MAC equals the size of one block of the underlying symmetric algorithm: with AES-CBC-MAC, for example, the digest is 128 bits long. The best version of DES-based CBC-MAC is the Data Authentication Algorithm (standard FIPS 113, ANSI X9.17).
+
+Please note that CBC-MAC does not provide confidentiality; using a null IV (or a non-random IV) would expose it to known-plaintext attacks. As mentioned, it provides integrity (and authentication) without using hash functions.
+
+It is also worth noting that CBC-MAC is secure only for fixed-length messages, because attacks that extend the length of the message can succeed; for variable-length messages, it is better to use CMAC or OMAC (improved versions of CBC-MAC).
+
+A possible attack against variable-length messages:
+\begin{enumerate}
+    \item If $t = E\text{-}cbc\text{-}mac(K, M)$ and $t' = E\text{-}cbc\text{-}mac(K, M')$
+    \item then an attacker can create $M''$ with $t'' = E\text{-}cbc\text{-}mac(K, M'')$ without knowing K.
+    \item The operational proof involves:
+    \begin{itemize}
+        \item creating $M'' = M \parallel (M'_1 \oplus t) \parallel M'_2 \parallel \dots \parallel M'_N$,
+        \item resulting in $t'' = E\text{-}cbc\text{-}mac(K, M'') = t'$, because XOR-ing the first block of $M'$ with t deletes the contribution of M.
+    \end{itemize}
+\end{enumerate}
+For more information, refer to https://en.wikipedia.org/wiki/CBC-MAC.
+
+\subsection{KDF (Key Derivation Function)}
+Cryptographic hash functions are used not only for digests, but also to derive (create) keys. A cryptographic key must be random: 1 and 0 bits must be uniformly distributed. However, users typically insert passwords or passphrases, which are guessable and not random, because it is impractical to remember a meaningless sequence of bits. Usually, the key is therefore derived from the password or passphrase inserted by the user: $K = KDF(P, S, I)$, where:
+\begin{itemize}
+    \item P is the user's password or passphrase;
+    \item S is a salt, an unpredictable variation that makes K difficult to guess even knowing P;
+    \item I is the number of iterations of the base function (to slow down the computation and make life complex for attackers).
+\end{itemize}
+
+The passphrase is shared with the destination in a secure way, while the salt can be inserted in the message itself. The salt is similar to an IV: a large random number used to prevent precomputations. There are two main key derivation functions based on cryptographic hash functions:
+\begin{itemize}
+    \item \textbf{PBKDF2 (RFC-2898)} uses SHA-1, with $|S| \geq 64$ and $I \geq 1000$. The function is $DK = PBKDF2(PRF, PWD, Salt, C, dkLen)$, where:
+    \begin{itemize}
+        \item \textbf{PRF} = pseudorandom function of two parameters, with output length hLen (e.g., a keyed HMAC);
+        \item \textbf{PWD} = password from which the derived key is generated;
+        \item \textbf{Salt} = cryptographic salt;
+        \item \textbf{C} = number of iterations desired;
+        \item \textbf{dkLen} = desired length of the derived key;
+        \item \textbf{DK} = generated derived key $T_1 \parallel T_2 \parallel \dots \parallel T_{dkLen/hLen}$, where each $T_i$ has length hLen.
+    \end{itemize}
+    An important application of this KDF is in wireless networks, specifically in WPA2. When the passphrase is entered, this function is used implicitly: $DK = PBKDF2(HMAC-SHA1, PWD, ssid, 4096, 256)$, where ssid is the name of the wireless network. However, PBKDF2 can be attacked: C may be large, but the attack requires a lot of computation but not a lot of RAM, so it can be performed with ASICs or GPUs. A countermeasure is to increase the RAM needed for the attack.
+    \item \textbf{HKDF (RFC-5869)} uses HMAC.
+\end{itemize}
+
+\subsection{Integrity and secrecy: how to combine?}
+Sometimes we need not only integrity but also confidentiality, so encryption is also computed. The two goals are achieved through two orthogonal operations: symmetric encryption with a key $K_1$ for secrecy, and a keyed digest (MAC) with a key $K_2$ for integrity. There are various ways to combine them (Figure~\ref{fig:ch2-compositions}):
+
+\begin{enumerate}
+    \item \textbf{Authenticate-and-encrypt (A\&E)}: the plaintext is encrypted with $K_1$, and the result is concatenated with the MAC computed on the plaintext with $K_2$: in formulas, $enc(K_1, p) \parallel mac(K_2, p)$. Nobody can read the plaintext, because it is encrypted, and nobody can alter the ciphertext undetected, because after decryption the MAC is computed again and any difference is noticed. The main drawback is that integrity can be verified only after decrypting the message (an operation that takes time), because the MAC is computed on the plaintext: this makes it vulnerable to DoS attacks. For the same reason, the MAC may leak some information about the plaintext. It is not the best solution, but it is used by the SSH protocol.
+    \item \textbf{Authenticate-then-encrypt (AtE)}: the MAC is computed with $K_2$ on the plaintext, concatenated with the plaintext, and the result is encrypted with $K_1$: in formulas, $enc(K_1, p \parallel mac(K_2, p))$. As before, the whole message must be decrypted before verifying integrity, so it is still vulnerable to DoS attacks. However, it is better than A\&E, because the MAC is encrypted, so it leaks no information. It is used by TLS/SSL up to version 1.2; TLS 1.3 uses a completely different approach.
+    \item \textbf{Encrypt-then-authenticate (EtA)}: the plaintext is encrypted with $K_1$, and the result is concatenated with the MAC computed with $K_2$ on the ciphertext: in formulas, $enc(K_1, p) \parallel mac(K_2, enc(K_1, p))$. This avoids DoS attacks: an alteration of the ciphertext is noticed immediately, without decrypting the message. It is the solution used by IPsec.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{images/chapter2/mac_compositions.png}
+    \caption{Three ways to combine encryption and MAC}
+    \label{fig:ch2-compositions}
+\end{figure}
+
+\paragraph{Security of these compositions}
+An improper combination of secure algorithms may lead to an insecure result!
+\begin{itemize}
+    \item \textbf{Authenticate-and-encrypt (A\&E)}: insecure unless performed in a single step;
+    \item \textbf{Authenticate-then-encrypt (AtE)}: secure only with CBC or stream encryption;
+    \item \textbf{Encrypt-then-authenticate (EtA)}: the most secure mode, but beware of implementation errors: for example, the IV and the names of the algorithms must always be included in the computation of the MAC, otherwise some attacks are possible.
+\end{itemize}
+Since none of these three solutions is perfect, current efforts are towards a joint algorithm, named authenticated encryption. The table summarizes the three compositions.
+
+\begin{center}
+\small
+\begin{tabular}{p{0.1\linewidth}p{0.18\linewidth}p{0.17\linewidth}p{0.12\linewidth}p{0.23\linewidth}}
+\hline
+\raggedright \textbf{Scheme} & \raggedright \textbf{Integrity check} & \raggedright \textbf{Information leak} & \raggedright \textbf{Used by} & \raggedright \textbf{Security} \tabularnewline
+\hline
+\raggedright A\&E & \raggedright Only after decryption (DoS) & \raggedright Possible: MAC on the plaintext & \raggedright SSH & \raggedright Insecure unless performed in a single step \tabularnewline
+\hline
+\raggedright AtE & \raggedright Only after decryption (DoS) & \raggedright No: the MAC is encrypted & \raggedright TLS/SSL up to 1.2 & \raggedright Secure only with CBC or stream encryption \tabularnewline
+\hline
+\raggedright EtA & \raggedright Before decryption (no DoS) & \raggedright No: MAC on the ciphertext & \raggedright IPsec & \raggedright The most secure; include IV and algorithm names in the MAC \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Authenticated encryption}\label{sec:ch2-ae}
+\textbf{Authenticated Encryption} (AE) integrates privacy and authentication/integrity within a single operation: the same operation keeps the data confidential and lets the receiver verify their authenticity and integrity.
+
+AE uses a single key and a single algorithm, which improves efficiency and reduces the likelihood of errors when combining these two crucial functions.
+
+A notable advantage of AE is that it counters the chosen-ciphertext attacks that may occur during online encryption. In such attacks, an adversary manipulates a ciphertext and observes the recipient's response to detect potential vulnerabilities, for example through padding or decryption oracle attacks. AE addresses this problem by verifying the integrity of the ciphertext before decrypting it, so that confidentiality (through encryption) and authenticity/integrity are ensured simultaneously.
+
+\paragraph{IGE (Infinite Garble Extension)}
+IGE is an authenticated encryption algorithm, providing confidentiality, integrity and authentication all in one. It is similar to CBC, with one difference: in CBC, a modification of one ciphertext block affects only that block and the next one (then propagation stops), while in IGE a modification of any block affects every block after the mangled one.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/chapter2/IGE.png}
+    \caption{How Infinite Garble Extension (IGE) works}
+\end{figure}
+
+This is important because the last plaintext block can be given a fixed content (e.g., all zeros, or the number of blocks of the plaintext). During decryption, it is then sufficient to check whether the last block contains the expected value: if not, there has been an attack against integrity. This last block acts as the \textbf{tag}, i.e., the integrity code of the authenticated encryption.
+
+\paragraph{RFC 5116 - Interface}
+There are various ways to perform authenticated encryption; one of the most important is \textbf{Authenticated Encryption with Associated Data} (AEAD), documented in RFC 5116.
+
+This is precisely the type of solution needed for emails and network packets. Plain authenticated encryption provides both functionalities on the whole plaintext; AEAD, instead, distinguishes between the part that requires privacy and the part that needs only integrity.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/chapter2/AEAD.png}
+    \caption{AEAD}
+    \label{fig:ch2-aead}
+\end{figure}
+
+In Figure~\ref{fig:ch2-aead}, the header (also called associated data) is the portion that needs only integrity and authentication, while the payload (hence referred to as plaintext) is the part that also requires confidentiality.
+
+The algorithm requires a single symmetric key and a nonce, to prevent replay attacks. The result is the ciphertext, placed inside the packet as encrypted payload; in front of it, in clear, there are the header and the nonce. Inside the encrypted payload, one part, typically referred to as the tag, provides integrity not only for the payload itself but also for the header and the nonce.
+
+\paragraph{Authenticated encryption: standards}
+ISO/IEC 19772:2009 defines six standard modes. Applying these modes to basic encryption algorithms gives authenticated encryption with associated data (AEAD):
+\begin{itemize}
+    \item \textbf{OCB 2.0} (Offset Codebook Mode) [single-pass AEAD, patented];
+    \item \textbf{AESKW} (AES Key Wrap);
+    \item \textbf{CCM} (CTR mode with CBC-MAC) [double pass];
+    \item \textbf{EAX} (Encrypt then Authenticate then X(trans)late) = CTR + OMAC [double-pass AEAD, free];
+    \item \textbf{Encrypt-then-MAC};
+    \item \textbf{GCM} (Galois/Counter Mode).
+\end{itemize}
+Other modes exist and are, or will be, recommended by other bodies (e.g., NIST, IETF).
+
+\subparagraph{GCM as an example of AEAD}
+An algorithm applied in GCM mode takes these parameters:
+\begin{itemize}
+    \item On encryption, $(C, T) = algo\_GCM\_enc(K, IV, P, A)$, with:
+    \begin{itemize}
+        \item IV size: $[1 \dots 2^{64} \text{ bits}]$ (96 bits is the most efficient);
+        \item P size: $[0 \dots 2^{39} - 256 \text{ bits}]$;
+        \item A (associated authenticated data) size: $[0 \dots 2^{56} \text{ bits}]$;
+        \item C has the same size as P;
+        \item T is the authentication tag, with size $[0 \dots 128 \text{ bits}]$. This tag may seem small compared with cryptographic hash functions, since a big integrity code is necessary for strong security. However, no hash algorithm is used here, so the security equals the number of bits, whereas for cryptographic hash functions the protection is half the length of the digest. Therefore, a 128-bit tag provides the same protection as a 256-bit digest.
+    \end{itemize}
+    \item On decryption, $P = algo\_GCM\_dec(K, IV, C, A, T)$:
+    \begin{itemize}
+        \item P is the original plaintext (if authentication is OK)
+        \item \ldots or a special value FAIL, if the authentication check failed.
+    \end{itemize}
+\end{itemize}
+GCM is defined only for encryption algorithms with a 128-bit block (for example, AES can be used in GCM, DES cannot).
+
+\subparagraph{CCM as an example of AEAD}
+CCM is Counter-mode with CBC-MAC: first, an authentication tag of the plaintext and the associated data is computed with CBC-MAC; then the plaintext and the tag are (separately) encrypted in CTR mode. So, it is a double-pass algorithm. It is defined for encryption algorithms with a 128-bit block.
+
+\paragraph{Authenticated encryption: applications}
+\begin{itemize}
+    \item TLS-1.3 uses GCM and CCM;
+    \item 802.11i uses CCM;
+    \item ZigBee (short-range protocol for IoT) uses CCM* (= CCM + auth-only + enc-only);
+    \item ANSI C12.22 (network transmission of electronic measures, e.g., a house power meter) uses EAX', a famous case of failure. Today, the electric wire is commonly used to send the electronic measures of a power meter. There is no firewall over an electric wire, so a proper device attached to the electric network could read the measures of other people or create fake transmissions. Therefore, protection is needed for privacy (for example, a house that consumes nothing could signal that nobody is at home, so it can be robbed) and for authenticity (the measures sent must be the real ones).
+    \begin{itemize}
+        \item The modification of the base algorithm created a vulnerability, and the algorithm has been proven to be broken (article by Minematsu, Morita, and Iwata);
+        \item EAX had a formal proof of its security \ldots but ANSI sacrificed it for 3-5 fewer encryption steps and 40 bytes less memory usage (was this so important for embedded systems?).
+    \end{itemize}
+\end{itemize}
+
+\subparagraph{Comparison of AE modes}
+\begin{center}
+\small
+\begin{tabular}{p{0.11\linewidth}p{0.11\linewidth}p{0.1\linewidth}p{0.1\linewidth}p{0.4\linewidth}}
+\hline
+\raggedright \textbf{Mode} & \raggedright \textbf{Passes} & \raggedright \textbf{On-line} & \raggedright \textbf{Speed} & \raggedright \textbf{Notes} \tabularnewline
+\hline
+\raggedright GCM & \raggedright Single & \raggedright Yes & \raggedright Fast & \raggedright The most popular AEAD; parallelizable; used by TLS, present in OpenSSL \tabularnewline
+\hline
+\raggedright OCB 2.0 & \raggedright Single & \raggedright Yes & \raggedright The fastest & \raggedright Patented (free licence only for GPL software), so scarcely used; now free except for military uses \tabularnewline
+\hline
+\raggedright EAX & \raggedright Double & \raggedright Yes & \raggedright Slow & \raggedright Small (it uses just the encryption block), so very good for constrained systems \tabularnewline
+\hline
+\raggedright CCM & \raggedright Double & \raggedright No (off-line) & \raggedright The slowest & \raggedright Used by TLS 1.3, 802.11i, ZigBee (CCM*) \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+In GCM, encryption generates the ciphertext and the authentication tag; decryption first computes the authentication tag, and decrypts the ciphertext only if the tag matches the one received. GCM is fast on Intel architectures ($\sim$4 cycle/byte), using the AES-NI instructions for encryption and PCLMULQDQ for the tag. Note that double-pass is 2x slower than one-pass (in software).
+
+\subparagraph{NIST lightweight crypto (LWC)}
+The NIST Lightweight Cryptography (LWC) initiative, launched in August 2018, aimed to identify efficient lightweight Authenticated Encryption with Associated Data (AEAD) algorithms for embedded systems. After several rounds of evaluation, the winner, announced on 7 February 2023, is ASCON. ASCON is highly effective for encryption, AEAD and hashing applications.
+
+\subparagraph{ASCON}
+Ascon is a family of lightweight authenticated ciphers selected by the US National Institute of Standards and Technology (NIST) for the future standardization of lightweight cryptography.
+
+It is not designed to replace AES or SHA3, but it serves as a lightweight solution suitable for resource-constrained environments. For AEAD and hashing, ASCON offers the configurations in Tables~\ref{tab:ch2-ascon-aead} and~\ref{tab:ch2-ascon-hash}.
+
+\begin{table}[H]
+    \centering
+    \caption{ASCON AEAD Configurations}
+    \label{tab:ch2-ascon-aead}
+    \begin{tabular}{|l|c|c|c|c|c|c|c|}
+        \hline
+        \textbf{Configuration} & \textbf{Key} & \textbf{Nonce} & \textbf{Tag} & \textbf{Rate} & \textbf{Capacity} & \textbf{pa} & \textbf{pb} \\ \hline
+        ASCON-128 & 128 & 128 & 128 & 64 & 256 & 12 & 6 \\ \hline
+        ASCON-128a & 128 & 128 & 128 & 128 & 192 & 12 & 8 \\ \hline
+    \end{tabular}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \caption{ASCON Hashing Configurations}
+    \label{tab:ch2-ascon-hash}
+    \begin{tabular}{|l|c|c|c|c|c|}
+        \hline
+        \textbf{Configuration} & \textbf{Output} & \textbf{Rate} & \textbf{Capacity} & \textbf{Permutation pa} & \textbf{Permutation pb} \\ \hline
+        ASCON-hash & 256 & 64 & 256 & 12 & 12 \\ \hline
+        ASCON-xof & arbitrary & 64 & 256 & 12 & 12 \\ \hline
+        ASCON-hasha & 256 & 64 & 256 & 12 & 8 \\ \hline
+        ASCON-xofa & arbitrary & 64 & 256 & 12 & 8 \\ \hline
+    \end{tabular}
+\end{table}
+
+\section{Digital Signature}\label{sec:ch2-signature}
+As seen in Sections~\ref{sec:ch2-keyed-digest} and~\ref{sec:ch2-ae}, keyed digests and authenticated encryption offer data integrity and authentication (authenticated encryption also offers confidentiality). However, they cannot provide non-repudiation: the peers share the key used to compute a valid keyed digest, so it is impossible to determine which of the two generated it.
+
+Non-repudiation is achieved with a digest and asymmetric cryptography: the digest is encrypted with the private key of the sender, so that using the sender's public key proves the source.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/chapter2/digital_signature_asymm.png}
+    \caption{Digital signature: computing and verifying a message digest encrypted via asymmetric encryption}
+\end{figure}
+
+In formulas, with signer S:
+\begin{itemize}
+    \item \textbf{Signer}: $sig = enc(SK.S, hash(M))$
+    \item \textbf{Transmission}: $M \parallel sig$
+    \item \textbf{Verifier}: $X = dec(PK.S, sig)$
+    \item \textbf{Verification phase}: if ($X == hash(M)$) then OK, else something has been changed during transmission.
+\end{itemize}
+
+This is the mechanism by which digital signatures are implemented. The last piece needed for full non-repudiation is a mechanism that guarantees that the association between a public key and an identity is true: the public key certificate (Section~\ref{sec:ch2-certificate}).
+
+\subsection{Authentication and integrity: analysis}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/chapter2/signature_creation.png}
+    \caption{Signature creation and verification}
+\end{figure}
+
+A possible attack against this scheme is the modification of a digital signature. Changing any bit of the signed data makes the verification fail, but the same happens with any modification of the digital signature: even if the data are correct, it is impossible to say whether the modification affected the data or the signature.
+
+Another case is taking a digital signature made by someone else, together with that person's public key (to make sure that the public key fits the signature), and attaching it to a file to make it appear that the file comes from that person. The verification still fails, because the digital signature contains the encrypted digest of the original data: the signature is bound to the data, so it cannot be attached to other data.
+
+We have examined two methods to achieve authentication and integrity:
+
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.33\linewidth}p{0.33\linewidth}}
+\hline
+\raggedright & \raggedright \textbf{By means of a shared secret (keyed digest)} & \raggedright \textbf{By means of asymmetric encryption (digital signature)} \tabularnewline
+\hline
+\raggedright Usefulness & \raggedright Useful only for the receiver & \raggedright Can be used as formal proof \tabularnewline
+\hline
+\raggedright Proof for a third party & \raggedright Cannot be used as proof without disclosing the secret key & \raggedright Yes, it is a formal proof \tabularnewline
+\hline
+\raggedright Non-repudiation & \raggedright Not useful for non-repudiation & \raggedright Yes, provided that the owner of the public key can be demonstrated (public key certificate) \tabularnewline
+\hline
+\raggedright Speed & \raggedright Fast & \raggedright Slow, so it is applied to the digest only \tabularnewline
+\hline
+\raggedright Good for & \raggedright Two peers who trust each other, as protection against a third party & \raggedright Non-repudiation and legal evidence \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph{Digital vs handwritten signature}
+Digital signatures provide both authentication and integrity, whereas handwritten signatures offer only authentication. Therefore, digital signatures are considered superior, thanks to their tight bond with the data.
+
+Each user has a private key, which can be used to generate an infinite number of digital signatures, each unique to a different document.
+
+\subsection{Public key certificate}\label{sec:ch2-certificate}
+As seen so far, a digital signature has a great benefit: it can provide non-repudiation. However, non-repudiation is achieved only if, besides performing a correct digital signature, the public key can be ascribed with certainty to the actor who owns the corresponding private key.
+
+A key is usually attributed to an actor through a \textbf{public key certificate}: ``a data structure used to securely bind a public key to some attributes''. Typically, it binds a key to an identity, but other associations are possible too (e.g., an IP address).
+
+The binding is protected by a digital signature: the entity that created the certificate, named \textbf{certification authority} (CA), digitally signs it, so that the signature is at the same time:
+\begin{itemize}
+    \item a proof of authentication: the certificate is valid because it has been created by a certification authority;
+    \item a proof of integrity: the data are correct and have not been modified since the certificate was issued.
+\end{itemize}
+
+Like a common identity document, a public key certificate has a limited lifetime. It can also be revoked on request, both by the user and by the issuer.
+
+\paragraph{Formats for public key certificates}
+\begin{itemize}
+    \item \textbf{X.509}:
+    \begin{itemize}
+        \item v1, v2 (defined by ISO): not very successful;
+        \item v3 (ISO + IETF): it has achieved great usage and is nowadays the most common format, because it can be applied to the security of several Internet protocols;
+    \end{itemize}
+    \item \textbf{Non-X.509}: since X.509 was developed by ISO, seen as the standardization body for big corporations, some people who do not trust big corporations have created alternative certification structures, such as:
+    \begin{itemize}
+        \item PGP: mostly used in the underground movement;
+        \item SPKI (IETF).
+    \end{itemize}
+    None of these has achieved great diffusion.
+    \item \textbf{PKCS\#6}: a standard promoted by RSA before X.509 was invented. It is partly compatible with X.509, but RSA declared it obsolete.
+\end{itemize}
+
+\subparagraph{Structure of a X.509 certificate}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.3\textwidth]{images/chapter2/x509_certificate.png}
+    \caption{Structure of a X.509 certificate}
+\end{figure}
+
+\begin{itemize}
+    \item \textbf{Version}: needed because there are multiple versions of the same format, as seen above.
+    \item \textbf{Serial number}: each certificate is uniquely identified.
+    \item \textbf{Signature algorithm}: since the certificate is protected with a digital signature, its format includes information about the algorithm used for the signature.
+    \item \textbf{Issuer}: the name of the entity that created the certificate, i.e., the certification authority. The syntax used to specify this information is called DN (distinguished name), composed of fields such as:
+    \begin{itemize}
+        \item C: Country (e.g., Italy).
+        \item O: Organization (e.g., Politecnico di Torino).
+        \item OU: Organizational unit, i.e., the department that created this certificate (e.g., certification authority).
+    \end{itemize}
+    \item \textbf{Validity}: the period for which the certificate is considered valid. Outside that period, the CA does not guarantee the correspondence.
+    \item \textbf{Subject}: the entity controlling the private key corresponding to the certified public key. Here, the DN identifies that entity, with additional fields not mentioned earlier:
+    \begin{itemize}
+        \item CN: Common name (e.g., Antonio Lioy).
+        \item Email: the email of the entity.
+    \end{itemize}
+    These fields are important because public key certificates are used to protect Internet applications. For example, to send an email to ``Antonio Lioy'', the mail server needs to know the certified email address of the entity, so the email field is necessary. The same reasoning applies to the other applications that must be protected.
+    \item \textbf{subjectPublicKeyInfo}: the field containing the public key; it specifies the algorithm, the key length and all the bits that constitute the key.
+    \item \textbf{CA digital signature}: the digital signature of the certification authority computed over the certificate. This way, any modification of the certificate can be detected, as seen for digital signatures (Section~\ref{sec:ch2-signature}).
+\end{itemize}
+So, this mechanism finally solves the problem of knowing who is the actor controlling the private key that corresponds to the public key.
+
+\paragraph{PKI (Public-Key Infrastructure)}
+A \textbf{PKI} is an infrastructure that performs two kinds of tasks: technical (creating certificates) and administrative (checking the identity of the requestor before creating a certificate). So, this infrastructure oversees the creation, distribution and revocation of public key certificates.
+
+\subparagraph{Certificate revocation}
+Every certificate has a certain validity, but it can be revoked before its expiration date. The revocation can be requested by the owner or by the creator of the certificate:
+\begin{itemize}
+    \item The owner can request the revocation when he no longer controls the private key (e.g., private key stored on a stolen smartcard). This resembles the loss of a credit card: the owner should request the revocation of the certificate as soon as possible, because if the thief uses the private key, it will appear as if the original owner has performed the signature. This is the most common case of revocation.
+    \item The creator can revoke the certificate if it has been created for a fake identity. If someone manages to demonstrate a fake identity to a certification authority, he receives a valid certificate; if the certification authority later discovers the deception, it revokes the certificate automatically.
+\end{itemize}
+
+When a certificate is revoked, the certification authority creates a list stating that the certificate is no longer valid. The certification authority does not know when and where the stolen key will be used: the transactions protected by a signature are received by various actors (the receivers), who must check whether the certificate was valid at the time of the signature. The actor responsible for verifying whether the signature is valid is called the \textbf{relying party} (RP). So, before trusting a certificate, the relying party must check whether it is valid.
+
+\subparagraph{Revocation mechanism}
+There are two mechanisms to check the validity of a certificate:
+\begin{itemize}
+    \item \textbf{CRL (Certificate Revocation List)}: the certification authority creates a list of revoked certificates. The list is digitally signed by the CA to ensure authenticity and integrity; without the signature, someone could manipulate the list by removing or adding certificates. The CRL contains information about all revoked certificates, so the receiver can verify the validity of a certificate at a past time, e.g., when a document was signed: if a document signed three months ago is received today, the verification must consider the status of the key three months ago. The drawback is that the entire list must be downloaded to check a single certificate, but it provides a complete history of each certificate.
+    \item \textbf{OCSP (On-line Certificate Status Protocol)}: this mechanism is preferred for real-time checks, such as transactions. OCSP is a client-server protocol: a specific service is queried to know the current validity status of a certificate. Unlike CRL, OCSP does not consider previous states of the certificate. The response is signed by the server, so nobody can provide a fake response.
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.33\linewidth}p{0.33\linewidth}}
+\hline
+\raggedright & \raggedright \textbf{CRL} & \raggedright \textbf{OCSP} \tabularnewline
+\hline
+\raggedright What it is & \raggedright A list of revoked certificates & \raggedright A client-server protocol \tabularnewline
+\hline
+\raggedright Signed by & \raggedright The CA & \raggedright The server \tabularnewline
+\hline
+\raggedright Status checked & \raggedright At any past time (complete history) & \raggedright Only the current status \tabularnewline
+\hline
+\raggedright Drawback & \raggedright The whole list must be downloaded & \raggedright No previous states \tabularnewline
+\hline
+\raggedright Typical use & \raggedright Verifying old signatures & \raggedright Real-time checks (e.g., transactions) \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\subparagraph{Structure of a X.509 CRL}
+The X.509 CRL shares some parameters with the X.509 certificate, including version, signature algorithm and issuer.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.3\textwidth]{images/chapter2/x509_CRL.png}
+    \caption{Structure of a X.509 CRL}
+\end{figure}
+
+However, the X.509 CRL introduces the ``thisUpdate'' parameter, which indicates when the CRL was created. This timestamp is crucial: if the signature check concerns a document signed before this date, the relevant information is in the CRL; if it concerns an event after the ``thisUpdate'' date, the current CRL may not be suitable, and a more recent CRL must be obtained. After this parameter, there is the list of revoked certificates, each with its userCertificate and revocationDate.
+
+\paragraph{Verification of a signature / certificate}
+Suppose we want to verify a signature. We obtain the public key certificate of the signer, which is signed by the entity that issued it (e.g., the certificate of ``Antonio Lioy'' is signed by ``Politecnico di Torino''). A crucial question arises: how can we verify that this last signature is valid?
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.4\textwidth]{images/chapter2/verification.png}
+    \caption{Verification of a signature / certificate}
+\end{figure}
+
+To check the signature of the CA, we need the public key certificate of that CA. However, this certificate is created and signed by another CA, and verifying this signature requires the public key certificate of the second CA, and so on. This chain of dependencies is a recursive problem; consequently, a hierarchical infrastructure for the certification and distribution of public-key certificates becomes essential.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.4\textwidth]{images/chapter2/certification_hierarchy.png}
+    \caption{Certification hierarchy}
+    \label{fig:ch2-hierarchy}
+\end{figure}
+
+Figure~\ref{fig:ch2-hierarchy} shows such a hierarchical infrastructure. For example, to check the signature of ``Politecnico di Torino'', which created the public key certificate of ``Antonio Lioy'', we need the certificate of ``CA Torino'', which contains the signature of ``CA IT''. To check this one, we need the certificate of the entity that signed the ``CA IT'' certificate, so the ``CA EU'' certificate must be obtained. This last CA ends the chain: the ``CA EU'' certificate is signed by the European CA itself (self-signed). It is trusted a priori, since it cannot be verified, and for this reason this CA is also called \textbf{TLCA} (Top-Level CA), Root CA, or even God.
+
+Please note that in the world there is not only one TLCA, nor just a few: computer systems typically trust quite a lot of CAs, for two main reasons:
+\begin{itemize}
+    \item \textbf{Security}: whoever controlled the only TLCA would also control all the other CAs, by faking them;
+    \item \textbf{Commercial}: a price must be paid to a certification authority to obtain a certificate.
+\end{itemize}
+
+Because of the second reason, the list of trusted CAs can differ between systems produced by different manufacturers: since it is a matter of who places the trust, one system may accept a CA as trusted and another may not. For example, in the past, Microsoft performed only light checks on new trusted CAs, but it requested the payment of \$250,000 to be included in its list.
+
+Can an attacker fake the whole tree? Of course: if the device is left unattended and the attacker manages to obtain administrative privileges, they can add another (fake) Root CA, making the whole hierarchical system useless for that device. The list of Root CAs can be managed either by the operating system or by the application in use.
+
+\section{Performance and recommended algorithms}
+
+\subsection{Performance}
+Cryptographic performance depends primarily on the CPU, including its architecture, instruction set and cache size. Some CPUs have specialized instructions for cryptographic algorithms. Generally, client-side performance is not a significant concern, unless the clients are less powerful devices (IoT, embedded systems) or are overloaded by multiple applications.
+
+On the other hand, servers and network nodes (e.g., routers) may face performance challenges when implementing security measures. In such cases, cryptographic accelerators can be employed, such as Hardware Security Modules (HSMs), which offer primitive instructions to execute various security algorithms. Special-purpose accelerators are also available: they not only perform cryptographic operations in hardware, but also support the packet processing of specific security protocols (e.g., SSL, IPsec). Alternatively, generic accelerators may speed up a particular cryptographic algorithm, such as AES, for various protocols.
+
+\subsection{CNSA}
+In 2018, the NSA released a new suite named CNSA (Commercial National Security Algorithm Suite), which includes the following algorithms:
+\begin{itemize}
+    \item \textbf{Symmetric Encryption}: AES-256. Any key shorter than 256 bits is now considered insufficient. To protect real-time (e.g., stream) data, it suggests using CTR mode for low-bandwidth applications or GCM for applications requiring high bandwidth. Moreover, GCM provides authenticated encryption, which is an additional advantage.
+    \item \textbf{Hash}: SHA-384
+    \item \textbf{Key Agreement}: ECDH and ECMQV
+    \item \textbf{Digital Signature}: ECDSA, with EC on the curve P-384
+\end{itemize}
+
+For legacy systems, i.e., old systems that are still operational and unable to perform EC or GCM, it is recommended to use:
+\begin{itemize}
+    \item \textbf{Key Agreement}: DH-3072
+    \item \textbf{Key Exchange, Digital Signature}: RSA-3072
+    \item New quantum-resistant algorithms are expected by 2022.
+\end{itemize}
+
+
+\section{A prova di coglione}
+
+\paragraph*{Il capitolo in una frase.} La crittografia è la cassetta degli attrezzi per ottenere le proprietà del capitolo 1: la cifratura \textbf{simmetrica} per tenere segreti i dati, quella \textbf{asimmetrica} per scambiare le chiavi e firmare, gli \textbf{hash} e i \textbf{MAC} per l'integrità, i \textbf{certificati} per sapere di chi è davvero una chiave pubblica.
+
+\paragraph*{In trenta secondi.}
+\begin{itemize}
+    \item \textbf{Kerckhoffs}: tutta la sicurezza sta nelle chiavi; l'algoritmo è pubblico, ed è meglio così. Se le chiavi sono segrete, lunghe e usate da sistemi fidati, l'unico attacco è la forza bruta, che costa $2^{N}$.
+    \item \textbf{Simmetrica} ($K_1 = K_2$): veloce, per i dati. Oggi AES (a blocchi) o ChaCha20 (stream). Un algoritmo a blocchi va sempre usato con un \emph{modo}: CBC o CTR, \textbf{mai ECB}. Il problema è distribuire le chiavi: $N(N-1)/2$.
+    \item \textbf{Asimmetrica} ($K_1 \ne K_2$, chiave pubblica e privata): lenta, quindi si usa solo per scambiare chiavi simmetriche e per firmare. RSA, DSA, Diffie-Hellman, curve ellittiche. Il problema è sapere di chi è una chiave pubblica.
+    \item \textbf{Integrità}: un hash (SHA-2, SHA-3) riassume i dati; da solo non basta, perché chiunque può ricalcolarlo. Con una chiave diventa un \textbf{MAC} (HMAC): integrità e autenticazione, ma niente non ripudio.
+    \item \textbf{Cifrare e proteggere insieme}: meglio un'unica operazione, l'\textbf{authenticated encryption} (AES-GCM).
+    \item \textbf{Non ripudio}: solo con la \textbf{firma digitale} (hash cifrato con la chiave privata) più un \textbf{certificato} che lega la chiave pubblica a una persona, firmato da una CA, verificato risalendo fino a una root CA, controllato con CRL o OCSP.
+\end{itemize}
+
+
+\subsection{Quale strumento per quale problema}
+La tabella da avere in testa: quasi ogni domanda del capitolo è una riga di questa.
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.2\linewidth}p{0.21\linewidth}p{0.27\linewidth}}
+\hline
+\raggedright \textbf{Voglio\ldots} & \raggedright \textbf{Strumento} & \raggedright \textbf{Esempi} & \raggedright \textbf{Attenzione a} \tabularnewline
+\hline
+\raggedright tenere segreti molti dati & \raggedright cifratura simmetrica & \raggedright AES-128-CBC, AES in CTR, ChaCha20 & \raggedright mai ECB; IV e nonce mai riusati \tabularnewline
+\hline
+\raggedright far arrivare una chiave simmetrica & \raggedright cifrarla con la chiave pubblica del destinatario & \raggedright RSA, ECIES & \raggedright la chiave la decide uno solo \tabularnewline
+\hline
+\raggedright costruire la chiave in due & \raggedright key agreement & \raggedright Diffie-Hellman, ECDH & \raggedright contro il MITM attivo servono valori autenticati (certificati, MQV) \tabularnewline
+\hline
+\raggedright integrità e autenticazione tra due che si fidano & \raggedright MAC (keyed digest) & \raggedright HMAC, CBC-MAC, CMAC & \raggedright niente non ripudio: la chiave ce l'hanno tutti e due \tabularnewline
+\hline
+\raggedright segretezza e integrità insieme & \raggedright authenticated encryption & \raggedright AES-GCM, CCM, EAX, OCB & \raggedright con AEAD l'header resta in chiaro ma protetto \tabularnewline
+\hline
+\raggedright non ripudio, prova legale & \raggedright firma digitale + certificato & \raggedright RSA, DSA, ECDSA; X.509 & \raggedright la chiave pubblica deve essere attribuibile con certezza \tabularnewline
+\hline
+\raggedright una chiave da una password & \raggedright KDF & \raggedright PBKDF2, HKDF & \raggedright salt e molte iterazioni \tabularnewline
+\hline
+\raggedright sapere di chi è una chiave pubblica & \raggedright certificato, PKI & \raggedright X.509 v3, CRL, OCSP & \raggedright si risale la catena fino a una root fidata \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+
+\subsection{Le regole del gioco}
+\begin{itemize}
+    \item \textbf{Principio di Kerckhoffs} (1883): la sicurezza deve stare \emph{solo} nelle chiavi, che devono essere segrete, gestite da sistemi fidati e abbastanza lunghe. L'algoritmo conviene renderlo pubblico, così tutti possono cercarne i difetti.
+    \item \textbf{Security through obscurity}: nascondere \emph{come} si è protetto un sistema. Da sola non vale niente (prima o poi si scopre); va bene solo come strato in più sopra un algoritmo già forte.
+    \item \textbf{Forza bruta}: se Kerckhoffs è rispettato, l'unico attacco è provare tutte le chiavi, $T \propto 2^{N}$. Ogni bit in più raddoppia il lavoro dell'attaccante.
+    \item \textbf{Lunghezze minime oggi}: simmetriche \textbf{128} bit; RSA, DH e DSA \textbf{2048}; curve ellittiche \textbf{256}. La zona insicura si allarga ogni anno, e conta anche \emph{per quanto tempo} i dati devono restare segreti.
+    \item \textbf{Il prezzo}: raddoppiare la chiave dimezza la velocità di un simmetrico, e rende un asimmetrico da 4 a 10 volte più lento.
+\end{itemize}
+
+
+\subsection{Crittografia simmetrica}
+\paragraph*{L'idea.} Una sola chiave, condivisa: $C = enc(K, P)$, $P = dec(K, C)$. Veloce, quindi va bene per i dati, in comunicazione e su disco. Con la chiave sbagliata la decifratura produce comunque un risultato, ma è spazzatura.
+
+\paragraph*{Gli algoritmi a blocchi.} Cifrano un blocco di bit fisso alla volta. Il mattone base è lo \textbf{XOR}: metà 0 e metà 1 nella tabella di verità, quindi non altera la casualità dell'input, ed è reversibile ($A \oplus B \oplus B = A$).
+\begin{itemize}
+    \item \textbf{DES}: anni '70, blocco da 64 bit, chiave da 64 bit di cui solo \textbf{56} casuali (8 di parità). Pensato per hardware dedicato (le permutazioni costano in software). \textbf{Obsoleto}.
+    \item \textbf{3DES}: DES tre volte in modo \textbf{EDE} (encrypt-decrypt-encrypt), scelto perché con chiavi uguali torna DES semplice. Con due chiavi vale 112 bit (ma solo 56 se l'attaccante ha $2^{59}$ byte di memoria); con tre chiavi, 112.
+    \item \textbf{Perché non il doppio DES}: il \textbf{meet-in-the-middle}. Con una coppia nota (testo in chiaro, cifrato) l'attaccante cifra il chiaro con tutte le $2^N$ chiavi, decifra il cifrato con tutte le $2^N$ chiavi e cerca il valore intermedio comune: $2^{N+1}$ tentativi invece di $2^{2N}$. Il tempo raddoppia, la sicurezza cresce di \textbf{un bit}. La coppia nota si ottiene facilmente: basta mandare un messaggio sulla linea cifrata e leggerne il risultato.
+    \item \textbf{AES} (Rijndael, FIPS-197, 2001): blocco da \textbf{128} bit, chiave da 128, 192 o 256. È lo stato dell'arte; adottato davvero solo dopo il 2010, perché gli algoritmi sono come il vino: i migliori sono quelli invecchiati.
+\end{itemize}
+
+\paragraph*{I modi: come usare un blocco su dati di lunghezza qualsiasi.} Non sono algoritmi: un uso completo si scrive \emph{algoritmo-chiave-modo}, per esempio \textbf{AES-128-CBC}.
+\begin{center}
+\small
+\begin{tabular}{p{0.1\linewidth}p{0.28\linewidth}p{0.5\linewidth}}
+\hline
+\raggedright \textbf{Modo} & \raggedright \textbf{Come funziona} & \raggedright \textbf{Da ricordare} \tabularnewline
+\hline
+\raggedright ECB & \raggedright ogni blocco cifrato da solo: $C_i = enc(K, P_i)$ & \raggedright \textbf{mai}. Blocchi uguali danno cifrati uguali (dizionari precalcolati, per esempio sull'header fisso di un file Word) e i blocchi si possono scambiare senza che nessuno se ne accorga \tabularnewline
+\hline
+\raggedright CBC & \raggedright $C_i = enc(K, P_i \oplus C_{i-1})$, con $C_0$ = IV & \raggedright il migliore per dati lunghi. L'IV dev'essere un \textbf{nonce} imprevedibile (anche se viaggia in chiaro). Un errore di trasmissione rovina due blocchi \tabularnewline
+\hline
+\raggedright CTR & \raggedright si cifra il registro $nonce \parallel contatore$ e lo si mette in XOR con il dato & \raggedright per dati più piccoli di un blocco (un byte alla volta): niente padding, accesso diretto a qualsiasi byte. Se si cancella un pezzo si perde la sincronia \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph*{L'ultimo blocco incompleto.}
+\begin{itemize}
+    \item \textbf{Padding}: si riempie l'ultimo blocco. Il cifrato diventa più lungo del chiaro, e il ricevente deve capire dove finiscono i dati: di solito l'ultimo byte dice quanti byte di padding ci sono, e gli altri hanno un valore fissato dallo standard (zeri, il valore $L$ come in TLS, casuali come in SSH2, progressivi come in IPsec). Se i dati sono un multiplo esatto del blocco si aggiunge un \textbf{blocco intero} di padding. Un padding incoerente rivela anche, in minima parte, chiave sbagliata o dati manomessi.
+    \item \textbf{Ciphertext stealing (CTS)}: niente padding. L'ultimo blocco parziale si completa ``rubando'' la coda del penultimo blocco cifrato, e gli ultimi due blocchi si trasmettono scambiati. Il cifrato ha la \textbf{stessa lunghezza} del chiaro: serve per cifrare dischi e memorie (per esempio negli smartphone).
+\end{itemize}
+
+\paragraph*{Gli algoritmi stream.} Cifrano un bit o un byte alla volta: un generatore, inizializzato con un seme che fa da chiave, produce un \emph{keystream} che si mette in XOR con i dati. Veloci, ma mittente e destinatario devono restare sincronizzati: se l'attaccante cancella un pezzo, il resto si decifra male. L'unico ideale è il \textbf{one-time pad}, che però vuole una chiave lunga quanto il messaggio. \textbf{ChaCha20} (Bernstein, operazioni ARX): il contatore è un input, quindi si può decifrare qualsiasi blocco direttamente; nella versione IETF (RFC 8439) nonce da 96 bit e contatore da 32, quindi al massimo 256\,GB. Lo usano Chrome su Android, OpenSSH e \texttt{/dev/urandom}.
+
+\paragraph*{Il problema delle chiavi.} Per far parlare in privato $N$ persone a coppie servono $N(N-1)/2$ chiavi; con una chiave di gruppo, invece, ognuno legge i messaggi di tutti. Due soluzioni: consegnare le chiavi fuori banda (OOB), o usare la crittografia asimmetrica.
+
+
+\subsection{Crittografia asimmetrica}
+\paragraph*{L'idea.} Due chiavi in coppia: quello che cifra una, lo decifra solo l'altra. La \textbf{pubblica} (PK) si distribuisce a tutti, la \textbf{privata} (SK) non esce mai. È lenta, quindi non si usa per i dati.
+\begin{itemize}
+    \item \textbf{Cifro con la mia privata}: chiunque può decifrare con la mia pubblica, ma solo io posso aver cifrato. È l'idea della \textbf{firma}.
+    \item \textbf{Cifro con la pubblica del destinatario}: solo lui può decifrare. È la \textbf{riservatezza senza segreti condivisi}.
+\end{itemize}
+
+\paragraph*{Gli algoritmi.}
+\begin{itemize}
+    \item \textbf{RSA}: si basa sulla difficoltà di \textbf{fattorizzare} il prodotto di due primi grandi. Fa sia firma sia riservatezza; brevetto scaduto nel 2000. Non è eterno: la chiave RSA da 512 bit del firmware delle calcolatrici TI-83+ è stata fattorizzata nel 2009 in 73 giorni con un PC, e dispositivi come TWIRL (mai costruito) promettevano di rompere RSA-1024 in un anno. Da qui le chiavi sempre più lunghe.
+    \item \textbf{DSA}: si basa sul \textbf{logaritmo discreto} (fare la potenza modulare è facile, risalire all'esponente no). Fa \textbf{solo la firma}, per scelta del governo USA; per la riservatezza c'è ElGamal, che usa lo stesso principio. È lo standard DSS (FIPS-186).
+    \item \textbf{Curve ellittiche} (ECC): le operazioni si fanno sui punti di una curva, e il logaritmo discreto diventa più difficile: chiavi circa \textbf{10 volte più corte}. Esistono ECDSA (firma), ECDH (key agreement), ECMQV (key agreement autenticato), ECIES (distribuzione di chiavi); RSA invece non si adatta. Il caso \textbf{PS3}: Sony firmava il software con ECDSA usando sempre lo stesso numero ``casuale'' al posto di un nonce; dalla firma si è ricavata la chiave privata, e il giudice ha dato ragione agli hacker, perché la protezione era implementata male.
+\end{itemize}
+
+\paragraph*{Lo schema ibrido (key distribution).} X sceglie una chiave simmetrica $K$ (128--256 bit), la cifra con la pubblica di Y e gliela manda; Y la recupera con la sua privata, e da lì si va in simmetrico. Si risolvono insieme la distribuzione delle chiavi simmetriche e la lentezza delle asimmetriche. È quello che succede a ogni connessione a un server. Il limite: la chiave la decide \emph{uno solo}, e l'altro potrebbe non fidarsi.
+
+\paragraph*{Diffie-Hellman (key agreement).} La chiave si costruisce \emph{in due} e non viaggia mai.
+\begin{enumerate}
+    \item Valori pubblici: un primo grande $p$ e un generatore $g$ (di solito 2, 3 o 5).
+    \item Alice sceglie $x$ segreto e manda $A = g^x \bmod p$; Bob sceglie $y$ e manda $B = g^y \bmod p$, in chiaro.
+    \item Alice calcola $B^x$, Bob $A^y$: entrambi ottengono $K = g^{xy} \bmod p$.
+\end{enumerate}
+\begin{itemize}
+    \item Contro chi \textbf{ascolta} (MITM passivo) regge: da $A$ e $B$ servirebbe $x$ o $y$, cioè un logaritmo discreto.
+    \item Contro chi \textbf{manipola} (MITM attivo) cade: Z sostituisce $A$ e $B$ con il suo $M = g^z$, e finisce con una chiave condivisa con Alice ($g^{xz}$) e una con Bob ($g^{yz}$); decifra, legge, modifica e ricifra. Il motivo: chi riceve un valore non ha prova di chi l'ha mandato. Rimedio: valori \textbf{autenticati}, con certificati o con Authenticated DH (MQV).
+\end{itemize}
+
+\paragraph*{Il problema delle chiavi, versione asimmetrica.} La privata va protetta, la pubblica va diffusa il più possibile. La domanda diventa: \emph{chi garantisce che questa chiave pubblica sia proprio di Bob?} Fuori banda (il ``key party'') oppure con un \textbf{certificato}.
+
+
+\subsection{Integrità: hash, MAC, KDF}
+\paragraph*{Perché serve.} Senza protezione, chi intercetta il cifrato può cambiarne dei bit a caso. Nel caso migliore il messaggio diventa illeggibile e si chiede la ritrasmissione (un DoS); nel peggiore diventa un altro dato valido, per esempio un altro IBAN, e nessuno se ne accorge. L'esercito britannico ha stimato che solo il 10\% delle sue comunicazioni ha bisogno di riservatezza, ma il 100\% ha bisogno di integrità. E un messaggio integro è anche autentico.
+
+\paragraph*{Hash crittografici.} Un \textbf{digest} è un riassunto di lunghezza fissa dei dati, come un checksum ma difficile da attaccare. Deve essere veloce da calcolare, impossibile da invertire e resistente alle \textbf{collisioni} (due messaggi diversi con lo stesso digest). Si calcola a blocchi, $V_k = f(V_{k-1}, M_k)$, partendo da un IV fisso definito dall'algoritmo.
+\begin{itemize}
+    \item \textbf{SHA-1}: rotto, non va più usato. \textbf{SHA-2} (SHA-256 per CPU a 32 bit, SHA-512 per CPU a 64 bit): quello usato oggi. \textbf{SHA-3} (Keccak, 2012): stesse lunghezze di SHA-2, pronto a sostituirlo; con varianti come KMAC (digest con chiave).
+    \item \textbf{Paradosso del compleanno}: un digest da $N$ bit diventa insicuro dopo circa $2^{N/2}$ digest, perché a quel punto la probabilità che due messaggi collidano è del 50\%. Quindi un hash da $N$ bit vale come una chiave da $N/2$.
+    \item \textbf{Sistema bilanciato}: cifratura e digest con la stessa resistenza. SHA-256 con AES-128, SHA-512 con AES-256.
+\end{itemize}
+
+\paragraph*{Proteggere il digest.} Un hash da solo non protegge niente: chi modifica i dati ricalcola anche l'hash. Si può conservarlo in un posto sicuro (per i file su disco), oppure, quando i dati viaggiano, renderlo sicuro di suo: con una chiave (MAC) o con l'authenticated encryption.
+
+\paragraph*{MAC (keyed digest).} Il digest si calcola sui dati \emph{e} su una chiave condivisa: $d = digest(K, M)$; il ricevente lo ricalcola e confronta. Un'operazione sola, pochi byte in più: è il modo più veloce per avere \textbf{integrità e autenticazione}. Ma \textbf{non dà non ripudio}: anche il ricevente ha la chiave, quindi davanti a un giudice potrebbe aver fabbricato lui il messaggio.
+\begin{itemize}
+    \item \textbf{HMAC} (RFC 2104): non è un hash, ma un modo per costruire un MAC sicuro da un hash $H$, con un doppio hash: $H(K' \oplus opad \parallel H(K' \oplus ipad \parallel dati))$. Molto più forte che attaccare la chiave ai dati. La chiave non deve essere più corta dell'output dell'hash.
+    \item \textbf{CBC-MAC}: un cifrario a blocchi in CBC con IV nullo; il MAC è l'ultimo blocco. Sicuro \textbf{solo per messaggi di lunghezza fissa} (altrimenti un attaccante costruisce un messaggio nuovo con un MAC valido); per lunghezze variabili si usano CMAC o OMAC.
+    \item \textbf{MAC e MIC} sono la stessa cosa (MIC nelle reti, MAC nelle applicazioni). Al codice si affianca un \textbf{MID}, un identificatore unico del messaggio, contro il replay: protegge l'integrità della \emph{trasmissione}, non del singolo messaggio.
+\end{itemize}
+
+\paragraph*{KDF: una chiave da una password.} Le password non sono casuali, le chiavi devono esserlo: $K = KDF(P, S, I)$, con password $P$, \textbf{salt} $S$ (casuale, impedisce i calcoli preparati in anticipo, come l'IV) e \textbf{iterazioni} $I$ (rallentano l'attaccante). \textbf{PBKDF2}: per esempio in WPA2 la chiave è $PBKDF2(HMAC\text{-}SHA1, password, SSID, 4096, 256)$. Il suo punto debole: tanto calcolo ma poca RAM, quindi si attacca bene con GPU e ASIC; la contromisura è richiedere molta memoria. \textbf{HKDF} usa HMAC.
+
+
+\subsection{Cifrare e proteggere l'integrità insieme}
+\paragraph*{Tre modi di combinare cifratura ($K_1$) e MAC ($K_2$).} Un'unione sbagliata di algoritmi sicuri può dare un risultato insicuro.
+\begin{center}
+\small
+\begin{tabular}{p{0.1\linewidth}p{0.25\linewidth}p{0.18\linewidth}p{0.14\linewidth}p{0.18\linewidth}}
+\hline
+\raggedright \textbf{Schema} & \raggedright \textbf{Formula} & \raggedright \textbf{Verifica} & \raggedright \textbf{Chi lo usa} & \raggedright \textbf{Sicurezza} \tabularnewline
+\hline
+\raggedright A\&E & \raggedright $enc(K_1, p) \parallel mac(K_2, p)$ & \raggedright dopo aver decifrato (DoS); il MAC sul chiaro può rivelare qualcosa & \raggedright SSH & \raggedright insicuro, salvo se fatto in un passo solo \tabularnewline
+\hline
+\raggedright AtE & \raggedright $enc(K_1, p \parallel mac(K_2, p))$ & \raggedright dopo aver decifrato (DoS); il MAC è cifrato & \raggedright TLS fino all'1.2 & \raggedright sicuro solo con CBC o stream \tabularnewline
+\hline
+\raggedright EtA & \raggedright $enc(K_1, p) \parallel mac(K_2, enc(K_1, p))$ & \raggedright \textbf{prima} di decifrare: niente DoS & \raggedright IPsec & \raggedright il più sicuro, se nel MAC si includono IV e nomi degli algoritmi \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+Il trucco per ricordarlo: conta \emph{su che cosa} si calcola il MAC. Se è sul cifrato (EtA) si può buttare un messaggio falso senza nemmeno decifrarlo.
+
+\paragraph*{Authenticated encryption (AE).} Siccome nessuna delle tre combinazioni è perfetta, si usa un'unica operazione, con una sola chiave e un solo algoritmo, che cifra e protegge l'integrità insieme. Meno errori di implementazione, e l'integrità si verifica \emph{prima} di decifrare, il che blocca gli attacchi a cifrato scelto (come i padding oracle).
+\begin{itemize}
+    \item \textbf{AEAD} (RFC 5116): distingue la parte da tenere segreta (il payload) da quella che deve solo essere integra (l'header, o \emph{associated data}). È quello che serve per pacchetti di rete ed email: l'header resta leggibile, ma il \textbf{tag} protegge payload, header e nonce.
+    \item \textbf{GCM}: $(C, T) = enc(K, IV, P, A)$; la decifratura restituisce $P$ oppure FAIL. IV ideale da 96 bit; tag fino a 128 bit, che valgono quanto un digest da 256 (qui non c'è il dimezzamento del compleanno). Solo per cifrari con blocco da 128 bit (AES sì, DES no). Il più diffuso: veloce, parallelizzabile, usato da TLS.
+    \item \textbf{CCM}: prima CBC-MAC, poi CTR; due passate, il più lento, non on-line. Usato da TLS 1.3, Wi-Fi (802.11i), ZigBee (CCM*).
+    \item \textbf{EAX}: CTR + OMAC, due passate, piccolo, adatto ai sistemi limitati. \textbf{OCB}: il più veloce, ma brevettato e quindi poco usato.
+    \item \textbf{IGE}: come CBC, ma un errore si propaga a \emph{tutti} i blocchi successivi; basta un ultimo blocco a valore fisso per accorgersi della manomissione.
+    \item \textbf{Il caso da ricordare}: lo standard ANSI C12.22 per i contatori elettrici ha modificato EAX in EAX' per risparmiare 3--5 passi e 40 byte di memoria, perdendo la dimostrazione di sicurezza. Risultato: rotto.
+    \item \textbf{ASCON} (NIST, 2023): AEAD e hash leggeri per sistemi embedded. Non sostituisce AES o SHA-3.
+\end{itemize}
+
+
+\subsection{Firma digitale e certificati}
+\paragraph*{La firma.} MAC e authenticated encryption non danno non ripudio, perché la chiave è condivisa. La firma usa la chiave \emph{privata}, che ha solo il firmatario:
+\begin{itemize}
+    \item firma: $sig = enc(SK.S, hash(M))$, e si trasmette $M \parallel sig$;
+    \item verifica: $dec(PK.S, sig)$ deve essere uguale a $hash(M)$.
+\end{itemize}
+Si cifra solo il digest perché l'asimmetrica è lenta. Se si tocca un bit, dei dati o della firma, la verifica fallisce (senza poter dire quale dei due è stato modificato); una firma presa da un altro documento non funziona, perché contiene il digest di \emph{quei} dati. Rispetto alla firma autografa, quella digitale garantisce anche l'integrità: è legata al contenuto, e ogni documento ha una firma diversa.
+
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.33\linewidth}p{0.35\linewidth}}
+\hline
+\raggedright & \raggedright \textbf{MAC (segreto condiviso)} & \raggedright \textbf{Firma digitale (asimmetrica)} \tabularnewline
+\hline
+\raggedright Prova per un terzo & \raggedright no, senza rivelare la chiave & \raggedright sì, è una prova formale \tabularnewline
+\hline
+\raggedright Non ripudio & \raggedright no & \raggedright sì, se la chiave pubblica è certificata \tabularnewline
+\hline
+\raggedright Velocità & \raggedright alta & \raggedright bassa (si firma solo il digest) \tabularnewline
+\hline
+\raggedright Va bene per & \raggedright due parti che si fidano, contro un terzo & \raggedright prove legali \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph*{Il certificato a chiave pubblica.} L'ultimo pezzo del non ripudio: una struttura dati che lega una chiave pubblica a un'identità (o ad altro, come un indirizzo IP), \textbf{firmata da una CA}. La firma della CA prova insieme che il certificato è autentico e integro. Come un documento d'identità ha una scadenza e può essere revocato. Il formato è \textbf{X.509 v3}; le alternative (PGP, SPKI) non hanno sfondato. I campi principali: versione, numero di serie, algoritmo di firma, \emph{issuer} (la CA), validità, \emph{subject} (il titolare: CN, email\ldots), \emph{subjectPublicKeyInfo} (la chiave) e la firma della CA.
+
+\paragraph*{PKI e revoca.} La \textbf{PKI} crea, distribuisce e revoca i certificati: lavoro tecnico (generarli) e amministrativo (controllare l'identità di chi li chiede). Un certificato si revoca prima della scadenza su richiesta del titolare (chiave persa o rubata, il caso più comune, come una carta di credito) o della CA (identità falsa). Chi riceve una firma, il \textbf{relying party}, deve controllare che il certificato fosse valido \emph{quando} è stata fatta.
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.33\linewidth}p{0.35\linewidth}}
+\hline
+\raggedright & \raggedright \textbf{CRL} & \raggedright \textbf{OCSP} \tabularnewline
+\hline
+\raggedright Che cos'è & \raggedright lista dei certificati revocati, firmata dalla CA & \raggedright protocollo client-server, risposta firmata dal server \tabularnewline
+\hline
+\raggedright Che cosa dice & \raggedright tutta la storia: validità in qualsiasi momento passato & \raggedright solo lo stato attuale \tabularnewline
+\hline
+\raggedright Difetto & \raggedright va scaricata tutta & \raggedright niente storia \tabularnewline
+\hline
+\raggedright Uso tipico & \raggedright verificare firme vecchie & \raggedright controlli in tempo reale (transazioni) \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph*{La catena di fiducia.} Per verificare un certificato serve la chiave della CA che l'ha firmato, quindi il certificato di quella CA, firmato da un'altra CA, e così via: si risale una \textbf{gerarchia} fino a una \textbf{root CA} (TLCA), che si firma da sola e di cui ci si fida a priori. Le root fidate sono tante, per sicurezza (chi controllasse l'unica root controllerebbe tutto) e per soldi (essere nella lista costa; Microsoft chiedeva 250.000\$). La lista la gestisce il sistema operativo o l'applicazione, e cambia da produttore a produttore. Chi ottiene i privilegi di amministratore può aggiungere una root falsa e rendere inutile tutta la gerarchia su quel dispositivo.
+
+
+\subsection{Prestazioni e algoritmi raccomandati}
+Le prestazioni dipendono soprattutto dalla CPU (architettura, istruzioni dedicate, cache). Il client di solito non è un problema, salvo IoT e sistemi embedded; server e router sì, e usano acceleratori come gli \textbf{HSM}. La suite \textbf{CNSA} della NSA (2018) raccomanda: AES-256 (CTR per poca banda, GCM per molta, con il bonus dell'authenticated encryption), SHA-384, ECDH ed ECMQV per il key agreement, ECDSA sulla curva P-384 per la firma. Per i sistemi legacy, senza curve ellittiche né GCM: DH-3072 e RSA-3072.
+
+
+\subsection{I numeri da sapere}
+\begin{center}
+\small
+\begin{tabular}{p{0.32\linewidth}p{0.56\linewidth}}
+\hline
+\raggedright \textbf{Che cosa} & \raggedright \textbf{Numero} \tabularnewline
+\hline
+\raggedright DES & \raggedright chiave 64 bit nominali, \textbf{56} effettivi; blocco 64 \tabularnewline
+\hline
+\raggedright 3DES & \raggedright 112 bit (con due chiavi, 56 se l'attaccante ha $2^{59}$ byte di memoria) \tabularnewline
+\hline
+\raggedright Doppia cifratura & \raggedright $2^{N+1}$ tentativi invece di $2^{2N}$: un bit guadagnato \tabularnewline
+\hline
+\raggedright AES & \raggedright chiave 128, 192, 256; blocco \textbf{128} \tabularnewline
+\hline
+\raggedright Chiavi simmetriche per $N$ utenti & \raggedright $N(N-1)/2$ \tabularnewline
+\hline
+\raggedright Lunghezze minime & \raggedright simmetriche 128; RSA, DH, DSA 2048; ECC 256 \tabularnewline
+\hline
+\raggedright Chiavi ECC & \raggedright circa 1/10 di quelle classiche \tabularnewline
+\hline
+\raggedright Raddoppiare la chiave & \raggedright simmetrica: velocità dimezzata; asimmetrica: da 4 a 10 volte più lenta \tabularnewline
+\hline
+\raggedright Hash da $N$ bit & \raggedright insicuro dopo circa $2^{N/2}$ digest (compleanno) \tabularnewline
+\hline
+\raggedright Sistema bilanciato & \raggedright SHA-256 con AES-128; SHA-512 con AES-256 \tabularnewline
+\hline
+\raggedright GCM & \raggedright IV ideale 96 bit; tag fino a 128 bit, quanto un digest da 256 \tabularnewline
+\hline
+\raggedright ChaCha20 (IETF) & \raggedright nonce 96 bit, contatore 32 bit: al massimo 256\,GB \tabularnewline
+\hline
+\raggedright PBKDF2 & \raggedright $|S| \ge 64$, almeno 1000 iterazioni; in WPA2 4096 iterazioni e salt = SSID \tabularnewline
+\hline
+\raggedright CNSA & \raggedright AES-256, SHA-384, ECDH/ECMQV, ECDSA P-384; legacy DH-3072 e RSA-3072 \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+
+\subsection{Le coppie che si confondono sempre}
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.2\linewidth}p{0.48\linewidth}}
+\hline
+\raggedright \textbf{Questo\ldots} & \raggedright \textbf{\ldots non è questo} & \raggedright \textbf{La differenza} \tabularnewline
+\hline
+\raggedright Algoritmo & \raggedright Modo & \raggedright AES è l'algoritmo, CBC è il modo di applicarlo: si dicono sempre tutti e due, con la chiave (AES-128-CBC). \tabularnewline
+\hline
+\raggedright ECB & \raggedright CBC & \raggedright Blocchi indipendenti (blocchi uguali, cifrati uguali) contro blocchi incatenati con un IV. \tabularnewline
+\hline
+\raggedright CBC & \raggedright CTR & \raggedright CBC per dati lunghi, con padding; CTR per dati piccoli, senza padding e con accesso diretto. \tabularnewline
+\hline
+\raggedright Padding & \raggedright CTS & \raggedright Il padding allunga il cifrato; il CTS lo lascia lungo quanto il chiaro. \tabularnewline
+\hline
+\raggedright A blocchi & \raggedright Stream & \raggedright Un blocco alla volta contro un bit o un byte alla volta in XOR con un keystream. \tabularnewline
+\hline
+\raggedright IV & \raggedright Salt & \raggedright Entrambi casuali contro i calcoli preparati in anticipo: l'IV nei modi di cifratura, il salt nelle KDF. \tabularnewline
+\hline
+\raggedright Cifrare con la privata & \raggedright Cifrare con la pubblica & \raggedright Firma (tutti verificano, solo io firmo) contro riservatezza (tutti cifrano, solo il destinatario legge). \tabularnewline
+\hline
+\raggedright RSA & \raggedright DSA & \raggedright Fattorizzazione, firma e riservatezza; logaritmo discreto, solo firma. \tabularnewline
+\hline
+\raggedright Key distribution & \raggedright Key agreement & \raggedright Uno sceglie la chiave e la manda cifrata; con DH la costruiscono in due e non viaggia mai. \tabularnewline
+\hline
+\raggedright MITM passivo & \raggedright MITM attivo & \raggedright DH resiste a chi ascolta, cade davanti a chi sostituisce i valori. \tabularnewline
+\hline
+\raggedright Checksum & \raggedright Digest & \raggedright Il checksum scopre gli errori di trasmissione ed è facile da attaccare; il digest crittografico no. \tabularnewline
+\hline
+\raggedright Hash & \raggedright MAC & \raggedright Senza chiave lo ricalcola chiunque; con la chiave solo chi la conosce. \tabularnewline
+\hline
+\raggedright MAC & \raggedright Firma digitale & \raggedright Integrità e autenticazione tra due che si fidano, contro una prova valida per un terzo (non ripudio). \tabularnewline
+\hline
+\raggedright HMAC & \raggedright CBC-MAC & \raggedright MAC da una funzione hash, contro MAC da un cifrario a blocchi (sicuro solo a lunghezza fissa). \tabularnewline
+\hline
+\raggedright AE & \raggedright AEAD & \raggedright AEAD aggiunge una parte (l'header) solo integra e non cifrata. \tabularnewline
+\hline
+\raggedright CRL & \raggedright OCSP & \raggedright Lista con tutta la storia, contro risposta in tempo reale sul solo stato attuale. \tabularnewline
+\hline
+\raggedright Firma digitale & \raggedright Firma autografa & \raggedright La digitale garantisce anche l'integrità ed è diversa per ogni documento. \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+
+\subsection{Le frasi da portarsi a casa}
+\begin{itemize}
+    \item La sicurezza sta nelle chiavi, non nel segreto dell'algoritmo.
+    \item \textbf{Mai ECB}: Lioy ha detto che con ECB l'esame non si passa.
+    \item La doppia cifratura raddoppia il tempo e aggiunge un bit: per questo 3DES e non 2DES.
+    \item Si scrive sempre algoritmo, chiave e modo: AES-128-CBC.
+    \item IV e nonce si usano una volta sola; il caso PS3 mostra che cosa succede se no.
+    \item Simmetrica per i dati, asimmetrica per le chiavi e le firme.
+    \item Diffie-Hellman regge chi ascolta, non chi manipola: i valori vanno autenticati.
+    \item Un hash da $N$ bit vale come una chiave da $N/2$.
+    \item Il MAC dà integrità e autenticazione, mai non ripudio.
+    \item Encrypt-then-authenticate, o meglio ancora authenticated encryption (AES-GCM).
+    \item Una firma vale quanto il certificato che lega la chiave a una persona, e un certificato vale quanto la sua catena fino alla root.
+    \item Modificare un algoritmo dimostrato sicuro per risparmiare qualche byte è il modo migliore per romperlo (EAX').
+\end{itemize}

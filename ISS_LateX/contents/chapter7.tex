@@ -1,0 +1,1073 @@
+\chapter{Security of network applications}
+
+% ---------------------------------------------------------------------------
+% Revised version. The "nota" environments and the "Key terms (added)"
+% subsection are additions to the original notes (not taken from the slides).
+% All figures are new drawings in images/chapter7/ (TikZ sources in
+% images/chapter7/src/). The original slide crops are kept as comments.
+% ---------------------------------------------------------------------------
+
+If no measures are taken, network applications are very vulnerable, because most systems rely on \textbf{weak authentication}: username and password (which can be intercepted) or the IP address of the client (vulnerable to IP spoofing). Even if stronger authentication is used, such as OTP or challenge-response, which solves the authentication problem, \textbf{the data themselves remain vulnerable}: snooping and forging of data, shadow servers and man in the middle, replay attacks, filtering.
+
+To mitigate these issues there are two possible approaches.
+
+\begin{figure}[H]
+	\centering
+	% original (a): \includegraphics[page=3, trim=1cm 3cm 1cm 10cm, clip, width=\linewidth]{\slides}
+	% original (b): \includegraphics[page=4, trim=1cm 2.4cm 1cm 10cm, clip, width=\linewidth]{\slides}
+	\includegraphics[width=\linewidth]{images/chapter7/ch7-channel-message.png}
+	\caption{Channel security versus message (data) security}
+\end{figure}
+
+\begin{enumerate}
+	\item \textbf{Channel security}: the two nodes negotiate algorithms, parameters and keys, and build a secure channel between them. Single or mutual \textbf{authentication}, \textbf{integrity} and \textbf{privacy} are provided to the data, but \textbf{only while they travel inside the channel}. Once the data exit the channel they are no longer protected, so \textit{non-repudiation} cannot be achieved. Despite this limitation, channel security is widely adopted, because it can be implemented below the applications (e.g., in the OS or in a library) without significant changes to them. Note that everything that crosses the channel is protected, even the extra bits that do not need protection (the two ``1''s in the figure, which are not part of the user messages).
+	\item \textbf{Message (data) security}: each piece of data is protected individually, by putting it into a secure container (e.g., a PKCS\#7/CMS envelope, as in S/MIME). The sender decides what to protect, and the data that do not need protection are left as they are. Authentication is \textbf{single} (only the sender is authenticated), and \textbf{integrity and privacy travel with the message itself}. The protection persists even after the data leave the network and are stored at the destination, which enables non-repudiation. However, this approach requires changes to the applications.
+\end{enumerate}
+
+The two approaches can be \textbf{combined}, to have \textbf{secure data inside a secure channel}. However, \textbf{relying only on a secure channel is often preferred}, especially for network applications like the Web.
+
+\begin{nota}{a concrete example of both}
+Web banking over HTTPS is channel security: the transfer order is protected while it travels to the bank, but what the bank stores is just a record in its database, and the customer could later claim that the order was never sent. An e-mail signed with S/MIME or PGP is message security: the signature stays attached to the message, so whoever receives it, even months later and from a backup, can verify who wrote it and that it was not changed. Digitally signed documents (e.g., the PDF of a contract with a qualified signature) are the same idea applied to files.
+\end{nota}
+
+
+\section{Security and applications}
+
+Every network application uses a common component, the TCP/IP stack, through a logical interface called \textbf{socket}, which allows sending and receiving TCP or UDP data in a standard way. There are two places where security can be implemented.
+
+\begin{figure}[H]
+	\centering
+	% original (a): \includegraphics[page = 5,trim = 1cm 3cm 17cm 4cm, clip, width = \linewidth]{\slides}
+	% original (b): \includegraphics[page = 6,trim = .5cm 3cm 17.7cm 4cm, clip, width = \linewidth]{\slides}
+	\includegraphics[width=0.9\linewidth]{images/chapter7/ch7-security-in-app.png}
+	\caption{Security inside each application, or in a common ``secure channel'' level}
+\end{figure}
+
+\begin{itemize}
+	\item \textbf{Security inside the applications}: each application implements \textbf{security internally}, and the common component only manages the communication channels (the sockets). However, there can be \textbf{implementation errors} (developing security protocols is hard), and \textbf{interoperability is not guaranteed}, because different developers may interpret the specifications differently. This was once the solution, but it is no longer common today: for compatibility, it forced customers to buy everything from the same vendor.
+	\item \textbf{Security outside the applications}: ideally, the \textbf{session level} would implement many security functions, but the session level does not exist in TCP/IP. For this reason a \textbf{``secure logical channel'' level} was introduced, which uses the socket to send data enriched with additional protection. It simplifies the work of the application developers, avoids implementation errors, and lets every application choose whether to use it, without compatibility problems. Today this is the \textbf{de facto standard}.
+\end{itemize}
+
+
+\section{Secure channel protocols}
+
+\begin{itemize}
+	\item \textbf{TLS/SSL}: by far the most used protocol, initially called SSL and later renamed TLS.
+	\item \textbf{SSH}: initially a successful product, especially when the export of cryptographic products from the USA was restricted. As a generic secure channel for applications, it is considered today a niche product, suitable only for specific, restricted environments.
+	\item \textbf{PCT}: proposed by Microsoft as an alternative to SSL; it never became popular and was eventually removed from Microsoft's products.
+\end{itemize}
+
+\begin{nota}{SSH today}
+``Niche'' refers to SSH as a general-purpose secure channel for any application (SSH can forward arbitrary TCP ports, so in principle it could replace TLS). For its main purpose, \textbf{remote administration} of systems (remote shell, file copy with \texttt{scp}/\texttt{sftp}, Git over SSH), SSH (version 2, RFC 4251--4254, port 22) is the universal standard. Its trust model is different from TLS: instead of certificates issued by CAs, the client normally remembers the server's public key at the first connection (\emph{trust on first use}) and warns if it changes later.
+\end{nota}
+
+
+\section{TLS}
+
+\textbf{TLS} (\textit{Transport Layer Security}), initially called \textbf{SSL} (\textit{Secure Socket Layer}), was proposed by \textit{Netscape Communications} (the company of the first widespread graphical web browser), which needed a secure protocol to implement e-commerce on the web. TLS provides a \textbf{secure transport channel} (at the session level) with the following properties:
+\begin{itemize}
+	\item \textbf{Peer authentication (server, or server + client)}: server authentication is mandatory when the channel is opened, mainly because of its origin in e-commerce (the buyer must know which shop it is talking to). Client authentication can optionally be requested too. This authentication happens at the session level, with cryptographic keys: no username or password is needed.
+	\item \textbf{Message confidentiality}: optional, because in some cases authentication may be enough.
+	\item \textbf{Message authentication and integrity}: mandatory, to prove the origin of each message and that it was not modified in transit.
+	\item \textbf{Protection against replay and filtering attacks}: TLS detects when a copied message is sent again on the channel; similarly, if an intermediate node removes part of the data, the receiver detects the missing part.
+\end{itemize}
+
+Since TLS works on top of TCP, it can be used by all the TCP-based protocols, such as \textit{HTTP, SMTP, NNTP, FTP} and \textit{TELNET}: this is the reason of its success. The best-known example is \textit{HTTPS}, on port \texttt{443/TCP}.
+
+The protocol evolved through SSL-2 and SSL-3, then TLS: TLS-1.0, TLS-1.1, TLS-1.2 and TLS-1.3. \textbf{The versions before TLS-1.2} are considered insecure and have been \textbf{deprecated}: TLS-1.2 or higher must be used.
+
+\begin{nota}{the versions in detail}
+SSL 2.0 (1995) is prohibited by RFC 6176 and SSL 3.0 (1996) by RFC 7568; TLS 1.0 (1999) and TLS 1.1 (2006) were formally deprecated by RFC 8996 in 2021, and the major browsers had already disabled them in 2020. TLS 1.2 (RFC 5246, 2008) is still widely used and secure when configured with modern cipher suites. TLS 1.3 (RFC 8446, 2018) is a deep redesign, described at the end of the TLS part of this chapter.
+\end{nota}
+
+The applications that use TLS have their own official ports, different from the ones of the plain version:
+\begin{table}[H]
+	\centering
+	% original: \includegraphics[page = 9,trim = .7cm 2.3cm .7cm 4cm, clip, width = 0.6\textwidth]{\slides}
+	\small
+	\begin{tabular}{p{0.24\linewidth}p{0.16\linewidth}p{0.42\linewidth}}
+		\hline
+		\raggedright \textbf{Protocol} & \raggedright \textbf{Port (TCP)} & \raggedright \textbf{Plain version} \tabularnewline
+		\hline
+		\raggedright https & \raggedright 443 & \raggedright http, 80 \tabularnewline
+		\raggedright smtps (submissions) & \raggedright 465 & \raggedright smtp, 25 / submission, 587 \tabularnewline
+		\raggedright nntps & \raggedright 563 & \raggedright nntp, 119 \tabularnewline
+		\raggedright ldaps & \raggedright 636 & \raggedright ldap, 389 \tabularnewline
+		\raggedright ftps-data, ftps & \raggedright 989, 990 & \raggedright ftp-data, ftp, 20, 21 \tabularnewline
+		\raggedright telnets & \raggedright 992 & \raggedright telnet, 23 \tabularnewline
+		\raggedright imaps & \raggedright 993 & \raggedright imap, 143 \tabularnewline
+		\raggedright ircs & \raggedright 994 & \raggedright irc, 194 \tabularnewline
+		\raggedright pop3s & \raggedright 995 & \raggedright pop3, 110 \tabularnewline
+		\hline
+	\end{tabular}
+	\caption{Official ports for TLS/SSL applications}
+\end{table}
+
+
+\subsection{Key terms (added)}
+\begin{description}
+	\item[Cipher suite] the named set of algorithms that TLS negotiates: key exchange, server authentication, encryption, and hash for the key derivation. For instance, the suite\newline \texttt{TLS\_ECDHE\_RSA\_WITH\_AES\_128\_GCM\_SHA256}\newline means ECDHE key exchange, RSA signature, AES-128 in GCM mode and SHA-256.
+	\item[Handshake] the initial exchange in which client and server negotiate the cipher suite, authenticate and agree on the keys.
+	\item[Record] the unit of data of TLS: a header plus a protected fragment of data.
+	\item[Pre-master secret, master secret] the secrets from which all the keys of a session are derived.
+	\item[Session, connection] a session is a set of negotiated parameters (algorithms, master secret); a connection is one TLS channel, which belongs to a session. One session can be used by many connections.
+	\item[PFS] (Perfect Forward Secrecy) the property that the theft of a long-term private key does not reveal the traffic recorded in the past.
+	\item[Extension] an optional field of the hello messages, used to add features to TLS without changing the protocol (e.g., SNI, ALPN).
+	\item[SNI, ALPN] extensions that let the client say, in the ClientHello, which server name it wants (SNI) and which application protocols it speaks (ALPN).
+\end{description}
+
+
+\subsection{TLS: authentication and integrity}
+
+During the channel setup, peer authentication uses strong methods:
+\begin{itemize}
+	\item the \textbf{server} authenticates itself by sending its \textbf{public key} (in an \textit{X.509 certificate}) \uline{and} by answering an \textbf{implicit asymmetric challenge};
+	\item \textbf{client authentication}, with a public key (X.509 certificate) and an explicit challenge to prove the possession of the corresponding private key, \textbf{is optional}, because many users have no X.509 certificate.
+\end{itemize}
+If peer authentication fails, the channel is not opened. If it succeeds, all the data exchanged on the channel are protected.
+
+To guarantee the \textbf{authentication and integrity} of the data, TLS uses:
+\begin{itemize}
+	\item a \textbf{keyed digest} (MAC), \textit{typically SHA-1 or better};
+	\item an implicit \textbf{message identifier}, i.e., a number associated with each message, against replay and cancellation attacks. \uline{Since TLS works on top of TCP}, \uline{the order of the messages is guaranteed}: TCP itself handles lost, duplicated or out-of-order segments before delivering the data to TLS. So, if after the message with \texttt{id=1} TLS receives another message with \texttt{id=1}, it is a replay attack; if it receives \texttt{id=3}, message 2 was deleted (cancellation attack). At the TLS level there are no innocent explanations.
+\end{itemize}
+
+\begin{nota}{how the browser checks the name}
+The server name must appear in the certificate: today in the \texttt{subjectAlt\allowbreak Name} extension (the browsers no longer look at the Common Name of the subject), and the certificate must chain up to a CA trusted by the browser, be in its validity period and not be revoked. The validity of public TLS certificates is being shortened by the CA/Browser Forum: at most 200 days for certificates issued from March 2026, then 100 days from March 2027 and 47 days from March 2029. Shorter lifetimes reduce the damage of a stolen key or of a wrong certificate, and force the automatic renewal of the certificates (e.g., with the ACME protocol used by Let's Encrypt).
+\end{nota}
+
+
+\subsection{TLS: confidentiality}
+
+TLS provides optional confidentiality:
+\begin{itemize}
+	\item the client generates a \textbf{session key}, used for the symmetric encryption of the data (with algorithms such as RC4, 3DES, IDEA, AES, \ldots);
+	\item the key is exchanged with the server with \textbf{public-key cryptography}: RSA, Diffie-Hellman, or Fortezza-KEA (a variant of Diffie-Hellman once used by the US military);
+	\item starting from TLS-1.2, \textbf{authenticated encryption} (AEAD, seen earlier in the course) is also available.
+\end{itemize}
+
+\begin{nota}{which algorithms are still acceptable}
+Of the algorithms listed above, RC4 is prohibited in TLS (RFC 7465, 2015), and 3DES and IDEA are obsolete (64-bit blocks, vulnerable to the Sweet32 attack on long connections). Today a TLS 1.2 server should offer only ECDHE key exchange with AES-GCM or ChaCha20-Poly1305. TLS 1.3 defines only five cipher suites, all AEAD (e.g., \texttt{TLS\_AES\_128\_\allowbreak GCM\_SHA256} and \texttt{TLS\_CHACHA20\_\allowbreak POLY1305\_SHA256}), and negotiates the key exchange separately.
+\end{nota}
+
+
+\subsection{TLS handshake}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 12,trim = 1cm 2.25cm 1cm 4cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.95\linewidth]{images/chapter7/ch7-tls-handshake.png}
+	\caption{TLS handshake (logical view)}
+\end{figure}
+
+In the figure there are a \textit{secure web server} and a \textit{browser}:
+\begin{enumerate}
+	\item the browser wants to open a secure channel (HTTPS);
+	\item the first step is to \textbf{negotiate a security configuration}. There are many algorithms, so browser and server declare which ones they support and look for a common choice. At this stage \uline{the connection can fail}, if there is no common algorithm: \uline{TLS is a negotiation protocol};
+	\item if they agree, the \textbf{server} sends its \textbf{certificate}, \uline{which must contain the name used in the URL}. Then the server uses its private key to answer an implicit challenge. In the figure this is condensed in one step, but in fact the browser sends a \textbf{challenge} (\textit{3bis}): the \uline{pre-master secret}, chosen by the client and encrypted with the public key found in the certificate. Only the owner of the private key can decrypt it, and if the server could not decrypt it, it could not compute the keys of the channel;
+	\item optionally, the server asks the \textbf{browser} for its X.509 \textbf{certificate}. In this case the server explicitly challenges the browser (\textit{4bis}), which must answer with its private key (a signature);
+	\item the \textbf{keys are derived} on both sides from the secrets exchanged with public-key cryptography;
+	\item if all the steps succeed, the \textbf{secure channel is established}.
+\end{enumerate}
+
+\begin{nota}{the real messages of a TLS 1.2 handshake}
+The logical steps above correspond to the messages in the figure below. The \texttt{Finished} messages are the first ones protected with the new keys, and contain a MAC of the whole handshake: if an attacker had modified anything (for example, removing the strongest algorithms from the client's list), the two sides would compute different values and the channel would be closed. With RSA key exchange, \texttt{ClientKeyExchange} carries the pre-master secret encrypted with the server's public key (the implicit challenge); with ephemeral Diffie-Hellman, the server sends signed DH parameters in \texttt{ServerKeyExchange} and the client answers with its own DH value.
+\end{nota}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\linewidth]{images/chapter7/ch7-tls12-full.png}
+	\caption{The messages of a full TLS 1.2 handshake}
+\end{figure}
+
+
+\subsection{TLS architecture}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 13,trim = .7cm 3cm .7cm 5cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.98\linewidth]{images/chapter7/ch7-tls-architecture.png}
+	\caption{TLS architecture}
+\end{figure}
+
+At the base of the stack there are a \textbf{network protocol} (e.g., IP) and a \textbf{reliable transport protocol} (e.g., TCP). On top of TCP there is the \textbf{record protocol}, which transmits TLS records, i.e., protected data. The record protocol carries four kinds of content:
+\begin{itemize}
+	\item the \textbf{handshake protocol}, i.e., the negotiation phase described above;
+	\item the \textbf{change cipher spec protocol}, used at the end of the handshake to signal that, from now on, the negotiated algorithms and keys are used;
+	\item the \textbf{alert protocol}, used to send alarms (e.g., a MAC that does not verify, which reveals a manipulation) or to signal the end of the communication;
+	\item the \textbf{application data}, e.g., HTTP.
+\end{itemize}
+
+\begin{nota}{why there is a ``close'' alert}
+TLS closes a channel with an explicit \texttt{close\_notify} alert, protected like any other record. If the channel simply stopped when the TCP connection is closed, an attacker could cut the communication at any point (a forged TCP FIN is not authenticated) and the receiver would believe that it had received all the data: a \emph{truncation} attack, a kind of filtering. With \texttt{close\_notify}, a channel that ends without it is known to be incomplete.
+\end{nota}
+
+\subsubsection{TLS record protocol}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 18,trim = .7cm 2cm .7cm 3.7cm, clip, width = 0.60\textwidth]{\slides}
+	\includegraphics[width=0.85\linewidth]{images/chapter7/ch7-record-protocol.png}
+	\caption{TLS record protocol (authenticate-then-encrypt)}
+\end{figure}
+
+When the record protocol transmits application data, the data can be large (e.g., a big file sent by the server), but a record has a maximum size. So:
+\begin{enumerate}
+	\item the application data are first \textbf{fragmented} (at most $2^{14}$ bytes, i.e., 16 KB, per fragment);
+	\item each fragment is then \textbf{compressed} (in the newer versions compression is no longer used, because of attacks that exploit it);
+	\item a \textbf{MAC} is computed, for \textbf{authentication} and \textbf{integrity};
+	\item if \textbf{confidentiality} is also requested and the cipher works on blocks, \textbf{padding} is added;
+	\item the \texttt{compressed + MAC + padding} block is \textbf{encrypted};
+	\item finally, a \textbf{header} is prepended, so that the receiver recognizes the TLS record inside the TCP stream.
+\end{enumerate}
+
+\begin{nota}{why compression was abandoned}
+Compression makes the length of the output depend on the content: if a secret (e.g., a session cookie) and data chosen by the attacker are compressed together, the record is shorter when the attacker's guess matches part of the secret. Observing only the lengths of the encrypted records, an attacker can recover the secret one character at a time: this is the \textbf{CRIME} attack (2012), and \textbf{BREACH} does the same with HTTP-level compression. For this reason, TLS compression is disabled everywhere, and TLS 1.3 removed it.
+\end{nota}
+
+
+\subsubsection{TLS-1.x record format}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 19,trim = 15cm 4cm .5cm 8cm, clip, width = .45\textwidth]{\slides}
+	\includegraphics[width=0.83\linewidth]{images/chapter7/ch7-record-format.png}
+	\caption{TLS record format: a 5-byte header and the payload}
+\end{figure}
+
+\begin{itemize}
+	\item \texttt{uint8 type}: the type of record: \texttt{change\_cipher\_spec} (20), \texttt{alert} (21), \texttt{handshake} (22) or \texttt{application\_data} (23).
+	\item \texttt{uint16 version}: the TLS version, made of a major (\texttt{uint8}) and a minor (\texttt{uint8}) number.
+	\item \texttt{uint16 length}: the length of the payload of the record:
+	      \begin{itemize}
+		      \item $\le 2^{14}$ for records that are not compressed (for compatibility with SSL-2);
+		      \item $\le 2^{14} + 1024$ for compressed records.
+	      \end{itemize}
+	\item The header is therefore 5 bytes long.
+	\item The payload carries at most 16 KB of data.
+\end{itemize}
+
+\begin{nota}{the protected records, and TLS 1.3}
+After protection, the payload also contains the MAC and the padding, so the limit for a protected record is $2^{14} + 2048$ bytes. The version numbers are historical: SSL 3.0 is 3,0, and every TLS version only increased the minor number (TLS 1.0 = 3,1, TLS 1.1 = 3,2, TLS 1.2 = 3,3). In TLS 1.3 the field in the record header is frozen at 3,3 (TLS 1.2), and the real version is negotiated with an extension of the hello messages (\texttt{supported\_versions}): old middleboxes that inspected the version field and blocked unknown values made this necessary.
+\end{nota}
+
+
+\subsubsection{TLS: computation of the MAC}
+
+\begin{verbatim}
+    MAC = message_digest ( key, seq_number || type ||
+                           version || length || fragment )
+\end{verbatim}
+
+To protect authentication and integrity, the MAC is computed with the digest algorithm and the key negotiated during the handshake. \textbf{The MAC protects everything}: the sequence number, the type of record, the version, the length and the data (the fragment).
+
+Some remarks:
+\begin{itemize}
+	\item \textbf{message\_digest}: in practice an HMAC, with the hash function chosen in the cipher suite.
+	\item \textbf{key}: \uline{it is different for each direction}: one key protects the data from the client to the server, another one the data from the server to the client. Otherwise, an attacker could copy a record sent from the client to the server and send it back to the client as if it came from the server (a \emph{reflection} attack).
+	\item \textbf{seq\_number}: a 64-bit integer that is \uline{never transmitted}, but computed implicitly by both sides (since TCP is used, no record can be lost or reordered without an attack). It is very large, so the channel can stay open for a huge amount of data; if the maximum value were reached, the channel would have to be closed and a new one opened.
+\end{itemize}
+
+
+\subsubsection{Data protection (authenticate-then-encrypt)}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 22,trim = 1cm 2.3cm 1cm 4cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.97\linewidth]{images/chapter7/ch7-mac-encrypt.png}
+	\caption{Three ways to combine encryption and authentication of a record: (a) is the classic TLS one}
+\end{figure}
+
+In the classic scheme, the data (possibly compressed) are protected as follows: the MAC is computed over the data, with the MAC key and the implicit sequence number, and appended to them; then the padding is added. The resulting block is encrypted with a symmetric algorithm, with an IV (for CBC) and a \uline{specific key} for encryption, different from the MAC key. Finally, the TLS header is prepended.
+
+\begin{nota}{why the order matters}
+In \emph{authenticate-then-encrypt} the receiver must first decrypt and remove the padding, and only then can it check the MAC. If the receiver behaves even slightly differently when the padding is wrong and when the MAC is wrong (a different error, or a different processing time), it becomes a \emph{padding oracle}: by sending modified records and watching the reactions, an attacker can decrypt the data byte by byte. POODLE (2014, on SSL 3.0) and Lucky Thirteen (2013, a timing attack on TLS) are attacks of this kind. The fixes are \emph{encrypt-then-MAC} (RFC 7366, an extension for TLS 1.2), where forged records are rejected before any decryption, and above all \textbf{AEAD} ciphers, which do both operations in one algorithm. TLS 1.3 allows only AEAD.
+\end{nota}
+
+
+\subsection{Session-id}
+
+A typical web transaction (without persistent connections) looks like this:
+\begin{enumerate}
+	\item open, GET page.htm, page.htm, close;
+	\item open, GET home.gif, home.gif, close;
+	\item open, GET logo.gif, logo.gif, close;
+	\item open, GET back.jpg, back.jpg, close;
+	\item open, GET music.mid, music.mid, close.
+\end{enumerate}
+
+Channels are continuously opened and closed. With TLS this is heavy, because every new channel would require a full handshake, with its public-key operations and their high computational load. To avoid this, TLS servers can assign a \uline{permanent identifier}, the \textbf{session identifier}, to a set of algorithms and keys negotiated in a previous handshake. When a client opens a new TLS connection, it can send in its first message the \textbf{session-id} of a previous negotiation: if the server accepts it, the negotiation phase is skipped and the data can be exchanged almost immediately. Servers may refuse to reuse a session-id, always or after some time since it was issued.
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 16,trim = 1cm 2.5cm 1cm 4cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.72\linewidth]{images/chapter7/ch7-session-resume.png}
+	\caption{TLS handshake with session-id (abbreviated handshake)}
+\end{figure}
+
+In the figure, the session-id is sent at the beginning of the negotiation. If the server still has it in its cache, the secure channel is created without a new negotiation. An attacker who sends a valid session-id (it travels in clear, so it can be sniffed) gains nothing: it does not know the master secret associated with it, so it cannot compute the keys and the correct MACs (the \texttt{Finished} messages would fail). The server must, however, decide carefully how long to keep the session-ids and the related information, to avoid being overloaded by the memory of all the users' sessions.
+
+So, there are two concepts to keep in mind:
+\begin{itemize}
+	\item \textbf{TLS session}:
+	      \begin{itemize}
+		      \item a \textbf{logical association between client and server};
+		      \item created by the handshake protocol;
+		      \item it defines a set of cryptographic parameters (algorithms, master secret, \ldots);
+		      \item it is shared by one or more TLS connections (1:N);
+	      \end{itemize}
+	\item \textbf{TLS connection}:
+	      \begin{itemize}
+		      \item a transient TLS channel between client and server;
+		      \item associated with one specific TLS session (1:1).
+	      \end{itemize}
+\end{itemize}
+% original: \includegraphics[page = 17,trim = 2cm 2.7cm 2cm 15cm, clip, width = 0.55\textwidth]{\slides}
+
+\begin{nota}{session tickets and resumption today}
+Keeping a cache of sessions is a burden for busy servers, and does not work well when many servers sit behind a load balancer. \textbf{Session tickets} (RFC 5077) move the state to the client: the server encrypts the session parameters with a key known only to itself and gives this ``ticket'' to the client, which presents it at the next connection. TLS 1.3 replaced both mechanisms with \emph{pre-shared keys} (PSK) derived from a previous session; it also allows \textbf{0-RTT} data, sent by the client together with its first message. 0-RTT data are not protected against replay, so they must be used only for requests that can safely be repeated. HTTP/1.1 persistent connections, which keep the TCP+TLS channel open for many requests, also reduce the number of handshakes.
+\end{nota}
+
+
+\subsubsection{Relationship among keys and sessions}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 23,trim = .3cm 2.15cm 1cm 5cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=\linewidth]{images/chapter7/ch7-key-derivation.png}
+	\caption{Relationship among keys, sessions and connections (between a server and the same client)}
+\end{figure}
+
+During the handshake two secrets are established: the \textbf{pre-master secret} and the \textbf{master secret}. They are not keys used directly to protect data, but the starting point of all the keys:
+\begin{itemize}
+	\item the \textbf{pre-master secret} is created during the full handshake that opens the session (with RSA, it is chosen by the client and sent encrypted to the server; with Diffie-Hellman, it is the shared value computed by both);
+	\item the \textbf{master secret} is computed from the pre-master secret and the \textbf{random values} that client and server exchange in clear in the hello messages, with a key derivation function (the TLS PRF). It is the \uline{only persistent element of the session};
+	\item for \uline{each connection}, including the first one, client and server exchange new random values, and from these values and the master secret they derive the keys of that connection: the \textit{MAC} keys, the \textit{encryption} keys and the \textit{IVs}, one set for each direction.
+\end{itemize}
+In this way, every connection of the same session has different keys, but no public-key operation is needed after the first handshake.
+
+\begin{nota}{why the random values are needed}
+The random values of the client and of the server make every connection unique, even when the master secret is the same. Without them, the keys of two connections of the same session would be identical, and records recorded in one connection could be replayed in another one (the sequence number restarts from zero in every connection). The random values are in clear, which is not a problem: without the master secret they are useless. The client random also contains a timestamp in the older versions, and the server random has a special role in TLS 1.3 against downgrade attacks (see below).
+\end{nota}
+
+
+\subsubsection{Perfect forward secrecy}
+
+If a TLS server has a certificate valid both for signature and for encryption, it can use it both for authentication (with a signature) and for key exchange (by encrypting the session key with its public key, as in the RSA key exchange). However, if an attacker records all the encrypted traffic and later obtains the long-term private key, it can decrypt all the traffic: past, present and future. \textbf{Perfect forward secrecy} solves this problem: if a private key is compromised, at most the current and future traffic are at risk, while the past communications stay confidential.
+
+This requires that \textbf{the key used for authentication is different from the key used for encryption}. However, separate keys are not enough: \textbf{the encryption key must be different for each session}, i.e., a one-time key.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.94\linewidth]{images/chapter7/ch7-pfs.png}
+	\caption{What a stolen server key reveals, without and with perfect forward secrecy}
+\end{figure}
+
+\subsubsection{``Ephemeral'' mechanisms}
+
+``Ephemeral'' mechanisms are used today to obtain perfect forward secrecy: a one-time key for the key exchange is generated for each session.
+\begin{itemize}
+	\item \textbf{For authenticity, this key must be signed}. It cannot have its own X.509 certificate, because the certification by a CA is \textbf{slow} and often offline: it is signed with the server's long-term private key.
+	\item Diffie-Hellman (DH) is well suited, because generating new DH values is fast; RSA is slow, because generating a key pair requires finding large prime numbers. An alternative is an ephemeral RSA key, generated once and reused for some time (typically for 10--100 sessions).
+\end{itemize}
+
+Since the encryption keys are generated dynamically and signed with the private key, \textbf{the server's private key is used only for signing}. This guarantees perfect forward secrecy:
+\begin{itemize}
+	\item if a temporary private key is compromised, the attacker can decrypt only the corresponding traffic;
+	\item the compromise of the long-term private key is an \textbf{authentication problem} (the attacker can impersonate the server from now on), \textbf{not a confidentiality problem} for the past traffic.
+\end{itemize}
+For example, today TLS servers use \textbf{ECDHE}, i.e., ephemeral Diffie-Hellman on elliptic curves: the values of the key exchange are not fixed, but generated on the fly for each session.
+
+\begin{nota}{PFS today, and the quantum threat}
+TLS 1.3 removed the static RSA key exchange: every TLS 1.3 handshake uses ephemeral (EC)DHE, so PFS is no longer an option but a guarantee (except when resuming with a PSK without a new DH exchange). The same ``record now, decrypt later'' reasoning is behind the transition to post-quantum cryptography: an attacker could store today's traffic and decrypt it when a large quantum computer breaks elliptic curves. For this reason, the major browsers (Chrome from version 131, Firefox from version 132) already use by default a \emph{hybrid} key exchange in TLS 1.3, \texttt{X25519MLKEM768}: X25519 together with ML-KEM, a post-quantum algorithm standardized by NIST, so that the key is safe as long as at least one of the two holds. This is possible only in TLS 1.3.
+\end{nota}
+
+
+\subsection{TLS and virtual servers}
+
+\subsubsection{The problem}
+
+TLS creates the secure channel before the application level starts, which is a problem for \textbf{virtual servers}, very common in web hosting. Because of the shortage of IPv4 addresses, many domain names are assigned to the same IP address: for example \texttt{home.myweb.it} and \texttt{food.myweb.it}, both pointing to \texttt{1.2.3.4}.
+
+In \textit{HTTP/1.1} this is easily managed: after opening the TCP connection, the client sends the \textit{Host header}, which says which server it wants. With \textbf{HTTPS}, however, TLS is activated before HTTP: the server must send its certificate before receiving the Host header, so it does not know which certificate to send, and the name in the certificate must match the URL typed by the user.
+
+\subsubsection{The solutions}
+
+\begin{itemize}
+	\item A \textbf{collective (wildcard) certificate}, such as \texttt{CN=*.myweb.it}. However, all the servers that use it must share the same private key, and not all browsers handled wildcard certificates in the same way.
+	\item The \textbf{subject alternative name} (\texttt{subjectAltName}) field, with the list of the virtual servers that share the same IP address. This still requires sharing the private key among the servers, and the certificate must be reissued whenever a server is added or removed.
+	\item The best solution is the \textit{Server Name Indication} (\textbf{SNI}) extension in the \texttt{ClientHello} message, standardized in RFC 4366: the client says which server name it wants already in its first message. Being an extension, at the time it had limited support in browsers and servers.
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.82\linewidth]{images/chapter7/ch7-sni.png}
+	\caption{With SNI, the server knows which certificate to send before the HTTP request arrives}
+\end{figure}
+
+\begin{nota}{SNI today, and what it reveals}
+SNI (now defined in RFC 6066) is supported by every browser and server in use today, and many hosting services and CDNs could not work without it. Note that a wildcard matches only one level of name: \texttt{*.myweb.it} is valid for \texttt{food.myweb.it} but not for \texttt{a.food.myweb.it}. SNI has a privacy cost: the server name travels \emph{in clear} in the \texttt{ClientHello}, so whoever observes the traffic knows which site the user is visiting, even with encrypted DNS. \textbf{Encrypted Client Hello} (ECH, RFC 9849, March 2026) solves this by encrypting the real \texttt{ClientHello} (with SNI and ALPN) with a public key of the server, obtained in advance through the DNS.
+\end{nota}
+
+
+\subsection{ALPN extension (Application-Layer Protocol Negotiation)}
+
+Once the TLS channel is established, an application protocol runs inside it, and that protocol may exist in several versions. This problem is solved by the \textbf{ALPN extension} (RFC 7301).
+
+ALPN negotiates the application protocol during the TLS handshake (for ``TLS-then-protocol''), so that no additional round trip is needed:
+\begin{itemize}
+	\item in the \texttt{ClientHello}, the client includes the ALPN extension with the list of the application protocols it supports;
+	\item in the \texttt{ServerHello}, the server includes the ALPN extension with the protocol it has selected.
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\linewidth]{images/chapter7/ch7-alpn.png}
+	\caption{ALPN: the application protocol is agreed during the TLS handshake}
+\end{figure}
+
+Without ALPN, if the client chose a protocol version that the server does not support, the connection would be closed, and the client would have to try again with another version, possibly several times. ALPN avoids opening many TLS channels, because the version of the application protocol is agreed in advance.
+
+This negotiation is crucial for HTTP/2, because Chrome and Firefox support HTTP/2 \textbf{only over TLS}, and for HTTP/3 over QUIC. ALPN is also useful for servers that use different certificates for different application protocols. Some possible values are \texttt{http/1.0}, \texttt{http/1.1}, \texttt{h2} (HTTP/2 over TLS) and \texttt{h3} (HTTP/3).
+
+\begin{nota}{a correction: QUIC and h2c}
+QUIC (RFC 9000, 2021) is not ``a UDP-based version of HTTP'': it is a \emph{transport} protocol over UDP, with TLS 1.3 built in, and HTTP/3 (RFC 9114, 2022) is the version of HTTP that runs on it. In QUIC, ALPN is mandatory. The value \texttt{h2c} identifies HTTP/2 over \emph{cleartext} TCP: it is registered, but by definition it is never negotiated with ALPN inside TLS (and the upgrade from HTTP/1.1 to \texttt{h2c} was deprecated in 2022).
+\end{nota}
+
+
+\section{DTLS}
+
+Given the success of TLS, there was an effort to use it to protect datagrams too: TLS can only be applied to reliable transport protocols like TCP. \textbf{Datagram Transport Layer Security} (\textbf{DTLS}), specified in RFC 4347, adapts TLS to \textbf{datagram security}, for protocols like UDP. However, DTLS does not offer exactly the same properties as TLS, because the transport is not reliable: datagrams can be lost, duplicated or reordered.
+
+\begin{nota}{what DTLS changes}
+DTLS keeps the TLS handshake and record formats, with the changes needed by an unreliable transport: the sequence number is \emph{explicit} in every record (it cannot be implicit, because records can be lost), there is an anti-replay window like the one of IPsec, the handshake messages are retransmitted by timer, and a \emph{cookie} exchange protects the server from DoS with spoofed addresses (the same idea as SYN cookies). The versions are DTLS 1.0 (RFC 4347), 1.2 (RFC 6347) and 1.3 (RFC 9147, 2022). DTLS is used, for example, by WebRTC to set up the keys of audio and video calls in the browser, by some VPNs, and by IoT protocols such as CoAP.
+\end{nota}
+
+DTLS competes with IPsec and with application-level security, and there are several choices to protect, for example, \textbf{SIP} (\textit{Session Initiation Protocol}), used to set up VoIP calls:
+\begin{itemize}
+	\item with \textit{IPsec}, especially since SIP usually uses UDP packets carried by IP;
+	\item with \textit{TLS}, but only for SIP over TCP;
+	\item with \textit{DTLS}, only for SIP over UDP;
+	\item with \textit{secure SIP}, which implements the protection directly at the application level.
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.82\linewidth]{images/chapter7/ch7-sip-options.png}
+	\caption{Four ways to protect SIP: where the protection sits in the stack}
+\end{figure}
+
+The choice often depends on practical considerations: which approach is easier to deploy?
+
+
+\subsection{The TLS downgrade problem}
+
+There are several versions of TLS: SSL 2 and 3, then TLS 1.0, 1.1, 1.2, and so on. Typically, the older versions have security vulnerabilities and should not be used unless explicitly required.
+
+Normally, the client sends in the \texttt{ClientHello} the highest version it supports, and the server answers in the \texttt{ServerHello} with the version to be used: the highest one supported by both.
+
+A typical version negotiation:
+\begin{itemize}
+	\item \textbf{agreement on TLS 1.2}:
+	      \begin{itemize}
+		      \item (client $\rightarrow$ server) \texttt{3,3} (major version 3, minor version 3, i.e., TLS 1.2);
+		      \item (server $\rightarrow$ client) \texttt{3,3} (the server accepts the version proposed by the client);
+	      \end{itemize}
+	\item \textbf{fallback to TLS 1.1} (the server does not support TLS 1.2):
+	      \begin{itemize}
+		      \item (client $\rightarrow$ server) \texttt{3,3};
+		      \item (server $\rightarrow$ client) \texttt{3,2} (the server chooses the previous version).
+	      \end{itemize}
+\end{itemize}
+
+However, there is a problem: \textbf{some servers, instead of sending the correct answer, close the connection}. The client then has no choice but to try again with a lower version. This behaviour creates a \uline{vulnerability}, the \textbf{downgrade attack}: the attacker closes the connection (or sends a fake answer) at each attempt, forcing repeated downgrades until a vulnerable version is reached (e.g., SSL 3), and then runs a suitable attack (e.g., POODLE). Attacks are not the only cause, since network errors can also close the connection with the server. For this reason, a new mechanism was added.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth]{images/chapter7/ch7-downgrade.png}
+	\caption{The downgrade attack, and how TLS\_FALLBACK\_SCSV stops it}
+\end{figure}
+
+\subsection{TLS Fallback Signalling Cipher Suite Value (SCSV)}
+
+This mechanism, defined in RFC 7507, \textbf{prevents} protocol downgrade attacks. It defines a new, fake cipher suite, which does not correspond to any algorithm: \texttt{TLS\_FALLBACK\_\allowbreak SCSV}. The client \uline{should} include it, as the last one in its list of cipher suites, whenever it opens a connection with a lower version than the highest it supports (i.e., when it is falling back).
+
+For example, if the client supports TLS 1.2, but the attempt failed and it retries with TLS 1.1, the new \texttt{ClientHello} proposes TLS 1.1 and includes \texttt{TLS\_FALLBACK\_\allowbreak SCSV}, to signal that a better version exists.
+
+If the server supports a version higher than the one proposed, it \uline{must} answer with a new fatal alert, \texttt{inappropriate\_fallback}, when it receives \texttt{TLS\_FALLBACK\_\allowbreak SCSV}: someone has interfered. The channel is closed, and the client should retry with its highest version.
+
+Many servers do not support SCSV, but most of them have fixed their behaviour when the client asks for a version higher than the ones they support. Therefore the browsers could disable the insecure fallback altogether: Firefox since 2015 and Chrome since 2016.
+
+\begin{nota}{downgrade protection in TLS 1.3}
+TLS 1.3 has a built-in protection: a TLS 1.3 server that is asked to negotiate TLS 1.2 or lower writes a fixed pattern (the bytes of the string ``DOWNGRD'' plus one byte) at the end of its random value. A TLS 1.3 client that sees this pattern knows that someone removed TLS 1.3 from its \texttt{ClientHello}, and aborts. Since the server random is covered by the signature of the server, the attacker cannot remove the pattern. In addition, after RFC 8996, there is nothing below TLS 1.2 to fall back to.
+\end{nota}
+
+
+\subsection{TLS 1.3 at a glance (added)}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\linewidth]{images/chapter7/ch7-tls13.png}
+	\caption{The TLS 1.3 handshake: one round trip, and the server certificate is already encrypted}
+\end{figure}
+
+\begin{nota}{what TLS 1.3 changes}
+TLS 1.3 (RFC 8446, 2018) keeps the goals of TLS and removes everything that caused trouble:
+\begin{itemize}
+	\item \textbf{one round trip} instead of two: the client sends its Diffie-Hellman value already in the \texttt{ClientHello}, guessing the group the server will accept;
+	\item \textbf{always ephemeral (EC)DHE}: no static RSA key exchange, so PFS is always present;
+	\item \textbf{only AEAD} ciphers: no CBC, no RC4, no MAC-then-encrypt, no compression;
+	\item \textbf{more of the handshake is encrypted}: all the messages that follow the server's hello, including the server certificate;
+	\item no renegotiation, no \texttt{ChangeCipherSpec} (except a dummy one for compatibility with middleboxes), resumption with PSK and optional 0-RTT data;
+	\item a simpler key schedule, based on HKDF, which has been formally analyzed.
+\end{itemize}
+The price is compatibility: TLS 1.3 had to disguise itself as TLS 1.2 (version fields frozen at 3,3) to get through the middleboxes that block anything they do not know.
+\end{nota}
+
+
+\section{HTTP security}
+
+On top of TLS there is very often HTTP. HTTP/1.0 defines two security mechanisms:
+\begin{itemize}
+	\item \textbf{address-based}: the server performs access control on the IP address of the client. This is ineffective, because of IP spoofing;
+	\item \textbf{password-based} (\textit{Basic Authentication Scheme}): access control with username and password, which are only Base64-encoded. Base64 is an encoding, not encryption: no key is needed to decode it.
+\end{itemize}
+
+Both schemes are highly insecure, also because HTTP assumes that they are used on a secure channel. HTTP/1.1 introduced \textbf{digest authentication}, based on a \textit{symmetric challenge-response}. Both are documented in RFC 2617, \textit{``HTTP Authentication: Basic and Digest Access Authentication''}.
+
+\begin{nota}{the current RFCs}
+RFC 2617 has been replaced: Basic is now defined in RFC 7617 and Digest in RFC 7616 (2015), which adds SHA-256 to the old MD5; the general framework (the 401 status code and the \texttt{WWW-\allowbreak Authenticate} and \texttt{Authorization} headers) is in RFC 9110 (2022), the current specification of HTTP semantics.
+\end{nota}
+
+
+\subsection{HTTP basic authentication}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 35,trim = .5cm 2.5cm 1cm 4cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.75\linewidth]{images/chapter7/ch7-http-basic.png}
+	\caption{HTTP basic authentication}
+\end{figure}
+
+The client sends a request to the server (e.g., a GET of a page) with HTTP/1.0. For the client, a protected page looks exactly like an unprotected one. If the request is not authenticated, the client receives an \texttt{Unauthorized} error (status code 401). Unlike other errors, here the server keeps the channel open instead of closing it immediately, because the client might simply not have known that the page required authentication. In the same response the server sends a \texttt{WWW-Authenticate} header, which says that authentication is required (with the basic mechanism) for the \textbf{realm} ``POLITO - didattica''. The realm is a name for the protected area, which will be shown to the user in a pop-up.
+
+When the browser receives this response, it opens a pop-up where the user enters username and password. Then the browser repeats the request with the header \texttt{Authorization: Basic czEyMzQ1NjpTZWdyZXRpc3NpbWE=}, which contains username and password, Base64-encoded. The server compares them with the credentials it stores and, if they are valid, sends the requested page.
+
+Since the credentials are only encoded, they can be decoded with any tool (e.g., OpenSSL) without any key. Anyone who intercepts them can read them, unless they are sent inside an encrypted channel.
+
+\begin{nota}{decoding it yourself}
+Anyone can decode the string of the example: it is just the user name and the password, separated by a colon.
+\begin{verbatim}
+    $ echo czEyMzQ1NjpTZWdyZXRpc3NpbWE= | base64 -d
+    s123456:Segretissima
+\end{verbatim}
+The browser also resends the same header with \emph{every} following request to the same realm, so the password travels many times. Basic authentication over HTTPS is acceptable (the channel protects it), and it is still common for APIs and internal tools; over plain HTTP it is equivalent to sending the password in clear.
+\end{nota}
+
+
+\subsection{HTTP digest authentication}
+
+HTTP/1.1 introduced a new method for client authentication, first described in RFC 2069 (technically obsolete, but the basis of RFC 2617). The server sends an implicit challenge, and the answer is computed using the password, which never travels. The computation is:
+\begin{itemize}
+	\item the browser computes a first digest:\newline \texttt{HA1 = md5(A1) = md5(user ":" realm ":" pwd)};
+	\item then a second one, where the method is the access method (e.g., \texttt{GET}):\newline \texttt{HA2 = md5(A2) = md5(method ":" URI)};
+	\item finally, it sends to the server:\newline \texttt{response = md5(HA1 ":" nonce ":" HA2)}
+	      \begin{itemize}
+		      \item the \textbf{nonce} is generated by the server and sent in the 401 response; its purpose is to prevent replay attacks;
+		      \item the server may also include an \textbf{opaque} field, which the client sends back unchanged: it can carry \textbf{state information} (e.g., a SAML token) from the authentication server to the content server.
+	      \end{itemize}
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 37,trim = 1cm 2.3cm .3cm 4cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.87\linewidth]{images/chapter7/ch7-http-digest.png}
+	\caption{HTTP digest authentication (the values are a real computation for user \texttt{s123456}, password \texttt{Segretissima})}
+\end{figure}
+
+In the figure, the GET request uses HTTP/1.1. The server could ask for basic or for digest authentication; here it answers with a 401 error and proposes digest authentication, with the \textit{realm}, \textit{nonce} and \textit{opaque} parameters. The browser asks the user for username and password, and sends back the computed response. The server, which knows the password (or HA1), computes the same value; if the two match, it sends the requested page.
+
+\begin{nota}{strengths and weaknesses of digest}
+The password never travels and a captured response is useless for another nonce, so digest is much better than basic on an unprotected channel. But: only the client is authenticated (a fake server can still collect the responses and attack them offline with a dictionary, since MD5 is fast); the rest of the request and the response are not protected; and the server must store HA1, which is \emph{password-equivalent} (whoever steals it can authenticate, without knowing the password). RFC 2617 also added \texttt{qop}, \texttt{cnonce} (a client nonce) and \texttt{nc} (a counter), included in the response, against chosen-plaintext and replay attacks. In practice digest is little used today: web applications use forms over HTTPS followed by session cookies or tokens, or delegated authentication (OAuth 2.0, OpenID Connect).
+\end{nota}
+
+
+\subsection{HTTP and TLS/SSL}
+
+There are two ways to combine HTTP with TLS:
+\begin{itemize}
+	\item \textbf{``TLS then HTTP''} (RFC 2818, \textit{HTTP over TLS}): first a TCP channel is opened, then TLS is activated on it, and only when the TLS channel is active does the HTTP communication begin;
+	\item \textbf{``HTTP then TLS''} (RFC 2817, \textit{Upgrading to TLS within HTTP/1.1}): a single TCP port is used, usually port 80, and the communication starts in plain HTTP. When the data that need protection come, the connection is upgraded to a secure one with a special request (the \texttt{Upgrade: TLS/1.0} header), so that browser and server move from plain HTTP to TLS on the same connection.
+\end{itemize}
+
+\begin{nota}{a correction on the documentation}
+``TLS then HTTP'' is the one universally used (the \texttt{https://} URLs), and it was documented: RFC 2818 (2000) was only an \emph{Informational} RFC, not a standard, which is probably what the original remark meant. Since 2022, the \texttt{https} scheme is defined in the HTTP standard itself (RFC 9110, which obsoletes RFC 2818). ``HTTP then TLS'', on the contrary, was standardized but never adopted by the browsers.
+\end{nota}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.78\linewidth]{images/chapter7/ch7-tls-then-http.png}
+	\caption{TLS then HTTP versus HTTP then TLS, and what firewall and IDS can see}
+\end{figure}
+
+Both methods end with a secure channel, but they differ in their effects on applications, firewalls and IDSs:
+\begin{itemize}
+	\item \textbf{Applications}: with \uline{TLS then HTTP} the application developer has nothing to do, because TLS is managed by the system manager of the node or by the network manager: the web developer knows that the connection is protected. TLS is always active, even for the pages that do not need it. With \uline{HTTP then TLS}, instead, the web developer can activate TLS only when needed, but then the responsibility is theirs, and they must understand the process to manage it correctly.
+	\item \textbf{Firewall}: with \uline{TLS then HTTP} there are two different ports, TCP 80 for HTTP and TCP 443 for HTTP over TLS, so the firewall can easily tell the traffic apart: port 80 is unprotected, port 443 is protected. With \uline{HTTP then TLS} only port 80 is used, and the developer decides when to switch to a secure channel: the firewall can no longer select the secure channels by itself.
+	\item \textbf{IDS}: with \uline{TLS then HTTP} the IDS cannot inspect anything, because the traffic is encrypted from the beginning. With \uline{HTTP then TLS} the IDS can at least examine the first part of the traffic and see when the channel becomes secure.
+\end{itemize}
+
+This choice, ``TLS then protocol'' or ``protocol then TLS'', exists for many other protocols.
+
+\begin{nota}{STARTTLS in e-mail}
+The e-mail protocols are the best-known case of ``protocol then TLS'': SMTP, IMAP and POP3 have a \texttt{STARTTLS} command that upgrades a plain connection on the normal port (25, 587, 143, 110), alongside the ``TLS then protocol'' ports (465, 993, 995). The risk is \textbf{STARTTLS stripping}: an active attacker removes the \texttt{STARTTLS} offer from the server's first plain-text answer, and the client continues in clear without noticing. For this reason RFC 8314 (2018) recommends implicit TLS (the dedicated ports) for the connections between users and their mail servers.
+\end{nota}
+
+
+\subsection{TLS client authentication at the application level}
+
+With TLS client authentication, the user who opened the TLS connection is identified \textbf{without asking for username and password}. Some web servers offer a (semi-)automatic mapping between the identity in the X.509 certificate and the users of the HTTP service and/or of the operating system, so that the authentication done at this level is automatically recognized at the application level too.
+
+\subsubsection{Authentication in web applications}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 40,trim = 1cm 2.3cm 1cm 8.3cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=\linewidth]{images/chapter7/ch7-attack-surface.png}
+	\caption{Authentication in web applications: the earlier it happens, the smaller the attack surface}
+\end{figure}
+
+When a web application runs on TLS, authentication can be done at several levels, as in the figure. The crucial point is: \textbf{the earlier the access control, the smaller the attack surface}.
+\begin{itemize}
+	\item With TLS, the first component reached by a connection is the \textbf{TLS library}, which is relatively small and only implements TLS. If \textbf{TLS client authentication} is enabled, an attacker without a valid X.509 certificate is rejected at this level: the attack surface is only the TLS library.
+	\item If TLS is activated \textbf{without client authentication}, an attacker also reaches the web server, because HTTP must be processed before the web application is reached. An HTTP server is a large piece of software, with more potential bugs than a TLS library, so the risk is higher. At this level, authentication can be done with \textit{basic/digest authentication}, and if it fails the request stops here.
+	\item If HTTP has no authentication either, the attacker reaches the application server, i.e., the pages written by the developers (e.g., ASP, PHP, JSP), with the forms that ask for username and password. At this point authentication comes too late: the attacker can exploit the vulnerabilities of the TLS library, of the HTTP server and of the application pages.
+\end{itemize}
+Thus, \textbf{authentication should be performed as early as possible}, to minimize the attack surface. Note that it is possible to map the authentication done by TLS or HTTP into the application pages\footnote{As shown by Prof.~Lioy with the PoliTo website, in Lesson 16 of November 20, 2020.}.
+
+\subsubsection{What about forms asking for user and password?}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\linewidth]{images/chapter7/ch7-form-action.png}
+	\caption{A login form: the action URL protects the password in transit, but only an HTTPS page protects the form itself}
+\end{figure}
+
+From a technical point of view, the security of a form that asks for user and password does not depend on whether the page containing the form is secure (e.g., \texttt{http://www.ecomm.it/login.html}), but on the URL of the action used to send username and password to the server, e.g.:
+\begin{verbatim}
+    <form ... action="https://www.ecomm.it/login.php">
+\end{verbatim}
+
+If the page is not protected, however, users can be victims of \textbf{phishing}: an attacker can build a fake page with a similar address but a different action in the form. Very few users have the technical skills to check the URL to which their username and password are sent. Without HTTPS, there is no guarantee that the website is authentic.
+
+\begin{nota}{what browsers do today}
+Since this was a common mistake, modern browsers mark every page with a password field served over plain HTTP as ``Not secure'', and with \emph{mixed content} rules they block or warn about pages served over HTTPS that load scripts or forms over HTTP. Today the rule is simple: the whole site, not only the login page, is served over HTTPS, and HSTS (next section) makes sure that it stays so.
+\end{nota}
+
+
+\subsection{HTTP Strict Transport Security (HSTS)}
+
+\textbf{HSTS} is an HTTP header, specified in RFC 6797, with which the HTTP server requires that all the interactions with the user agent (UA) take place only via HTTPS.
+
+Features:
+\begin{itemize}
+	\item it prevents protocol downgrade (from HTTPS to HTTP) and cookie hijacking;
+	\item it is valid only in HTTPS responses (in a plain HTTP response it would be ignored, since an attacker could have inserted it);
+	\item the header has an expiration, renewed at every access;
+	\item it may include the subdomains (recommended);
+	\item it can be \textbf{preloaded}: the browsers may already know that, when a given domain is contacted, TLS must be used:
+	      \begin{itemize}
+		      \item this has a risk: if HTTPS fails, there is no fallback to reach the server;
+		      \item the preload list is maintained by Google (Chromium project) and used by many browsers: \url{https://hstspreload.org/}.
+	      \end{itemize}
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.77\linewidth]{images/chapter7/ch7-hsts.png}
+	\caption{How HSTS works: after the first HTTPS visit, the browser never uses plain HTTP for that site}
+\end{figure}
+
+\begin{nota}{the attack that HSTS stops}
+Users rarely type \texttt{https://}: they type \texttt{www.bank.it}, and the browser starts with plain HTTP, which the server redirects to HTTPS. An attacker in the middle (e.g., on a public Wi-Fi) can intercept that first plain request and keep talking HTTP with the user, while it talks HTTPS with the bank: this is \textbf{SSL stripping} (Moxie Marlinspike, 2009). The user sees no certificate error, only a missing padlock. With HSTS, after the first visit the browser converts every \texttt{http://} request to \texttt{https://} by itself and does not let the user ignore certificate errors for that site. The only window left is the very first visit, which the preload list closes. To be accepted in the preload list a site must redirect HTTP to HTTPS and send the header with \texttt{max-age} of at least one year, \texttt{includeSubDomains} and \texttt{preload}.
+\end{nota}
+
+\subsubsection{HSTS: syntax and examples}
+
+% original: \includegraphics[page = 43,trim = .5cm 5cm .5cm 4cm, clip, width = 0.55\textwidth]{\slides}
+In its response, the HTTPS server includes the header:
+\begin{verbatim}
+    Strict-Transport-Security: max-age=<seconds>
+                               [; includeSubDomains] [; preload]
+\end{verbatim}
+which indicates how long the rule is valid (\texttt{max-age}, in seconds), and optionally whether it applies to the subdomains too and whether the site asks to be in the preload list. For example, one year with subdomains:
+\begin{verbatim}
+    Strict-Transport-Security: max-age=31536000; includeSubDomains
+\end{verbatim}
+
+In the slides there is a check of who uses HSTS, by downloading only the headers of a home page and searching for the ``strict'' string with \texttt{grep}:
+\begin{verbatim}
+    curl -s -I https://www.paypal.com/ | grep -i strict
+\end{verbatim}
+For PayPal the answer contains the header with a very long \texttt{max-age}, so PayPal will be contacted only via TLS for a long time; for Google the answer is similar, but it also includes the subdomains. (The exact values change over time: try the command yourself.)
+
+
+\subsection{HTTP Public Key Pinning (HPKP)}
+
+To prevent the use of fake certificates for a website, the website manager can insert in a header the hash of the public key it is using. The user agent (browser) stores it, and refuses to connect to the site if it presents a different key, even if the certificate is valid. This became necessary because some certification authorities were tricked into issuing certificates for servers that did not belong to the requester (RFC 7469).
+
+This technique uses \textit{Trust On First Use} (\textbf{TOFU}): the pin learned at the first visit is trusted. It becomes risky if the control of the key is lost or when the key must be changed (at least one backup key must always be included). The header can also specify a URI where the browsers report violations. The header can be used in two modes:
+\begin{itemize}
+	\item \textbf{enforcing}: if the server does not have one of the pinned public keys, the connection is closed;
+	\item \textbf{report-only}: if the server has a different public key, the connection continues, but the violation is reported.
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.82\linewidth]{images/chapter7/ch7-hpkp.png}
+	\caption{HPKP: a certificate issued by a fooled CA is valid, but its key is not among the pinned ones}
+\end{figure}
+
+% original: \includegraphics[page = 45,trim = .5cm 3cm .5cm 4cm, clip, width = 0.55\textwidth]{\slides}
+% original: \includegraphics[page = 46,trim = .5cm 2.3cm .5cm 2cm,  clip, width = 0.55\textwidth]{\slides}
+The syntax requires the base64 encoding of the SHA-256 hash of each public key to be pinned; it is also possible to specify the expiration time, the subdomains and the report URI. For report-only mode, the second header is used, with the same syntax:
+\begin{verbatim}
+    Public-Key-Pins: pin-sha256="<base64>"; pin-sha256="<base64>";
+                     max-age=<seconds> [; includeSubDomains]
+                     [; report-uri="<URI>"]
+    Public-Key-Pins-Report-Only: (same syntax)
+\end{verbatim}
+The example in the slides is a security blog that uses several public keys (for backup), includes the subdomains and specifies a report URI in enforcing mode; a second header, with only three keys and a different report URI, is used in report-only mode.
+
+\begin{nota}{HPKP is obsolete}
+HPKP turned out to be too dangerous. A site that lost its keys, or pinned the wrong ones, made itself unreachable for all its visitors until \texttt{max-age} expired (``HPKP suicide''); and an attacker who took control of a site even briefly could send a pin of its own keys and lock the real owner out (``hostile pinning''). Very few sites used it. Chrome deprecated it in 2017 and removed it in version 72 (2019), Firefox removed it in version 72 (2020): no browser supports it any more. Its role was taken by \textbf{Certificate Transparency} (CT): the CAs must publish every certificate they issue in public, append-only logs, and browsers accept only certificates that appear in them. A wrong certificate is not blocked in advance, but it cannot stay hidden: the owner of the domain can monitor the logs and find it. Applications that control both ends (e.g., mobile banking apps) can still pin keys inside their own code.
+\end{nota}
+
+
+\section{E-payment systems}
+
+The motivations for dedicated payment protocols are:
+\begin{itemize}
+	\item the failure of digital cash, because of technical and political problems (e.g., the failure of DigiCash);
+	\item the failure of dedicated payment protocols (e.g., SET, \textit{Secure Electronic Transactions}), because of technical and organizational problems;
+	\item today, the most widely used approach is \textbf{sending the credit card number over a TLS channel}. However, \textbf{this does not guarantee protection against fraud}. For instance, VISA Europe reported that Internet transactions accounted for about 50\% of the fraud attempts, while being only 2\% of its total transactions:
+	      \begin{itemize}
+		      \item this means that the Internet is not where card numbers are stolen, but \uline{where it is easiest to use stolen card numbers};
+		      \item TLS protects the transmission of the card number, but this is no guarantee against fraud: the data may have been stolen before (and then used online), or the server may be untrusted.
+	      \end{itemize}
+\end{itemize}
+
+
+\subsection{A web-based payment architecture}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 48,trim = 1cm 2.3cm .5cm 4cm, clip, width = .6\textwidth]{\slides}
+	\includegraphics[width=\linewidth]{images/chapter7/ch7-payment.png}
+	\caption{The most common architecture for credit card payments on the Internet}
+\end{figure}
+
+The interaction starts at the merchant: the cardholder browses the shop, fills the basket and goes to the checkout. When the cardholder places the order, the recommended approach is that the merchant does \emph{not} ask for the payment data itself: handling them would be very risky and would require compliance with extremely high security standards. Instead, \textbf{the best solution is that the merchant has an agreement with a payment gateway and redirects the request to it}. From this moment the cardholder is no longer talking with the merchant, but with the payment gateway, which opens a secure channel to receive the card data. The problem is then to validate these data: in a shop, a \textit{Point Of Sale} (\textbf{POS}) terminal would be used, so in this virtual scenario the payment gateway implements a virtual POS. Starting from the card data, the virtual POS generates a transaction that is valid for the payment network, which checks the card data for this specific payment. Once the payment network confirms them, the gateway gives a positive answer to the merchant, which can fulfil the cardholder's order.
+
+So, the baseline of this architecture is:
+\begin{itemize}
+	\item the buyer has a credit card;
+	\item the buyer uses a browser with TLS.
+\end{itemize}
+
+However, the actual security level depends on the configuration of both the server (payment gateway) and the client: TLS is a negotiation protocol, so the crucial factor is the \textbf{security level} negotiated between the payment gateway and the user's browser. Moreover, \uline{the payment gateway knows everything (payment and goods), while the merchant knows only the goods}. This is good practice, because the user must see the list of the goods while entering the card number; but the gateway could profile the user and not respect their privacy.
+
+If the merchant does not adopt this architecture and wants to handle the payments itself, it must comply with the \textbf{PCI DSS} standard.
+
+\begin{nota}{authenticating the cardholder: 3-D Secure and SCA}
+The weak point of the scheme in the figure is that knowing the card data is enough to pay. \textbf{3-D Secure} (the ``Verified by Visa'' and ``Mastercard Identity Check'' pages, now EMV 3DS) adds a step in which the \emph{issuing bank} authenticates the cardholder (an OTP by SMS, or a confirmation in the bank's app), and moves the liability for fraud from the merchant to the bank. In the European Union, the PSD2 directive made this mandatory: since 2019--2021, most online card payments require \textbf{Strong Customer Authentication} (SCA), i.e., at least two independent factors among knowledge, possession and inherence. Its successor (PSD3 together with the new Payment Services Regulation), agreed in 2025--2026, keeps and strengthens SCA. Another common protection is \emph{tokenization}: wallets like Apple Pay and Google Pay give the merchant a token valid only for that device or merchant instead of the real card number.
+\end{nota}
+
+
+\subsubsection{PCI DSS}
+
+\textbf{PCI DSS} stands for \textit{Payment Card Industry Data Security Standard}, and it is required by all the credit card issuers for Internet transactions. It is a very detailed set of technical prescriptions, compared with other security standards (e.g., HIPAA, the \textit{Health Insurance Portability and Accountability Act}).
+
+It is a complex standard, so most companies prefer not to implement it themselves and rely on a payment gateway. There are notable exceptions, such as Amazon.
+
+There have been several versions of PCI DSS:
+\begin{itemize}
+	\item \textbf{v2.0} = Oct 2010;
+	\item \textbf{v3.0} = Nov 2013;
+	\item \textbf{v3.1} = Apr 2015 (no SSL or ``old'' TLS);
+	\item \textbf{v3.2} = Apr 2016 (MFA, test functions and procedures, describe the architecture, \ldots);
+	\item \textbf{v3.2.1} = May 2018 (minor updates and clarifications).
+\end{itemize}
+
+\begin{nota}{the versions after the slides}
+\textbf{v4.0} was published in March 2022, with more than 60 new or updated requirements, and \textbf{v4.0.1} (June 2024) is a limited revision that only clarifies it. v3.2.1 was retired in March 2024 and v4.0 at the end of 2024, so v4.0.1 is now the only valid version. The new requirements that were ``future-dated'' have been mandatory since 31 March 2025: among them, MFA for all non-console access to the cardholder data environment, passwords of at least 12 characters, and control of the scripts loaded by payment pages (against ``e-skimming'').
+\end{nota}
+
+The requirements of the standard are:
+\begin{itemize}
+	\item \textbf{Build and maintain a secure network}:
+	      \begin{itemize}
+		      \item 1st requirement: install and maintain a firewall configuration to protect the cardholders' data from external access;
+		      \item 2nd requirement: do not use the default system passwords and other security parameters set by the manufacturer;
+	      \end{itemize}
+	\item \textbf{Protect the cardholders' data}:
+	      \begin{itemize}
+		      \item 3rd requirement: protect the stored cardholders' data. This can mean encrypting the data on disk, or strong access control so that only authorized personnel can access them. The standard does not mandate a specific solution, but requires demonstrating an adequate protection;
+		      \item 4th requirement: encrypt the cardholders' data when they are transmitted across open, public networks. This is mandatory;
+	      \end{itemize}
+	\item \textbf{Maintain a vulnerability management program}:
+	      \begin{itemize}
+		      \item 5th requirement: use antivirus software and keep it updated;
+		      \item 6th requirement: develop and maintain secure systems and applications, with security integrated from the beginning of the development and continuously verified and maintained;
+	      \end{itemize}
+	\item \textbf{Implement strong access control}:
+	      \begin{itemize}
+		      \item 7th requirement: restrict the access to the cardholders' data to the people who need it for their tasks;
+		      \item 8th requirement: assign a unique ID to each user. Every person in the organization has a single username, with no multiple authentication systems. This simplifies the assignment and removal of permissions, and the tracing of actions;
+		      \item 9th requirement: restrict the physical access to the cardholders' data;
+	      \end{itemize}
+	\item \textbf{Regularly monitor and test the networks}:
+	      \begin{itemize}
+		      \item 10th requirement: track and monitor all the accesses to network resources and cardholders' data. This requires secure log files, which identify who accessed servers and data;
+		      \item 11th requirement: periodically test the protection systems and procedures;
+	      \end{itemize}
+	\item \textbf{Maintain an information security policy}:
+	      \begin{itemize}
+		      \item 12th requirement: adopt a security policy, i.e., a well-defined security plan, rather than adding security features reactively after successful attacks.
+	      \end{itemize}
+\end{itemize}
+
+\begin{nota}{the same twelve requirements in PCI DSS v4.0.1}
+The twelve requirements have not changed since the beginning, but v4.0 updated their titles, to be technology-neutral (``network security controls'' instead of ``firewall'', ``malicious software'' instead of ``antivirus''):
+\begin{center}
+\small
+\begin{tabular}{p{0.06\linewidth}p{0.78\linewidth}}
+\hline
+\raggedright \textbf{N.} & \raggedright \textbf{Title in PCI DSS v4.0.1} \tabularnewline
+\hline
+\raggedright 1 & \raggedright Install and maintain network security controls \tabularnewline
+\raggedright 2 & \raggedright Apply secure configurations to all system components \tabularnewline
+\raggedright 3 & \raggedright Protect stored account data \tabularnewline
+\raggedright 4 & \raggedright Protect cardholder data with strong cryptography during transmission over open, public networks \tabularnewline
+\raggedright 5 & \raggedright Protect all systems and networks from malicious software \tabularnewline
+\raggedright 6 & \raggedright Develop and maintain secure systems and software \tabularnewline
+\raggedright 7 & \raggedright Restrict access to system components and cardholder data by business need to know \tabularnewline
+\raggedright 8 & \raggedright Identify users and authenticate access to system components \tabularnewline
+\raggedright 9 & \raggedright Restrict physical access to cardholder data \tabularnewline
+\raggedright 10 & \raggedright Log and monitor all access to system components and cardholder data \tabularnewline
+\raggedright 11 & \raggedright Test security of systems and networks regularly \tabularnewline
+\raggedright 12 & \raggedright Support information security with organizational policies and programs \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+\end{nota}
+
+
+\section{A prova di coglione}
+\sloppy
+
+\paragraph*{Il capitolo in una frase.} Per proteggere le applicazioni di rete si usa quasi sempre un \textbf{canale sicuro} sotto l'applicazione, cioè \textbf{TLS}: il server si autentica con un certificato, il client facoltativamente, e poi ogni record è autenticato, numerato e cifrato. Il resto del capitolo spiega i dettagli che contano (sessioni, PFS, SNI, ALPN, downgrade), che cosa succede sopra TLS con HTTP (basic, digest, HSTS, HPKP) e perché, per pagare online, TLS non basta.
+
+\paragraph*{In trenta secondi.}
+\begin{itemize}
+    \item \textbf{Canale contro messaggio}: il canale protegge tutto ma solo durante il viaggio (niente non ripudio); la protezione del messaggio resta attaccata al dato (non ripudio), ma bisogna modificare le applicazioni. Sul Web vince il canale.
+    \item \textbf{TLS}: autenticazione del server obbligatoria, del client opzionale; integrità e anti-replay obbligatori; riservatezza opzionale. Versioni accettabili: solo \textbf{1.2 e 1.3}.
+    \item \textbf{Come funziona}: handshake (negoziazione, certificato, sfida, chiavi), poi il record protocol (frammenta, MAC, padding, cifra, header da 5 byte). Il numero di sequenza non viaggia: lo garantisce TCP.
+    \item \textbf{Sessione e connessione}: una sessione (master secret) serve molte connessioni (chiavi nuove ogni volta grazie ai numeri casuali). Il \textbf{session-id} evita di rifare l'handshake completo.
+    \item \textbf{PFS}: chiavi effimere (ECDHE) firmate dal server. Chi ruba la chiave privata non legge il traffico passato.
+    \item \textbf{Estensioni}: \textbf{SNI} dice al server quale nome vuoi (hosting virtuale), \textbf{ALPN} quale protocollo applicativo (h2), \textbf{SCSV} blocca i downgrade.
+    \item \textbf{HTTP}: basic manda la password in Base64 (in chiaro), digest manda un hash con nonce. \textbf{HSTS} obbliga il browser a usare sempre HTTPS; \textbf{HPKP} fissava la chiave del server (oggi abbandonato).
+    \item \textbf{Pagamenti}: TLS protegge il numero della carta in viaggio, ma non le frodi. Il merchant rimanda al \textbf{payment gateway}; chi gestisce le carte da sé deve rispettare \textbf{PCI DSS}.
+\end{itemize}
+
+
+\subsection{Dove mettere la sicurezza}
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.34\linewidth}p{0.34\linewidth}}
+\hline
+\raggedright & \raggedright \textbf{Sicurezza di canale} & \raggedright \textbf{Sicurezza del messaggio} \tabularnewline
+\hline
+\raggedright Che cosa protegge & \raggedright tutto ciò che passa nel canale, anche i bit inutili & \raggedright solo i dati che il mittente decide di proteggere \tabularnewline
+\hline
+\raggedright Autenticazione & \raggedright singola o mutua & \raggedright singola (il mittente) \tabularnewline
+\hline
+\raggedright Dopo l'arrivo & \raggedright dati in chiaro, niente non ripudio & \raggedright dati ancora protetti, non ripudio \tabularnewline
+\hline
+\raggedright Applicazioni & \raggedright non vanno modificate & \raggedright vanno modificate \tabularnewline
+\hline
+\raggedright Esempi & \raggedright TLS, SSH, IPsec & \raggedright S/MIME, PGP, documenti firmati \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+E dentro o fuori dall'applicazione? \textbf{Fuori}: un livello comune di ``canale logico sicuro'' sopra il socket (lo strato di sessione che TCP/IP non ha). Meno errori, nessun problema di interoperabilità: è lo standard di fatto.
+
+
+\subsection{TLS in una pagina}
+\begin{itemize}
+    \item \textbf{Handshake}: (1) il client propone gli algoritmi; (2) il server sceglie; (3) il server manda il certificato, con il nome dell'URL; (3bis) il client manda il pre-master secret cifrato con la chiave pubblica del server, cioè la \textbf{sfida implicita}; (4, facoltativo) il server chiede il certificato del client, che risponde con una firma, cioè la \textbf{sfida esplicita}; (5) entrambi derivano le chiavi; (6) canale aperto. I messaggi \texttt{Finished} controllano che nessuno abbia toccato la negoziazione.
+    \item \textbf{Architettura}: sopra TCP c'è il \textbf{record protocol}, che trasporta handshake, change cipher spec (``da adesso si cifra''), alert (errori e chiusura) e dati applicativi.
+    \item \textbf{Record}: frammenti da al massimo $2^{14}$ byte (16 KB), compressione (abbandonata per CRIME), MAC, padding, cifratura, header da 5 byte (tipo, versione, lunghezza).
+    \item \textbf{MAC}: calcolato su numero di sequenza, tipo, versione, lunghezza e dati. \textbf{Una chiave per direzione} (contro la riflessione). Il numero di sequenza è a 64 bit e \textbf{non viaggia}: se arriva un id ripetuto è un replay, se ne manca uno è una cancellazione, perché TCP non perde e non riordina.
+    \item \textbf{Authenticate-then-encrypt}: il TLS classico fa prima il MAC e poi cifra; per questo esistono attacchi di padding oracle (POODLE, Lucky Thirteen). Rimedi: encrypt-then-MAC e soprattutto \textbf{AEAD}, l'unico ammesso in TLS 1.3.
+\end{itemize}
+
+\paragraph*{Le chiavi.}
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.3\linewidth}p{0.38\linewidth}}
+\hline
+\raggedright \textbf{Segreto} & \raggedright \textbf{Quando nasce} & \raggedright \textbf{Da che cosa} \tabularnewline
+\hline
+\raggedright Pre-master secret & \raggedright all'handshake completo & \raggedright scelto dal client (RSA) o calcolato da entrambi (DH) \tabularnewline
+\hline
+\raggedright Master secret & \raggedright una volta per sessione & \raggedright pre-master + random del client + random del server \tabularnewline
+\hline
+\raggedright Chiavi di connessione & \raggedright a ogni connessione & \raggedright master secret + nuovi random: MAC, cifratura e IV, per ogni direzione \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+L'unica cosa che resta per tutta la sessione è il \textbf{master secret}.
+
+
+\subsection{Sessioni, PFS ed estensioni}
+\begin{itemize}
+    \item \textbf{Session-id}: il Web apre e chiude connessioni di continuo; con il session-id il client riprende una sessione già negoziata (handshake abbreviato, senza crittografia a chiave pubblica). Chi lo sniffa non ottiene niente, perché non conosce il master secret. Oggi esistono anche i session ticket e, in TLS 1.3, le PSK.
+    \item \textbf{PFS}: con lo scambio di chiavi RSA statico, chi registra il traffico e poi ruba la chiave privata decifra tutto, anche il passato. Con le \textbf{chiavi effimere} (ECDHE) firmate dalla chiave del server, la chiave lunga serve solo a firmare: se la rubano è un problema di \textbf{autenticazione}, non di riservatezza del passato. In TLS 1.3 è sempre così.
+    \item \textbf{Server virtuali}: tanti nomi su un solo IP, e il certificato va mandato prima di sapere quale nome vuole il client. Soluzioni: certificato wildcard (chiave condivisa), lista nel subjectAltName (chiave condivisa e certificato da rifare), \textbf{SNI} nel ClientHello (la soluzione giusta, oggi universale; il nome però viaggia in chiaro, e lo nasconde ECH).
+    \item \textbf{ALPN}: nel ClientHello la lista dei protocolli applicativi, nel ServerHello quello scelto (\texttt{http/1.1}, \texttt{h2}, \texttt{h3}). Nessun tentativo fallito, nessun round trip in più. Serve a HTTP/2, che i browser usano solo su TLS.
+    \item \textbf{DTLS}: TLS per UDP, con il numero di sequenza esplicito e una finestra anti-replay, perché i datagrammi si perdono. Per SIP la scelta è tra IPsec, TLS (solo su TCP), DTLS (solo su UDP) e SIP sicuro: vince il più facile da mettere in piedi.
+\end{itemize}
+
+\paragraph*{Downgrade.} Alcuni server, invece di rispondere ``uso una versione più vecchia'', chiudono la connessione, e il client riprova con versioni sempre più basse. L'attaccante sfrutta questo comportamento: chiude la connessione finché il client non arriva a SSL 3.0, poi usa POODLE. La difesa è \textbf{TLS\_FALLBACK\_SCSV}: chi ripiega lo dichiara, e un server che sa fare di meglio risponde \texttt{inappropriate\_fallback}. Oggi i browser non ripiegano più, e TLS 1.3 ha una protezione propria nel random del server.
+
+
+\subsection{HTTP sopra TLS}
+\begin{center}
+\small
+\begin{tabular}{p{0.16\linewidth}p{0.36\linewidth}p{0.36\linewidth}}
+\hline
+\raggedright & \raggedright \textbf{Basic} & \raggedright \textbf{Digest} \tabularnewline
+\hline
+\raggedright Che cosa manda & \raggedright \texttt{user:password} in Base64, che è una codifica e si decodifica senza chiave & \raggedright un hash MD5 di (user:realm:pwd), nonce e (metodo:URI) \tabularnewline
+\hline
+\raggedright Password in rete & \raggedright sì, a ogni richiesta & \raggedright mai \tabularnewline
+\hline
+\raggedright Replay & \raggedright banale & \raggedright evitato dal nonce del server \tabularnewline
+\hline
+\raggedright Limiti & \raggedright sicuro solo dentro TLS & \raggedright autentica solo il client, MD5, il server conserva un valore equivalente alla password \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+Il flusso è lo stesso: richiesta, \texttt{401 Unauthorized} con \texttt{WWW-Authenticate} (e il \emph{realm}), pop-up, richiesta ripetuta con \texttt{Authorization}, pagina.
+
+\paragraph*{TLS poi HTTP, o HTTP poi TLS.}
+\begin{center}
+\small
+\begin{tabular}{p{0.16\linewidth}p{0.36\linewidth}p{0.36\linewidth}}
+\hline
+\raggedright & \raggedright \textbf{TLS poi HTTP} (https, 443) & \raggedright \textbf{HTTP poi TLS} (80, Upgrade) \tabularnewline
+\hline
+\raggedright Sviluppatore & \raggedright non deve fare niente, TLS sempre attivo & \raggedright decide lui quando passare a TLS, e ne ha la responsabilità \tabularnewline
+\hline
+\raggedright Firewall & \raggedright distingue dalla porta: 80 in chiaro, 443 protetto & \raggedright non può distinguere, la porta è la stessa \tabularnewline
+\hline
+\raggedright IDS & \raggedright non vede niente & \raggedright vede almeno la parte iniziale \tabularnewline
+\hline
+\raggedright Uso reale & \raggedright universale & \raggedright mai adottato dai browser (c'è invece STARTTLS nella posta) \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph*{Autenticare presto.} Più presto si fa il controllo di accesso, più piccola è la superficie d'attacco. Con l'autenticazione client di TLS, l'attaccante si ferma alla libreria TLS; con basic o digest, arriva fino al web server; con il form dell'applicazione, arriva anche all'applicazione. E per i form: tecnicamente conta l'URL dell'\texttt{action}, ma se la pagina arriva in HTTP chiunque può cambiarlo, quindi anche la pagina di login deve essere in HTTPS.
+
+\paragraph*{HSTS.} L'header \texttt{Strict-Transport-Security: max-age=\ldots; includeSubDomains; preload}, valido solo se arriva in HTTPS, dice al browser di usare per quel sito \textbf{solo HTTPS} per \texttt{max-age} secondi. Blocca il downgrade a HTTP (SSL stripping) e il furto dei cookie. Resta scoperta solo la primissima visita, che si chiude con la \textbf{preload list} (con il rischio che, se HTTPS si rompe, il sito diventa irraggiungibile).
+
+\paragraph*{HPKP.} L'header \texttt{Public-Key-Pins} conteneva gli hash delle chiavi pubbliche del sito (con almeno una di riserva); il browser li ricordava (TOFU) e rifiutava chiavi diverse, anche con certificati validi emessi da una CA ingannata. Funzionava in modalità enforcing o report-only. Era troppo pericoloso (chi perdeva le chiavi si chiudeva fuori da solo) ed è stato \textbf{abbandonato}: oggi c'è la Certificate Transparency.
+
+
+\subsection{Pagamenti online}
+\begin{itemize}
+    \item \textbf{Perché TLS non basta}: in Europa, secondo VISA, Internet era il 2\% delle transazioni ma il 50\% dei tentativi di frode. I numeri delle carte non si rubano su Internet: su Internet si \textbf{usano} quelli rubati altrove.
+    \item \textbf{Architettura}: il cliente sceglie i prodotti sul sito del merchant, che lo rimanda al \textbf{payment gateway}. Il gateway riceve i dati della carta via TLS, fa da \textbf{POS virtuale} verso il circuito di pagamento e dice al merchant ``pagato''. Il merchant non vede mai la carta; il gateway vede tutto (carta e merce), e quindi potrebbe profilare l'utente.
+    \item \textbf{La sicurezza reale} dipende da che cosa negoziano il browser e il gateway, perché TLS è un protocollo di negoziazione.
+    \item \textbf{Chi tiene le carte in casa} deve rispettare \textbf{PCI DSS}: 12 requisiti in 6 obiettivi (rete protetta, dati dei titolari protetti, gestione delle vulnerabilità, controllo di accesso forte, monitoraggio e test, politica di sicurezza). La versione attuale è la \textbf{4.0.1}.
+    \item \textbf{Oggi}: 3-D Secure, con cui la banca autentica il titolare, e, in Europa, l'autenticazione forte a due fattori (\textbf{SCA}) imposta da PSD2.
+\end{itemize}
+
+
+\subsection{Le coppie che si confondono sempre}
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.2\linewidth}p{0.48\linewidth}}
+\hline
+\raggedright \textbf{Questo\ldots} & \raggedright \textbf{\ldots non è questo} & \raggedright \textbf{La differenza} \tabularnewline
+\hline
+\raggedright Sicurezza di canale & \raggedright Sicurezza del messaggio & \raggedright Protezione durante il viaggio, contro protezione attaccata al dato, che dà anche il non ripudio. \tabularnewline
+\hline
+\raggedright Sfida implicita & \raggedright Sfida esplicita & \raggedright Il server dimostra la chiave privata decifrando il pre-master secret, contro il client che la dimostra firmando. \tabularnewline
+\hline
+\raggedright Pre-master secret & \raggedright Master secret & \raggedright Il segreto scambiato all'handshake, contro quello derivato (con i random) che dura tutta la sessione. \tabularnewline
+\hline
+\raggedright Sessione TLS & \raggedright Connessione TLS & \raggedright I parametri negoziati, contro un singolo canale; una sessione, molte connessioni. \tabularnewline
+\hline
+\raggedright Handshake protocol & \raggedright Record protocol & \raggedright Negozia algoritmi e chiavi, contro trasporta i dati protetti (anche quelli dell'handshake). \tabularnewline
+\hline
+\raggedright Authenticate-then-encrypt & \raggedright Encrypt-then-MAC & \raggedright MAC sul testo in chiaro e poi cifratura (padding oracle), contro cifratura e poi MAC sul cifrato (si scarta prima di decifrare). \tabularnewline
+\hline
+\raggedright Chiave RSA statica & \raggedright Chiave effimera & \raggedright Il furto della chiave privata rivela tutto il passato, contro rivela niente del passato (PFS). \tabularnewline
+\hline
+\raggedright SNI & \raggedright ALPN & \raggedright Quale \emph{server} vuoi, contro quale \emph{protocollo applicativo} parli. \tabularnewline
+\hline
+\raggedright Wildcard & \raggedright subjectAltName & \raggedright Un certificato per tutti i nomi di un livello (\texttt{*.myweb.it}), contro un certificato con l'elenco esplicito dei nomi. \tabularnewline
+\hline
+\raggedright TLS & \raggedright DTLS & \raggedright Su TCP, con il numero di sequenza implicito, contro su UDP, con il numero esplicito e una finestra anti-replay. \tabularnewline
+\hline
+\raggedright Basic & \raggedright Digest & \raggedright Password codificata (leggibile), contro hash con nonce (la password non viaggia). \tabularnewline
+\hline
+\raggedright TLS poi HTTP & \raggedright HTTP poi TLS & \raggedright Canale sicuro dal primo byte sulla porta 443, contro upgrade a richiesta sulla porta 80. \tabularnewline
+\hline
+\raggedright HSTS & \raggedright HPKP & \raggedright ``Usa solo HTTPS'' (in uso), contro ``accetta solo queste chiavi'' (abbandonato). \tabularnewline
+\hline
+\raggedright Enforcing & \raggedright Report-only & \raggedright Blocca la connessione, contro la lascia passare e segnala. \tabularnewline
+\hline
+\raggedright Merchant & \raggedright Payment gateway & \raggedright Conosce solo la merce, contro conosce merce e carta e fa da POS virtuale. \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+
+\subsection{Numeri da ricordare}
+\begin{itemize}
+    \item \textbf{443}: HTTPS. Le altre porte TLS: 465 (SMTP), 563 (NNTP), 636 (LDAP), 989/990 (FTP), 992 (Telnet), 993 (IMAP), 994 (IRC), 995 (POP3).
+    \item \textbf{1.2}: la versione minima di TLS accettabile. \textbf{3,3} è il codice di TLS 1.2 nel campo versione (3,0 = SSL 3).
+    \item \textbf{5 byte}: l'header del record. \textbf{$2^{14}$} = 16 KB: il frammento massimo.
+    \item \textbf{20, 21, 22, 23}: i tipi di record (change cipher spec, alert, handshake, dati applicativi).
+    \item \textbf{64 bit}: il numero di sequenza implicito. \textbf{48 byte}: il master secret.
+    \item \textbf{401}: \texttt{Unauthorized}, la risposta che avvia basic e digest.
+    \item \textbf{RFC}: 4366/6066 (SNI), 7301 (ALPN), 4347 (DTLS), 7507 (SCSV), 2617 (basic e digest), 2818 e 2817 (HTTP e TLS), 6797 (HSTS), 7469 (HPKP), 8446 (TLS 1.3).
+    \item \textbf{2\% / 50\%}: le transazioni su Internet rispetto ai tentativi di frode (VISA Europe).
+    \item \textbf{12 requisiti, 6 obiettivi}: PCI DSS.
+\end{itemize}
+
+
+\subsection{Le frasi da portarsi a casa}
+\begin{itemize}
+    \item Il canale protegge il viaggio, non il dato: niente non ripudio.
+    \item TLS è un protocollo di negoziazione: la sicurezza è quella che si negozia.
+    \item Il server si autentica sempre, il client solo se gli viene chiesto.
+    \item Il certificato deve contenere il nome che l'utente ha scritto nell'URL.
+    \item In TLS un numero di sequenza saltato è un attacco, perché TCP non perde niente.
+    \item Una chiave per direzione, sempre.
+    \item Il master secret dura quanto la sessione, le chiavi quanto la connessione.
+    \item Senza PFS, chi ruba la chiave privata legge anche il passato.
+    \item SNI dice al server chi cerchi, prima che lo dica HTTP.
+    \item Un client che ripiega deve dirlo (SCSV), altrimenti l'attaccante lo porta fino a SSL 3.
+    \item Base64 non è cifratura.
+    \item Autentica il prima possibile: ogni livello attraversato è superficie d'attacco.
+    \item La pagina di login va in HTTPS, non solo l'\texttt{action} del form.
+    \item HSTS: dopo la prima visita, solo HTTPS.
+    \item TLS protegge il numero di carta in viaggio, non dalle frodi.
+    \item Il merchant non deve mai vedere la carta: ci pensa il payment gateway.
+\end{itemize}
+\fussy

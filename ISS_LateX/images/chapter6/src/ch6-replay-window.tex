@@ -1,0 +1,59 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}[slot/.style={fld, minimum width=9mm, minimum height=8mm, font=\sffamily\footnotesize}]
+  % slots 9..22
+  \foreach \n/\x in {9/0,10/1,11/2,12/3,13/4,14/5,15/6,16/7,17/8,18/9,19/10,20/11,21/12,22/13} {
+    \node[slot, fill=lc!10, text=lc!50] (s\n) at (\x*0.9,0) {\n};
+  }
+  \foreach \n in {13,14,16,17,19,20} \node[slot, fill=okc!35] at (s\n) {\n};
+  \foreach \n in {15,18} \node[slot, fill=white] at (s\n) {\n};
+  \foreach \n in {21,22} \node[slot, fill=white, densely dashed] at (s\n) {\n};
+  \draw[infoc, line width=1.6pt, rounded corners=2pt] ($(s13.north west)+(-0.06,0.12)$) rectangle ($(s20.south east)+(0.06,-0.12)$);
+  \node[zlabel, text=infoc] at ($(s13.north)!0.5!(s20.north)+(0,0.45)$) {window, W = 8 (last received: 20)};
+  \node[note, align=center] at ($(s9.north)!0.5!(s12.north)+(0,0.45)$) {left of the window:\\too old to check};
+  \node[note, align=center] at ($(s21.north)!0.5!(s22.north)+(0,0.45)$) {new};
+  % legend
+  \node[slot, fill=okc!35, minimum width=5mm, minimum height=4mm] at (0.3,-1.2) {};
+  \node[note, anchor=west] at (0.7,-1.2) {received};
+  \node[slot, fill=white, minimum width=5mm, minimum height=4mm] at (2.9,-1.2) {};
+  \node[note, anchor=west] at (3.3,-1.2) {not yet received};
+  % cases
+  \node[note, align=left, anchor=north west] at (6.5,-0.8) {%
+    \textbf{15} arrives: inside the window, not marked $\to$ accept (out of order) and mark it\\
+    \textbf{16} arrives: inside the window, already marked $\to$ discard (duplicate or replay)\\
+    \textbf{11} arrives: left of the window $\to$ cannot be checked (RFC 4303: discard)\\
+    \textbf{22} arrives: newer than 20 $\to$ accept, and the window slides to 15--22};
+\end{tikzpicture}
+\end{document}

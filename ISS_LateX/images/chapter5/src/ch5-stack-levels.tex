@@ -1,0 +1,49 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\begin{document}
+\begin{tikzpicture}[layer/.style={box, text width=60mm, minimum height=8mm}]
+  \node[layer] (l7) at (0,0) {Application (HTTP, SMTP, DNS\ldots)};
+  \node[layer, below=0mm of l7] (l4) {Transport (TCP, UDP)};
+  \node[layer, below=0mm of l4] (l3) {Network (IP)};
+  \node[layer, below=0mm of l3] (l2) {Data link};
+  \node[layer, below=0mm of l2] (l1) {Physical};
+  % braces
+  \draw[decorate, decoration={brace, amplitude=5pt}, thick, infoc]
+    ($(l7.north east)+(2mm,0)$) -- ($(l7.south east)+(2mm,0)$)
+    node[midway, right=4mm, note, text=infoc, align=left] {\textbf{Application gateway}\\reads the application data\\(commands, headers, content)};
+  \draw[decorate, decoration={brace, amplitude=5pt}, thick, okc]
+    ($(l4.north east)+(2mm,0)$) -- ($(l4.south east)+(2mm,0)$)
+    node[midway, right=4mm, note, text=okc, align=left] {\textbf{Circuit gateway}\\TCP streams / UDP datagrams};
+  \draw[decorate, decoration={brace, amplitude=5pt}, thick, fwc]
+    ($(l3.north east)+(2mm,-0.5mm)$) -- ($(l3.south east)+(2mm,0)$)
+    node[midway, right=4mm, note, text=fwc, align=left] {\textbf{Packet filter}\\IP header (+ TCP/UDP header)};
+  % arrow on the left
+  \draw[-{Stealth[length=3mm]}, very thick, lc!70] ($(l3.south west)+(-6mm,0)$) -- ($(l7.north west)+(-6mm,0)$)
+    node[midway, left=2mm, note, align=right] {higher in the stack:\\more accurate controls\\(more attacks detected)\\but slower};
+\end{tikzpicture}
+\end{document}

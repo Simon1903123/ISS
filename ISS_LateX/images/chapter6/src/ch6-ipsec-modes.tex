@@ -1,0 +1,87 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}[
+  ip/.style={fld, fill=extc, minimum width=14mm},
+  nip/.style={fld, fill=lc!18, minimum width=14mm},
+  ah/.style={fld, fill=fwc!25, minimum width=11mm},
+  esp/.style={fld, fill=okc!30, minimum width=13mm},
+  l4/.style={fld, fill=intc, minimum width=14mm},
+  dat/.style={fld, fill=white, minimum width=22mm},
+  auth/.style={decorate, decoration={brace, amplitude=4pt}, thick, infoc},
+  enc/.style={decorate, decoration={brace, amplitude=4pt, mirror}, thick, okc},
+  rowlab/.style={font=\sffamily\footnotesize\bfseries, text=lc, anchor=east, align=right}]
+  % original
+  \node[rowlab] at (-0.2,0) {original packet};
+  \node[ip, anchor=west] (o1) at (0,0) {IP hdr};
+  \node[l4, anchor=west] (o2) at (o1.east) {TCP/UDP};
+  \node[dat, anchor=west] (o3) at (o2.east) {data};
+  % AH transport
+  \node[rowlab] at (-0.2,-1.6) {AH\\transport};
+  \node[ip, anchor=west] (a1) at (0,-1.6) {IP hdr};
+  \node[ah, anchor=west] (a2) at (a1.east) {AH};
+  \node[l4, anchor=west] (a3) at (a2.east) {TCP/UDP};
+  \node[dat, anchor=west] (a4) at (a3.east) {data};
+  \draw[auth] ($(a1.north west)+(0,0.05)$) -- ($(a4.north east)+(0,0.05)$) node[midway, above=2mm, note, text=infoc] {authenticated (except the mutable fields of the IP header)};
+  % AH tunnel
+  \node[rowlab] at (-0.2,-3.3) {AH\\tunnel};
+  \node[nip, anchor=west] (b1) at (0,-3.3) {new IP};
+  \node[ah, anchor=west] (b2) at (b1.east) {AH};
+  \node[ip, anchor=west] (b3) at (b2.east) {IP hdr};
+  \node[l4, anchor=west] (b4) at (b3.east) {TCP/UDP};
+  \node[dat, anchor=west] (b5) at (b4.east) {data};
+  \draw[auth] ($(b1.north west)+(0,0.05)$) -- ($(b5.north east)+(0,0.05)$) node[midway, above=2mm, note, text=infoc] {authenticated (except the mutable fields of the new IP header)};
+  % ESP transport
+  \node[rowlab] at (-0.2,-5.2) {ESP\\transport};
+  \node[ip, anchor=west] (c1) at (0,-5.2) {IP hdr};
+  \node[esp, anchor=west] (c2) at (c1.east) {ESP hdr};
+  \node[l4, anchor=west] (c3) at (c2.east) {TCP/UDP};
+  \node[dat, anchor=west] (c4) at (c3.east) {data};
+  \node[esp, anchor=west] (c5) at (c4.east) {ESP trailer};
+  \node[esp, anchor=west, fill=okc!15] (c6) at (c5.east) {ESP ICV};
+  \draw[auth] ($(c2.north west)+(0,0.05)$) -- ($(c5.north east)+(0,0.05)$) node[midway, above=2mm, note, text=infoc] {authenticated};
+  \draw[enc] ($(c3.south west)+(0,-0.05)$) -- ($(c5.south east)+(0,-0.05)$) node[midway, below=2mm, note, text=okc] {encrypted};
+  % ESP tunnel
+  \node[rowlab] at (-0.2,-7.4) {ESP\\tunnel};
+  \node[nip, anchor=west] (d1) at (0,-7.4) {new IP};
+  \node[esp, anchor=west] (d2) at (d1.east) {ESP hdr};
+  \node[ip, anchor=west] (d3) at (d2.east) {IP hdr};
+  \node[l4, anchor=west] (d4) at (d3.east) {TCP/UDP};
+  \node[dat, anchor=west] (d5) at (d4.east) {data};
+  \node[esp, anchor=west] (d6) at (d5.east) {ESP trailer};
+  \node[esp, anchor=west, fill=okc!15] (d7) at (d6.east) {ESP ICV};
+  \draw[auth] ($(d2.north west)+(0,0.05)$) -- ($(d6.north east)+(0,0.05)$) node[midway, above=2mm, note, text=infoc] {authenticated};
+  \draw[enc] ($(d3.south west)+(0,-0.05)$) -- ($(d6.south east)+(0,-0.05)$) node[midway, below=2mm, note, text=okc] {encrypted (original header included)};
+\end{tikzpicture}
+\end{document}

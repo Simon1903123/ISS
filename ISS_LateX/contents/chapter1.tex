@@ -1,0 +1,1120 @@
+\chapter{Introduction to the security of ICT systems}
+
+\section{Why is security an important issue?}
+Cybersecurity has become very important because every activity now relies on computer systems. Two facts make it essential:
+\begin{itemize}
+    \item \emph{Big damage on a successful attack}: any damage to these systems results in significant economic losses. Even attacks that do not aim to steal money have economic costs.
+    \item \emph{Easy accessibility of systems}: attacks can be performed without physically accessing the target location.
+\end{itemize}
+
+A successful attack can have several consequences:
+\begin{itemize}
+    \item \emph{Financial loss}: it can be direct, for example when someone gains access to bank account credentials, or indirect, for example when the news that the company has been attacked lowers its value on the stock exchange.
+    \item \emph{Recovery costs}: every successful attack causes damage, so money is needed to return the system to normal operation and to improve it against new attacks.
+    \item \emph{Productivity losses}: the attack may halt or delay business processes.
+    \item \emph{Business disruption}: customers may move to alternative suppliers if a company appears vulnerable to attacks.
+\end{itemize}
+
+For all these reasons, systems must be protected. Moreover, most innovation is based on two main pillars:
+\begin{itemize}
+    \item the ability to communicate from any part of the world (communication networks);
+    \item the increasing use of personal and mobile devices.
+\end{itemize}
+Both pillars also make systems easier to reach and to attack. For this reason they are no longer sufficient on their own: every new product now requires a security system.
+
+\subsection{Complexity of the ICT scenario}
+The ICT scenario is complex, and therefore hard to secure, for four main reasons:
+\begin{itemize}
+    \item \emph{Many connected devices}: desktops, laptops, tablets, smartphones, smart TVs, fridges and cars can all connect to the Internet, so security is a critical concern for each of them.
+    \item \emph{Data-only networks}: communication networks now carry only data, and analog phone networks have disappeared. Almost everything is therefore exposed to potential attacks, and not only wireless networks: wired networks are vulnerable too.
+    \item \emph{Distributed services}: they are on the rise and require constant technical solutions to keep them running. Companies often outsource parts of server management and hosting, or adopt cloud services. Computers are no longer confined within the company, so the company must trust its service providers.
+    \item \emph{Complex software}: software layering, framework integration and the use of multiple programming languages make development more complicated and increase the chances of errors and vulnerabilities.
+\end{itemize}
+
+In terms of security, these challenges are summarized by the first engineering axiom:
+\begin{quote}
+``The more complex a system is, the harder it is to ensure its correctness.''
+\end{quote}
+For instance, the number of bugs in a program tends to grow more than proportionally with the number of lines of code. The current complexity of information systems therefore favors attackers, who can discover increasingly ingenious and unforeseen attack paths. Hence the \textbf{KISS} rule, ``Keep It Simple, Stupid'': keep systems as simple as possible.
+
+\section{What is Security?}
+\begin{quote}
+``Security is a process, not a product.'' \\
+--- Bruce Schneier, Crypto-Gram, May 2000
+\end{quote}
+
+Schneier starts from experience: computer security flaws are inevitable. Systems break and vulnerabilities are reported in the press, yet many people still trust the next product, upgrade or patch to be finally secure. So far, none has been. Products provide some protection, but the only way to do business effectively in an insecure world is to put processes in place that recognize the inherent insecurity of the products. The goal is to reduce the risk of exposure, regardless of the products or patches in use.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/corporations1.png}
+    \caption{Corporations (part 1)}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/corporations2.png}
+    \caption{Corporations (part 2)}
+\end{figure}
+
+\subsection{Security and C.I.A.}
+The foundational definition of information security is the \textbf{C.I.A. triad}: Confidentiality, Integrity and Availability.
+\begin{itemize}
+    \item \textbf{Confidentiality} covers two related concepts:
+    \begin{itemize}
+        \item \emph{Data confidentiality}: private or confidential information is not made available or disclosed to unauthorized individuals.
+        \item \emph{Privacy}: individuals control or influence what information related to them may be collected and stored, by whom, and to whom it may be disclosed.
+    \end{itemize}
+    \item \textbf{Integrity} covers two related concepts:
+    \begin{itemize}
+        \item \emph{Data integrity}: information (both stored and in transmitted packets) and programs are changed only in a specified and authorized manner.
+        \item \emph{System integrity}: a system performs its intended function in an unimpaired manner, free from deliberate or inadvertent unauthorized manipulation.
+    \end{itemize}
+    \item \textbf{Availability}: systems work promptly and service is not denied to authorized users.
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/CIA.png}
+    \caption{The C.I.A. triad}
+\end{figure}
+
+For each property, the table gives the security requirement and the definition of a loss of security.
+
+\begin{center}
+\small
+\begin{tabular}{p{0.19\linewidth}p{0.42\linewidth}p{0.27\linewidth}}
+\hline
+\raggedright \textbf{Property} & \raggedright \textbf{Requirement} & \raggedright \textbf{Loss of the property} \tabularnewline
+\hline
+\raggedright Confidentiality & \raggedright Preserving authorized restrictions on information access and disclosure, including means for protecting personal privacy and proprietary information & \raggedright Unauthorized disclosure of information \tabularnewline
+\hline
+\raggedright Integrity & \raggedright Guarding against improper information modification or destruction, including ensuring information non-repudiation and authenticity & \raggedright Unauthorized modification or destruction of information \tabularnewline
+\hline
+\raggedright Availability & \raggedright Ensuring timely and reliable access to and use of information & \raggedright Disruption of access to or use of information or an information system \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+The C.I.A. triad is a good starting point, but it is not enough. Two more properties are often added:
+\begin{itemize}
+    \item \textbf{Authenticity}: the property of being genuine and being able to be verified and trusted; confidence in the validity of a transmission, a message, or a message originator. In practice, users are who they say they are, and each input arriving at the system comes from a trusted source.
+    \item \textbf{Accountability}: the security goal that generates the requirement for actions of an entity to be traced uniquely to that entity. It supports non-repudiation, deterrence, fault isolation, intrusion detection and prevention, after-action recovery and legal action.
+\end{itemize}
+
+\section{Security properties}
+These goals translate into the main security properties of information systems:
+\begin{itemize}
+    \item authentication: simple or mutual peer authentication, data origin authentication;
+    \item authorization (access control);
+    \item integrity;
+    \item confidentiality, privacy, secrecy;
+    \item non-repudiation;
+    \item availability;
+    \item traceability, accountability.
+\end{itemize}
+The following subsections describe them in this order; accountability has already been defined above.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/sec_properties..png}
+    \caption{Security properties}
+\end{figure}
+
+\subsection{Authentication}
+Two entities are \textbf{peers} if they implement the same protocol on different systems (e.g., two TCP modules in two communicating systems). When two peers communicate, they may have to prove their identity: this is \textbf{authentication}. Computer systems usually ask questions to verify identity, and typically a password is provided as proof. Authentication gives confidence that an entity is not performing a \emph{masquerade} (pretending to be another entity) or an unauthorized \emph{replay} of a previous connection (see the replay attack below).
+
+\paragraph{Simple peer authentication}
+In \emph{simple authentication}, only one party authenticates, typically the user towards the server.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/single-auth.png}
+    \caption{Simple peer authentication}
+\end{figure}
+
+\paragraph{Mutual peer authentication}
+In mutual peer authentication, both parties authenticate each other: the user also requires a formal proof of being connected to the real server. When we connect to a server we typically trust it, but we need proof: a fake server could display the same page as the real bank just to obtain the user's credentials.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/mutual-auth.png}
+    \caption{Mutual peer authentication}
+\end{figure}
+
+\paragraph{Data origin authentication}
+Sometimes what must be authenticated is the data, not a peer. Someone could write an email, apparently signed by the director, asking to increase someone's salary: there is no proof that the email really came from the director. Emails typically lack proper authentication, and the same applies to files. Since data are usually not authenticated, they need an authentication system as well.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/data-origin-auth.png}
+    \caption{Data origin authentication}
+\end{figure}
+
+The table compares the three types of authentication.
+
+\begin{center}
+\small
+\begin{tabular}{p{0.15\linewidth}p{0.2\linewidth}p{0.22\linewidth}p{0.25\linewidth}}
+\hline
+\raggedright \textbf{Type} & \raggedright \textbf{Who proves its identity} & \raggedright \textbf{Threat countered} & \raggedright \textbf{Example} \tabularnewline
+\hline
+\raggedright Simple peer & \raggedright One party only (usually the user) & \raggedright Masquerade, replay of a previous connection & \raggedright The user logs in with a password \tabularnewline
+\hline
+\raggedright Mutual peer & \raggedright Both parties & \raggedright Also a fake server & \raggedright The user checks that the bank's server is the real one \tabularnewline
+\hline
+\raggedright Data origin & \raggedright The data (their origin) & \raggedright Forged data & \raggedright An email ``signed'' by the director \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Authorization (access control)}
+Authentication tells the system who an actor is. Only after that can the system decide what the actor may do: this decision is called \textbf{authorization}, or \textbf{access control}. For example, Barbara has correctly authenticated and asks the computer to ``open the garage where Alice's car is parked''. The computer must take an authorization decision: Barbara is who she claims to be, but the car does not belong to her. Therefore, a system must also determine whether someone is authorized to perform an operation.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/authorization.png}
+    \caption{Authorization (access control)}
+\end{figure}
+
+\paragraph{Important difference!}
+\begin{itemize}
+    \item \textbf{Authentication} is the process of verifying the identity of the users of a system (who are you?).
+    \item \textbf{Authorization} is the process of verifying whether you, who have already been authenticated, are permitted to perform a particular operation (what can you do?).
+\end{itemize}
+
+\subsection{Integrity}
+
+\paragraph{Integrity (data modification)}
+Integrity means that if data have been modified, we are able to detect it. It does not mean that nobody can change the data: that is impossible, since network managers can always read and potentially modify them. That is why integrity refers to the \emph{detection} of modified data.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/integrity_modification.png}
+    \caption{Integrity: modification}
+\end{figure}
+
+\paragraph{Integrity (data cancellation/filtering)}
+Data can also be deleted (filtered) on their way, and we must be able to detect this too. Deletion is harder to detect than modification: the receiver gets nothing at all, so it has no hint that a payment or a message was expected.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/integrity_cancellation.png}
+    \caption{Integrity: cancellation}
+\end{figure}
+
+\paragraph{Replay attack}
+Suppose that data sent over the network are protected, so that the network manager cannot modify them without being detected (encryption alone is not enough for this: it hides the content, but it does not reveal changes). An attacker can still record a message and send it again (\emph{replay} it) multiple times. Each copy is identical to the original, so authentication and integrity checks pass. For this reason, developers can easily overlook this attack.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/integrity_replay.png}
+    \caption{Integrity: replay}
+\end{figure}
+
+\subsection{Privacy}
+
+\paragraph{Privacy (communication)}
+Privacy has several meanings; in the C.I.A. triad it is part of confidentiality. \emph{Communication privacy} ensures that when two peers are communicating, no third party can understand the communication. Even if someone intercepts the data passing through the network, only the two end users can comprehend its content.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/privacy_communication.png}
+    \caption{Privacy in communication}
+\end{figure}
+
+\paragraph{Privacy (data, actions, location)}
+\begin{itemize}
+    \item \textbf{Data privacy}: data must stay inaccessible even to someone who has access to the physical location where they are stored.
+    \item \textbf{Privacy of actions}: companies have the right to monitor the websites visited by users, and so do law enforcement agencies, especially in cases related to anti-terrorism laws. In Italy, telephone and Internet traffic data (who communicated with whom and when, not the content) are retained for up to 6 years, in case of future investigations on serious crimes such as terrorism.
+    \item \textbf{Privacy of location}: information about the location of users is available to those who manage the network.
+\end{itemize}
+When defining the security properties of an application, we must therefore consider data, actions performed over the network and, potentially, the location from which the communication originates.
+
+\subsection{Non-repudiation}
+\textbf{Non-repudiation} is a formal proof, admissible in a court of law, that provides undeniable evidence of who created some data. It prevents either the sender or the receiver from denying a transmitted message. Non-repudiation requires both authentication and integrity: if someone alters the data in a document, this must be detectable, because the document is no longer the original authenticated one.
+
+Non-repudiation also highlights the difference between authentication and \textbf{identification}. Authentication uses electronic means to verify an identity, such as a username and password: if the password is stolen, we cannot tell whether the legitimate user or someone else acted. Identification is much stronger: with technologies like Touch ID on smartphones, the user is the only one capable of performing that operation.
+
+\textbf{Beware!} Non-repudiation is typically associated not only with technical aspects, but also with specific procedures carried out voluntarily. We rarely achieve non-repudiation with protocols or procedures that automatically perform actions on behalf of the user.
+
+\paragraph{Example of non-repudiation}
+Consider the non-repudiation of an electronic signature. It must answer the following questions:
+\begin{itemize}
+    \item \textbf{Syntax}: is that your signature?
+    \item \textbf{Semantics}: did you understand what you were signing? What you do not understand has no legal value (for example, the small print in a document that cannot be understood).
+    \item \textbf{Will}: have you signed voluntarily?
+    \item \textbf{Identification}: was it really YOU who signed?
+    \item \textbf{Time}: when did you sign?
+    \item \textbf{Place}: where did you sign?
+\end{itemize}
+An electronic signature is a set of bits that represents the signature of a person. These bits are meaningful only if we know where they must be placed and how they are formatted; otherwise we cannot tell to which person the signature belongs. For this reason, there are specifications for electronic signatures.
+
+\subsection{Availability}
+An \textbf{availability service} protects a system to ensure its availability. It addresses the security concerns raised by denial-of-service (DoS) attacks, which keep a system so busy that it cannot serve its users (see the attacks later in this chapter). It depends on proper management and control of system resources, and thus on the access control service and other security services.
+
+\section{Analysis and management of security}
+Before setting up a defense, we must understand what the risks are. This section describes how risks are estimated and managed, and how the main security concepts are related.
+
+\subsection{Risk estimation}
+Risk estimation starts from the service to be protected. Once we know the service, we identify the \textbf{assets} used to provide it. There are four categories of assets:
+\begin{itemize}
+    \item \textbf{ICT resources}: computers, disks, networks.
+    \item \textbf{Data}: not the disks, but the intangible information they contain, which could be deleted or modified.
+    \item \textbf{Location}: assets must be inside a protected room.
+    \item \textbf{Human resources}: the people who possess knowledge that must not be shared.
+\end{itemize}
+
+Next, we identify the events that could affect the normal operation of the assets. Each asset has some \textbf{vulnerabilities}, i.e., weaknesses: for example, a disk is vulnerable to physical damage, such as being hit by a hammer. Depending on the environment, a vulnerability may or may not be a real \textbf{threat}. If the disk is left in an open place, someone might hit it with a hammer. If it is locked in a room that nobody can access, the vulnerability still exists, but it is not a real threat.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/Risk_Estimation.png}
+    \caption{Risk estimation}
+\end{figure}
+
+The analysis of a service therefore proceeds in three steps:
+\begin{enumerate}
+    \item Find the assets of the service to be protected.
+    \item Find the vulnerabilities of each asset.
+    \item Find the threats, given the way in which the assets are used.
+\end{enumerate}
+
+Once we have identified the threats, we evaluate two quantities for each of them:
+\begin{itemize}
+    \item its \emph{impact}: what happens if the threat occurs? If a destroyed disk holds the only copy of the data, it could be a disaster; if there are many copies, it is not a problem;
+    \item its \emph{probability}: how likely the event is.
+\end{itemize}
+Combining impact and probability gives the \textbf{risk} associated with the threat. This is the last step of risk estimation. The table summarizes the terminology with the disk example.
+
+\begin{center}
+\small
+\begin{tabular}{p{0.19\linewidth}p{0.4\linewidth}p{0.29\linewidth}}
+\hline
+\raggedright \textbf{Term} & \raggedright \textbf{Definition} & \raggedright \textbf{Example (the disk)} \tabularnewline
+\hline
+\raggedright Asset & \raggedright The set of goods used to provide the service & \raggedright The disk \tabularnewline
+\hline
+\raggedright Vulnerability & \raggedright Weakness of an asset & \raggedright The disk can be broken with a hammer \tabularnewline
+\hline
+\raggedright Threat & \raggedright Deliberate action or accidental event that can cause the loss of a security property by exploiting a vulnerability & \raggedright The disk is left in an open place, where anyone can reach it \tabularnewline
+\hline
+\raggedright \textbf{Attack} & \raggedright Threat occurrence (deliberate action) & \raggedright Someone smashes the disk with a hammer \tabularnewline
+\hline
+\raggedright \textbf{(Negative) event} & \raggedright Threat occurrence (accidental event) & \raggedright The disk breaks by accident \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Risk management}
+Risk estimation usually identifies many risks, while time and budget are limited, so the risks must be prioritized. A useful tool is the \textbf{risk assessment matrix} (or \textbf{risk heat map}), which places each risk according to its impact and probability. We then address the most important risks first, or try to maximize the number of risks covered.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/Risk_Managment.png}
+    \caption{Risk management}
+\end{figure}
+
+\subsection{The security management cycle}
+Risk estimation is only one piece of the analysis and management of security. Assets, vulnerabilities and threats give us the risks; then the management of security starts. For each risk that is not acceptable, because of its high impact or its high probability of turning into an attack, we select \textbf{countermeasures} and implement them. The last step is the \textbf{audit}: an independent person checks our work, i.e., whether we correctly identified the risks, selected the right countermeasures and implemented them correctly.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/Risk_Analysis.png}
+    \caption{Risk analysis}
+\end{figure}
+
+This course considers three of the blocks in the figure: vulnerabilities, the available countermeasures and how to implement them.
+
+\subsection{Relations in the security field}
+The figure shows how the concepts seen so far are related. It can be read as a chain:
+\begin{itemize}
+    \item assets are exposed to vulnerabilities;
+    \item threats exploit vulnerabilities: the existence of a vulnerability creates the opportunity for a threat;
+    \item vulnerabilities increase the security risks;
+    \item security risks indicate the security requirements;
+    \item security requirements are met by security controls.
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/Relations.png}
+    \caption{Concepts and relationships in cybersecurity}
+\end{figure}
+
+The \textbf{security control} is the most important piece of the picture nowadays. It is an element placed in the system to protect against a specific threat and to reduce the risks to which the system is exposed. Examples of security controls are firewalls, VPNs (Virtual Private Networks, see ``Where is the enemy?'') and disk encryption.
+
+When a security problem occurs, three terms describe it with increasing precision; each one is a special case of the previous one.
+
+\begin{center}
+\small
+\begin{tabular}{p{0.22\linewidth}p{0.66\linewidth}}
+\hline
+\raggedright \textbf{Term} & \raggedright \textbf{Definition} \tabularnewline
+\hline
+\raggedright \textbf{Incident} & \raggedright A security event that compromises the integrity, confidentiality or availability of an information asset (generic definition) \tabularnewline
+\hline
+\raggedright \textbf{(Data) breach} & \raggedright An incident that results in the disclosure or potential exposure of data \tabularnewline
+\hline
+\raggedright \textbf{(Data) disclosure} & \raggedright A breach for which it is confirmed that data were actually disclosed (not just exposed) to an unauthorized party \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+The difference between a breach and a disclosure lies in two terms. \emph{Exposure} means that data become available to anyone who knows where to find them. \emph{Disclosure} occurs when data are intentionally given to someone. A breach may involve only exposure; a disclosure requires confirmation that an unauthorized party actually received the data.
+
+\section{Security in the system lifecycle}
+What is the correct step in the lifecycle of a system to implement security? There is no single correct point: security must be addressed at each stage of the design process.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/Lifecycle.png}
+    \caption{Security in the system lifecycle}
+\end{figure}
+
+\begin{itemize}
+    \item \emph{Requirements analysis}: we conduct a risk assessment. Based on the risks, we define the security policies and procedures that will be applied throughout the rest of the design.
+    \item \emph{Evaluation of technical options}: we also identify security products. For example, when choosing a database, we must consider security alongside other factors such as speed and cost. A database that automatically encrypts data already addresses a security concern. A faster database without encryption forces us to design encryption separately, with additional costs and effort.
+    \item \emph{Design of the services}: the services offered by the system must include security services. Security must be integrated from the start, not added as an afterthought: if we build a prototype website or app without any security measures, retrofitting security later will be hard.
+    \item \emph{Development}: we integrate security at each step and ensure that the design is correctly implemented.
+    \item \emph{Testing}: tests must include security aspects. For example, testing against unexpected inputs ensures that the system does not accept and process incorrect inputs.
+    \item \emph{Implementation}: the security mechanisms must actually be set up. Some systems include security functions that are often deactivated because of their cost (generally, activating security may slow down the system). Default settings are another weak point: for instance, the default password of a home router may be shared among different units, so it must be changed.
+    \item \emph{Operation}: when the system is operational, security must be managed on a daily basis, because the security landscape changes constantly.
+\end{itemize}
+
+\subsection{Security principles}
+Building security into a system requires following some principles:
+\begin{itemize}
+    \item \textbf{Security in depth}: if the enemy defeats the first line of defense, there must be a second line to stop it. Do not rely on just one defense, as it may have a bug or problem. With multiple levels of defense, it becomes increasingly difficult for the attacker to keep penetrating.
+    \item \textbf{Security by design}: security is integrated into the system from the beginning, not added as an afterthought.
+    \item \textbf{Security by default}: security is enabled by default, without the user having to activate it, and disabling security features requires a deliberate and significant effort.
+    \item \textbf{Least privilege}: any element operating within the system is assigned the minimum privileges necessary to perform its task. Imagine a system with excessive privileges that is attacked by a virus: the virus could gain access to everything.
+    \item \textbf{Need-to-know}: any component of the system is granted access only to the data required for its specific task. For example, several people work within the Amazon system. When a customer places an order, the first person handling it can only see what was ordered, not who placed the order or the destination of the goods.
+\end{itemize}
+In short, least privilege limits the \emph{operations} an element can perform, while need-to-know limits the \emph{data} it can see.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/security_principles.png}
+    \caption{Security principles}
+\end{figure}
+
+\section{Window of exposure}
+The \textbf{window of exposure} is the time between the discovery of a new vulnerability and the installation of the patch that fixes it. The figure shows how the risk evolves in this period.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/WoE.png}
+    \caption{Window of exposure}
+\end{figure}
+
+\emph{Before discovery}, the risk is low: it can never be reduced to zero, but it remains close to it.
+
+\emph{Discovery.} At some point a new vulnerability is discovered, and the risk rises: the vulnerability exists and nobody can yet control it. Then someone exploits it to carry out an attack, which leads to the vulnerability becoming public.
+
+\emph{Publication.} After the attack, two groups know about the vulnerability: the bad guys, who aim to compromise systems, and the good guys, who strive to protect them. Among the good guys there is the product vendor, who must be informed and should promptly notify its customers. Users of the product usually cannot fix the vulnerability themselves. While the vendor works on a fix, they should at least update their security tools to detect whether the vulnerability is being exploited. The vulnerability is now public knowledge: everyone waits for a fix and tries to detect attacks.
+
+\emph{Patch.} Finally, the vendor creates a patch. The risk decreases only when the patch is distributed, becomes widely known and is installed, so that systems are protected.
+
+The window of exposure can last days or even months: this is why security is an ongoing effort.
+
+\subsection{0-day and the 0-day initiative}
+A \textbf{0-day} is a vulnerability that is publicly known, or already exploited, while no fix exists yet: the vendor has had zero days to fix it. Used as a verb, ``to 0-day'' a vulnerability means to publish it before a fix is available.
+
+Vulnerabilities can be discovered both by well-intentioned individuals (good guys) and by malicious actors (bad guys). Some people investigate software to uncover vulnerabilities and inform the vendor, so that they are patched before the bad guys exploit them. The \textbf{0-day initiative (ZDI)} works this way: it discovers vulnerabilities and notifies the relevant organizations before making them public. ZDI typically gives the vendor 120 days from the notification to fix the vulnerability; then it discloses it to the public. Longer deadlines would be risky, as the bad guys may discover the vulnerability in the meantime.
+
+Example timeline, in which the vendor misses the deadline:
+\begin{itemize}
+    \item 8 May 18: ZDI reports the vulnerability to the vendor, and the vendor acknowledges the report.
+    \item 14 May 18: the vendor replies that they have successfully reproduced the issue reported by ZDI.
+    \item 9 Sep 18: the vendor reports an issue with the fix and states that the fix might not be included in the September release.
+    \item 10 Sep 18: ZDI issues a caution about a potential 0-day, i.e., the vulnerability is going to be published without a fix.
+    \item 11 Sep 18: the vendor confirms that the fix did not make it into the build.
+    \item 12 Sep 18: ZDI confirms its intention to 0-day the vulnerability on 20 Sep 18.
+\end{itemize}
+
+\section{Cyber threats}
+
+\subsection{Components}
+There are three main components in cyber threats:
+\begin{itemize}
+    \item \textbf{Threat actors}: who attacks, and their motivation.
+    \item \textbf{Attack vectors}: how they attack, i.e., the vulnerabilities exploited and the context.
+    \item \textbf{Vulnerable targets}: what is attacked, which has value both for its owner and for the attacker.
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.3\linewidth]{images/chapter1/cyber_threats.png}
+    \caption{Cyber threats}
+\end{figure}
+
+\subsection{Motivations: MICE}
+The motivations of threat actors are summarized by the acronym \textbf{MICE}:
+\begin{itemize}
+    \item \textbf{M is for Money}: direct transfer, blackmail, \ldots, or indirect gain (e.g., data reselling).
+    \item \textbf{I is for Ideology}: political, religious, hacktivism.
+    \item \textbf{C is for Compromise}: individuals with no choice, due to blackmail or threats against themselves or their families.
+    \item \textbf{E is for Ego}: bragging and positive reputation, ``we do it because we can''.
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/Threat_actors.png}
+    \caption{Threat actors}
+\end{figure}
+
+\section{Data protection}
+All the security properties above are ultimately about protecting data. Data must be protected in three states:
+\begin{itemize}
+    \item \textbf{Data in transit}: when data are transmitted over a communication channel.
+    \item \textbf{Data at rest}: when data are stored in a memory device.
+    \item \textbf{Data in use}: when data are in RAM for use by a process.
+\end{itemize}
+
+\subsection{Where is the enemy?}
+To defend something, we must know where the enemy is. There are a few possibilities:
+\begin{itemize}
+    \item \textbf{Outside our organization}: perimeter defense with a firewall is required.
+    \item \textbf{Outside our organization, except for our partners}: the firewall must be supplemented with protected paths that allow communication with trusted partners. This requires extranet protection, often in the form of a VPN, which extends the intranet to include the trusted partners.
+    \item \textbf{Inside our organization}: we must protect the Local Area Network (LAN) and the intranet applications. This can be challenging, because information sharing among users on the same network must still be possible.
+    \item \textbf{Everywhere}: since attackers can be both inside and outside the organization, security measures must be implemented at the application level. Moreover, since applications handle data, data protection must be independent of the physical location where data are stored. For example, if the company does not consider a service like Dropbox secure, it can encrypt the data before uploading them.
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{p{0.3\linewidth}p{0.58\linewidth}}
+\hline
+\raggedright \textbf{Where is the enemy?} & \raggedright \textbf{Required defense} \tabularnewline
+\hline
+\raggedright Outside the organization & \raggedright Perimeter defense (firewall) \tabularnewline
+\hline
+\raggedright Outside, except partners & \raggedright Firewall plus protected paths to the partners: extranet (VPN) \tabularnewline
+\hline
+\raggedright Inside the organization & \raggedright Protection of the LAN and of intranet applications \tabularnewline
+\hline
+\raggedright Everywhere & \raggedright Security at application level; data protected independently of where they are stored \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+The following news shows why data protection must not depend on where data are stored. In 2009, Corriere reported: ``US PCs sold at the Peshàwar market: Computers of the US army with restricted data sold for 650\$ along the road where NATO troops are attacked by the Taliban. Still full of classified information, such as names, sites, and weak points.'' Once the computers left the army, nothing protected the data at rest on their disks.
+
+\subsection{Threat model: where is the enemy? Which actions can it perform?}
+A \textbf{threat model} describes where the attacker is and which actions it can perform. As for its position:
+\begin{itemize}
+    \item \textbf{MITM (Man-In-The-Middle)}: sits between two peers A and B.
+    \item \textbf{MATE (Man-At-The-End)}: resides inside one peer.
+    \item \textbf{MITB (Man-In-The-Browser)}: resides inside one specific component of one peer (typically the web browser).
+\end{itemize}
+As for its actions:
+\begin{itemize}
+    \item \textbf{Passive attacker}: can only read the data or traffic.
+    \item \textbf{Active attacker}: can read, but also modify, delete or create data or traffic.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\linewidth]{images/chapter1/threat_model.png}
+    \caption{Position of the attacker in the threat model}
+\end{figure}
+
+\section{Basic problems (technological)}
+Many attacks described in the next section are possible because of four basic technological problems:
+\begin{itemize}
+    \item \textbf{The networks are insecure}:
+    \begin{itemize}
+        \item most communications are made in clear (unless you take some actions);
+        \item LANs operate in broadcast: messages are sent to everybody, with the rule ``if it's not for you, don't read'';
+        \item geographical connections are NOT made through end-to-end dedicated lines, but through shared lines or third-party routers.
+    \end{itemize}
+    \item \textbf{Weak user authentication}, normally password-based.
+    \item \textbf{There is no server authentication}.
+    \item \textbf{The software contains many bugs}.
+\end{itemize}
+
+\section{Some classes of attacks}
+
+\subsection{Passive and active attacks}
+A useful way to classify security attacks is to distinguish passive and active attacks, in line with the passive and active attackers of the threat model:
+\begin{itemize}
+    \item \textbf{Passive attacks}: attempt to learn or make use of information from the system, but do not affect system resources. Examples are packet sniffing and traffic analysis.
+    \item \textbf{Active attacks}: attempt to alter system resources or affect their operation, by modifying the data stream or creating a false stream. Examples are IP spoofing, connection hijacking and denial-of-service.
+\end{itemize}
+
+\subsection{Packet sniffing (eavesdropping)}
+\textbf{Packet sniffing} means reading packets addressed to another network node. It is easy in a broadcast network (e.g., a LAN) or at switching nodes (e.g., a router or a switch): it is enough to put the network card in \emph{promiscuous mode}, so that it accepts all packets, not only those addressed to it. This attack allows intercepting passwords and data. Countermeasures: avoid broadcast networks, or encrypt the packet payload.
+
+\subsection{Traffic analysis}
+\textbf{Traffic analysis} is more subtle than packet sniffing. Even if encryption masks the message content, an opponent can determine the location and identity of the communicating hosts and observe the frequency and length of the messages exchanged. This information can be useful to guess the nature of the communication.
+
+\subsection{IP spoofing (masquerading)}
+\textbf{IP spoofing} means forging the source network address, typically at level 3 (IP), but it is easily done at level 2 (Ethernet) as well. A better name would be \emph{source address spoofing}. These attacks aim at data forging and unauthorized access to systems. Countermeasure: never rely on address-based authentication.
+
+\subsection{Denial-of-Service (DoS)}
+\textbf{Denial-of-service (DoS)} means keeping a host busy so that it cannot provide its services. Typical techniques are:
+\begin{itemize}
+    \item \textbf{Mail/log saturation}: sending tons of emails to keep the server busy, until the destination mailbox is full.
+    \item \textbf{Ping flooding} (``ping bombing''): sending ICMP (Internet Control Message Protocol) echo requests of the largest possible size (64 KBytes) at maximum speed, without waiting for timers, so that the host cannot perform other tasks.
+    \item \textbf{SYN flood}: rapidly opening TCP connections without completing them. A TCP connection is opened with three messages (SYN, SYN-ACK, ACK); the attacker never sends the final ACK, so the server spends resources waiting for these half-open connections.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\linewidth]{images/chapter1/syn_flood.png}
+    \caption{SYN flood}
+\end{figure}
+
+Usually, there are no direct countermeasures against DoS, because it is difficult to distinguish an attack from a natural surge of legitimate customers. Monitoring, oversizing and cooperation between security and system managers can mitigate its effects.
+
+\subsubsection{Distributed Denial-of-Service (DDoS)}
+DDoS magnifies a DoS attack by using a large number of attackers that target the victim simultaneously. Attackers create a \textbf{botnet}: a network of compromised computers, called slaves, daemons or zombies, controlled by a master. The master uses a command and control (C\&C) infrastructure to coordinate the bots.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/DDoS.png}
+    \caption{DDoS architecture}
+\end{figure}
+
+Attackers also use \emph{reflectors}: legitimate third-party components, such as DNS (Domain Name System) servers, that relay the traffic. The bots send requests to the reflectors with the victim's IP address as source (IP spoofing), so the reflectors send their responses to the victim. This hides the attacker's identity and multiplies the effect through an \emph{amplification factor}: for example, DNS responses can be 70 times larger than the requests.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\linewidth]{images/chapter1/ddos_reflection.png}
+    \caption{DDoS with reflectors and amplification}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/DDoS_Example1.png}
+    \caption{DDoS example (part 1)}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/DDoS_Example2.png}
+    \caption{DDoS example (part 2)}
+\end{figure}
+
+\subsection{Shadow server / fake server}
+In a \textbf{shadow server} attack, a host impersonates a service provider without having the right to do so. The attacker either spoofs the responses faster than the real server, or manipulates routing or DNS so that the victim's requests reach the fake server. The attacker can then give incorrect answers or capture the victim's data. Countermeasure: server authentication.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\linewidth]{images/chapter1/shadow_server.png}
+    \caption{Shadow server reached through DNS manipulation}
+\end{figure}
+
+\subsection{Connection hijacking / Man In The Middle (MITM)}
+\textbf{Connection hijacking}, also referred to as data spoofing, means gaining control of a communication channel to insert, delete or manipulate traffic. The attacker, a MITM, takes control either logically (by altering routing) or physically. Countermeasures: authentication, data integrity and \emph{packet serialization}, i.e., numbering packets, so that deleted or replayed packets are detected.
+
+\subsection{Software bug}
+Software bugs can be exploited for DoS attacks. For example, a bug of the WinNT server on TCP port 135 caused a 100\% CPU load when a malformed packet was received, due to an infinite loop in the RPC (Remote Procedure Call) service. Microsoft solved it with Service Pack 3.
+
+\subsection{Summary of attacks and countermeasures}
+
+\begin{center}
+\small
+\begin{tabular}{p{0.16\linewidth}lp{0.28\linewidth}p{0.3\linewidth}}
+\hline
+\raggedright \textbf{Attack} & \textbf{Type} & \raggedright \textbf{What the attacker does} & \raggedright \textbf{Countermeasures} \tabularnewline
+\hline
+\raggedright Packet sniffing & Passive & \raggedright Reads packets addressed to other nodes & \raggedright Avoid broadcast networks; encrypt the payload \tabularnewline
+\hline
+\raggedright Traffic analysis & Passive & \raggedright Observes who communicates, how often and how much & \raggedright -- \tabularnewline
+\hline
+\raggedright IP spoofing & Active & \raggedright Forges the source address & \raggedright Never rely on address-based authentication \tabularnewline
+\hline
+\raggedright DoS / DDoS & Active & \raggedright Keeps the victim busy & \raggedright No direct one; monitoring, oversizing, cooperation \tabularnewline
+\hline
+\raggedright Shadow server & Active & \raggedright Impersonates a server & \raggedright Server authentication \tabularnewline
+\hline
+\raggedright Connection hijacking (MITM) & Active & \raggedright Inserts, deletes or manipulates traffic & \raggedright Authentication, integrity, serialization \tabularnewline
+\hline
+\raggedright Software bug & Active & \raggedright Exploits a bug (e.g., for DoS) & \raggedright Install the vendor's fixes \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\section{Virus \& Co. (malware)}
+\textbf{Malware} (malicious software) is a general name for programs with malicious goals. Its main types are:
+\begin{itemize}
+    \item \textbf{Virus}: malicious program that damages the target and duplicates itself; it is propagated involuntarily by humans.
+    \item \textbf{Worm}: damages the target indirectly, by replicating itself until resources are saturated; it attempts to propagate automatically.
+    \item \textbf{Trojan horse}: program that carries malware while appearing as a valid program. Trojans target less tech-savvy users and take forms like keyloggers or malicious browser extensions; they frequently carry out MATE and MITB attacks.
+    \item \textbf{Backdoor}: software providing an unauthorized access point, sometimes intentionally left by developers.
+    \item \textbf{Rootkit}: tools providing privileged, hidden access.
+    \item \textbf{PUA}: Potentially Unwanted Applications (grayware).
+\end{itemize}
+Viruses and worms require some kind of complicity: involuntary user actions, misconfigurations by the system manager, or trust in the producer. Countermeasures are user awareness, correct configuration and updated antivirus software.
+
+\subsection{Malware food chain}
+Discovered vulnerabilities are sold on hidden Internet marketplaces, often paid with cryptocurrency. The buyers are typically malware toolkit makers, who develop attack programs. These programs are then used by malware distributors, such as spammers and website owners, for their illicit activities.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/malware_food_chain.png}
+    \caption{Malware food chain}
+\end{figure}
+
+\subsection{Zeus}
+\textbf{Zeus} (or Zbot), discovered in 2007, is a major malware threat combined with a botnet. It is used directly for MITB attacks (keylogging, form grabbing) and indirectly to deliver other malware, like the CryptoLocker ransomware.
+
+\subsubsection{Zeus: Cyber Theft Ring}
+A prime example of malware monetization is the \textbf{Zeus Cyber Theft Ring}. The money was stolen from bank accounts compromised by the malware, and the attackers needed people to move it. Users received emails asking them to transfer money outside the country, in exchange for keeping a portion of a large sum.
+
+By agreeing, these victims unknowingly took part in money laundering: the funds they received were stolen from the compromised accounts. They acted as \textbf{money mules}. When the attackers disappeared, the mules were left to face the legal consequences of forwarding stolen funds to their destination. Most victims of this organization were in the US or UK, while the malware coders and exploiters were typically in Eastern Europe.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/cyber_theft_ring1.png}
+    \caption{Zeus Cyber Theft Ring (part 1)}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/cyber_theft_ring2.png}
+    \caption{Zeus Cyber Theft Ring (part 2)}
+\end{figure}
+
+\subsection{Ransomware}
+\textbf{Ransomware} extorts money by encrypting the disk contents (or changing the access passwords), so that data become unreadable. Paying the ransom does not guarantee recovery: for example, the attacker's server that holds the decryption key could be shut down by police investigations.
+
+\subsubsection{Ransomware-as-a-service}
+In \textbf{ransomware-as-a-service}, criminals offer ransomware to others as a service. For example, TOX operated on the TOR anonymity network: it generated ready-made ransomware for individuals, who distributed it to victims. TOX handled the ransom payments and charged a 20\% service fee.
+
+\subsubsection{Not only technology but also procedures and organization}
+Technology alone is insufficient against ransomware: robust backup procedures are vital.
+\begin{itemize}
+    \item \textbf{Silent ransomware}: stealthy variants infiltrate systems and corrupt backup files over several days before encrypting the current data.
+    \item \textbf{Offline / inverted backups}: Network-Attached Storage (NAS) can be encrypted by ransomware if it is directly connected. Instead, use an inverted technique: the backup node remotely mounts the target PC, copies the data and disconnects, staying off the network.
+    \item \textbf{Verified backups}: backups must be actively verified, not just trusted, as physical corruption (e.g., magnetic fields) can silently ruin them.
+    \item \textbf{Timing}: knowing the exact time of the attack is essential to restore the correct, uncorrupted backup; because of silent ransomware, the most recent backups may already be corrupted.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\linewidth]{images/chapter1/inverted_backup.png}
+    \caption{Backups and ransomware: always-connected NAS vs inverted backup}
+\end{figure}
+
+\section{Basic problems (non-technological)}
+Even the most sophisticated technological tools can be made useless by human error. Common issues include:
+\begin{itemize}
+    \item \textbf{Low awareness}: users ignore security until problems occur.
+    \item \textbf{Human mistakes}: amplified when people are overloaded or stressed.
+    \item \textbf{Inherent trust}: a natural inclination to trust online interactions.
+    \item \textbf{Performance decreases}: users intentionally disable security tools, e.g., they turn off the antivirus because it slows down file access.
+\end{itemize}
+
+\subsection{Social engineering techniques and strategies}
+\textbf{Social engineering} psychologically manipulates people into performing actions or divulging confidential information. Attackers exploit empathy (``Help me\ldots'') or pretend to be authority figures (``do it, or I'll report it to your boss'').
+
+\subsubsection{Phishing}
+\textbf{Phishing} uses email or instant messaging (IM) to attract users to shadow servers, in order to acquire their credentials or install malware. Variants include \emph{spear phishing}, which includes personal data to look legitimate, and \emph{whaling}, which targets VIPs such as CEOs.
+
+\subsubsection{Pharming}
+\textbf{Pharming} redirects users to shadow servers by altering the hosts file, nameserver pointers or DHCP servers, or by poisoning the DNS cache. The user is redirected even when typing the correct address.
+
+\subsection{Fake mail / IM}
+Creating fake emails is easy, but maintaining the right ``tone'' is challenging. Fake SMS or IMs are also common, enabling scenarios like fake ATM withdrawal alerts or fake kidnapping alarms that exploit empathy to extort money.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.7\linewidth]{images/chapter1/fake_mail_example1.png}
+    \caption{Fake email example 1}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.7\linewidth]{images/chapter1/fake_mail_example2.png}
+    \caption{Fake email example 2}
+\end{figure}
+
+\section{Some important recent attacks}
+
+\subsection{Against cyber-physical systems (Stuxnet)}
+Stuxnet (2010) was the first cyber-attack to cause physical damage. It targeted the SCADA (Supervisory Control And Data Acquisition) systems that controlled an Iranian uranium enrichment plant, and it propagated via an infected USB pen drive. It exploited four attack vectors, including two zero-day vulnerabilities, and pushed the speed of the uranium enrichment centrifuges beyond safe limits without triggering alarms.
+
+\textbf{Lessons learnt}: physical separation from other networks (air gap) does not imply security; unnecessary active services should be disabled; strict software validation lists must be used.
+
+\subsection{Against critical infrastructure (Fancy Bear / APT 28)}
+Fancy Bear, also known as APT 28 (Advanced Persistent Threat 28), is linked to the Russian military intelligence agency (GRU). This group targeted high-profile entities like NATO, the White House and the Ukrainian Army's Rocket Forces with Android malware.
+
+\subsection{Against Internet-of-Things, automotive, home (Mirai)}
+Mirai (2016) was a massive IoT (Internet of Things) worm that infected millions of unprotected cameras and routers, creating a botnet for large-scale DDoS attacks (reaching 1 Tbit/s). Its code was released as open source, so other attackers could easily develop variants.
+
+\subsubsection{BrickerBot}
+BrickerBot is a targeted attack that makes devices malfunction. In the Wind-Infostrada case (2017), the affected modems had to be physically replaced.
+
+\textbf{Lessons learnt}: use strong passwords, change default passwords, permit external access only from trusted networks, and apply security patches promptly.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/bricker_bot.png}
+    \caption{BrickerBot example}
+\end{figure}
+
+\subsection{Summary of recent attacks}
+
+\begin{center}
+\small
+\begin{tabular}{p{0.15\linewidth}p{0.2\linewidth}p{0.23\linewidth}p{0.26\linewidth}}
+\hline
+\raggedright \textbf{Attack} & \raggedright \textbf{Target} & \raggedright \textbf{Technique} & \raggedright \textbf{Lessons learnt} \tabularnewline
+\hline
+\raggedright Stuxnet (2010) & \raggedright SCADA systems of an Iranian uranium enrichment plant & \raggedright Infected USB pen drive, zero-day vulnerabilities; centrifuges sped up without alarms & \raggedright Air gap is not security; disable unnecessary services; strict software validation lists \tabularnewline
+\hline
+\raggedright Fancy Bear (APT 28) & \raggedright NATO, White House, Ukrainian Rocket Forces & \raggedright Android malware & \raggedright -- \tabularnewline
+\hline
+\raggedright Mirai (2016) & \raggedright Unprotected IoT cameras and routers & \raggedright Worm building a botnet for DDoS (1 Tbit/s) & \raggedright Strong, non-default passwords; external access only from trusted networks; prompt patches \tabularnewline
+\hline
+\raggedright BrickerBot (2017) & \raggedright Modems (Wind-Infostrada) & \raggedright Makes devices malfunction & \raggedright As for Mirai \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\section{Some statistics}
+Achieving strong security is challenging, as the following statistics show. The AV-TEST chart shows about 10 million attacks per month using malware: that is why antivirus/anti-malware software must always be kept updated.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.4\linewidth]{images/chapter1/av-test..png}
+    \caption{Windows AV-TEST statistics}
+\end{figure}
+
+Considering web servers across all sectors, 44\% of servers were vulnerable to attacks every day of the year. The banking sector has the best security track record, with the lowest vulnerability rate: its servers are rarely vulnerable (30 days or less each year).
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\linewidth]{images/chapter1/field_exposure.png}
+    \caption{Exposure of several sectors to cyber attacks}
+\end{figure}
+
+\subsection{Attack maps: sample data sources}
+Security solution providers map attacks using data from their software. Labels include OAS (On-Access Scan), ODS (On-Demand Scan), MAV (Mail Anti-Virus), WAV (Web Anti-Virus), IDS (Intrusion Detection System), VUL (Vulnerability Scan) and BAD (Botnet Activity Detection).
+
+\section{The three (four) pillars of security}
+The security architecture stands on three classic pillars, avoidance, detection and investigation, preceded by planning (pillar 0):
+\begin{enumerate}
+    \setcounter{enumi}{-1}
+    \item \textbf{Planning} (security policy, risk assessment).
+    \item \textbf{Avoidance} (firewalls, VPNs, PKI, i.e., Public Key Infrastructure).
+    \item \textbf{Detection} (Intrusion Detection Systems, monitors).
+    \item \textbf{Investigation} (forensic analysis, internal audit).
+\end{enumerate}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/pillars.png}
+    \caption{Security pillars}
+\end{figure}
+
+\section{The NIST cybersecurity framework}
+The NIST (National Institute of Standards and Technology) cybersecurity framework is a comprehensive framework designed to help organizations manage and reduce cybersecurity risk through five core functions: Identify, Protect, Detect, Respond and Recover.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/chapter1/NIST_cyberframework.png}
+    \caption{NIST cybersecurity framework}
+\end{figure}
+
+\section{Standardization bodies and legislation}
+Standardization bodies in cybersecurity are organizations that develop and publish standards and guidelines to enhance security and interoperability in computer systems and networks. Notable organizations include ISO, ITU-T, ISOC, IETF, IRTF, NIST, ANSI, ETSI, CEN, CENELEC, BSI, UNI and UNINFO; generically, they are called SDO (Standards Developing Organization) or SSO (Standard Setting Organization).
+
+As for legislation, the law generally does not prescribe specific security measures: it merely requires defenses in accordance with the \emph{state of the art}. This means that a security manager must always stay up to date and apply the most recent solutions against new types of attacks.
+
+
+\section{A prova di coglione}
+
+\paragraph*{Il capitolo in una frase.} La sicurezza non è un prodotto che si compra, ma un \textbf{processo}: si decide che cosa proteggere (le proprietà), si stima il rischio, si scelgono le contromisure e si controlla il lavoro, tenendo presente chi attacca, da dove e con quali mezzi, e sapendo che nuove vulnerabilità arriveranno sempre.
+
+\paragraph*{In trenta secondi.}
+\begin{itemize}
+    \item \textbf{Perché conta}: tutto dipende dall'ICT, un attacco riuscito costa caro e si fa da remoto; la complessità dei sistemi gioca a favore di chi attacca.
+    \item \textbf{Che cosa proteggere}: la triade \textbf{C.I.A.} (riservatezza, integrità, disponibilità) più autenticità e accountability. In concreto: autenticazione, autorizzazione, integrità, privacy, non ripudio, disponibilità, tracciabilità.
+    \item \textbf{Come ragionare}: asset $\to$ vulnerabilità $\to$ minacce $\to$ rischio (impatto e probabilità) $\to$ contromisure $\to$ audit.
+    \item \textbf{Quando}: in \emph{ogni} fase del ciclo di vita, con cinque principi: in depth, by design, by default, least privilege, need-to-know.
+    \item \textbf{Contro chi}: attori con un movente (MICE), vettori, bersagli. Il nemico può stare fuori, dentro o ovunque; può essere in mezzo (MITM), dentro un estremo (MATE) o dentro il browser (MITB); può solo leggere (passivo) o anche modificare (attivo).
+    \item \textbf{Con che cosa}: sniffing, traffic analysis, spoofing, DoS/DDoS, shadow server, hijacking, bug, malware, ransomware, social engineering.
+    \item \textbf{Come ci si organizza}: i pilastri (planning, avoidance, detection, investigation), il framework NIST (Identify, Protect, Detect, Respond, Recover) e una legge che chiede difese ``allo stato dell'arte''.
+\end{itemize}
+
+
+\subsection{Perché è un problema, e perché è difficile}
+\begin{itemize}
+    \item \textbf{Due fatti}: un attacco riuscito fa \textbf{danni grandi}, e i sistemi sono \textbf{raggiungibili da ovunque}, senza bisogno di accesso fisico.
+    \item \textbf{Quanto costa un attacco}: perdite finanziarie dirette (credenziali bancarie rubate) e indirette (il titolo crolla in borsa), costi di ripristino, produttività persa, clienti che passano alla concorrenza. Costa anche quando non punta ai soldi.
+    \item \textbf{Il paradosso dell'innovazione}: ciò che la spinge (reti ovunque, dispositivi personali e mobili) è anche ciò che rende i sistemi attaccabili. Ogni prodotto nuovo ha bisogno di un sistema di sicurezza.
+    \item \textbf{Perché è difficile}: tantissimi dispositivi connessi (anche frigoriferi e auto); reti che trasportano solo dati, quindi attaccabili anche quando sono cablate; servizi distribuiti e cloud, in cui bisogna fidarsi del fornitore; software complesso (strati, framework, più linguaggi).
+    \item \textbf{Primo assioma dell'ingegneria}: più un sistema è complesso, più è difficile garantirne la correttezza (i bug crescono più che proporzionalmente alle righe di codice). Da qui la regola \textbf{KISS}, \emph{Keep It Simple, Stupid}.
+    \item \textbf{Schneier}: ``security is a process, not a product''. Nessun prodotto o patch è mai stato quello definitivo; serve un processo che dia per scontata l'insicurezza dei prodotti e riduca il rischio.
+\end{itemize}
+
+
+\subsection{Che cosa vuol dire ``sicuro''}
+\begin{center}
+\small
+\begin{tabular}{p{0.17\linewidth}p{0.17\linewidth}p{0.34\linewidth}p{0.2\linewidth}}
+\hline
+\raggedright \textbf{Proprietà} & \raggedright \textbf{La domanda} & \raggedright \textbf{Le due facce} & \raggedright \textbf{Quando si perde} \tabularnewline
+\hline
+\raggedright Confidentiality & \raggedright Chi può leggere? & \raggedright Riservatezza dei dati; \emph{privacy}, cioè il controllo su che cosa si raccoglie di me e a chi viene dato & \raggedright Divulgazione non autorizzata \tabularnewline
+\hline
+\raggedright Integrity & \raggedright È cambiato solo come doveva? & \raggedright Integrità dei dati (memorizzati e in transito) e dei programmi; integrità del sistema, che fa il suo lavoro senza manipolazioni & \raggedright Modifica o distruzione non autorizzata \tabularnewline
+\hline
+\raggedright Availability & \raggedright Funziona quando serve? & \raggedright Servizio pronto e mai negato agli utenti autorizzati & \raggedright Accesso o uso interrotto \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+La C.I.A. non basta, e spesso si aggiungono:
+\begin{itemize}
+    \item \textbf{Authenticity}: sei davvero chi dici di essere, e ogni input arriva da una fonte fidata;
+    \item \textbf{Accountability}: ogni azione è riconducibile in modo univoco a chi l'ha fatta. Serve per il non ripudio, la deterrenza, il rilevamento delle intrusioni, il ripristino e le azioni legali.
+\end{itemize}
+
+\paragraph*{Le proprietà in pratica.}
+\begin{itemize}
+    \item \textbf{Autenticazione}: dimostrare chi sei. \emph{Simple}: si autentica solo l'utente. \emph{Mutual}: anche il server, contro il sito falso identico a quello della banca. \emph{Data origin}: si autenticano i dati, non chi parla (la mail ``del direttore'' che chiede un aumento).
+    \item \textbf{Autorizzazione} (access control): decidere che cosa puoi fare, dopo averti autenticato.
+    \item \textbf{Integrità}: accorgersi di modifiche, cancellazioni e replay.
+    \item \textbf{Privacy}: della comunicazione (solo i due estremi capiscono); dei dati (protetti anche da chi ha accesso fisico al luogo dove sono); delle azioni (aziende e forze dell'ordine possono monitorare; in Italia i dati di traffico, cioè chi ha comunicato con chi e quando, si conservano fino a 6 anni); della posizione (la conosce chi gestisce la rete).
+    \item \textbf{Non ripudio}: una prova, valida in tribunale, di chi ha creato un dato; né mittente né destinatario possono negare. Richiede autenticazione \emph{e} integrità.
+    \item \textbf{Disponibilità}: resistere ai DoS, gestendo bene le risorse (quindi dipende anche dal controllo degli accessi).
+\end{itemize}
+
+\paragraph*{Non ripudio: la firma elettronica.} Deve rispondere a sei domande: \textbf{sintassi} (è la tua firma?), \textbf{semantica} (hai capito che cosa firmavi? Ciò che non si può capire non ha valore legale), \textbf{volontà} (hai firmato di tua volontà?), \textbf{identificazione} (eri proprio tu?), \textbf{tempo} e \textbf{luogo}. Il non ripudio richiede una \emph{procedura volontaria}: con azioni fatte in automatico per conto dell'utente non si ottiene quasi mai. Una firma elettronica è solo un insieme di bit, che significano qualcosa solo se se ne conosce il formato: per questo esistono le specifiche.
+
+
+\subsection{Le coppie che si confondono sempre}
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.2\linewidth}p{0.48\linewidth}}
+\hline
+\raggedright \textbf{Questo\ldots} & \raggedright \textbf{\ldots non è questo} & \raggedright \textbf{La differenza} \tabularnewline
+\hline
+\raggedright Autenticazione & \raggedright Autorizzazione & \raggedright \emph{Chi sei?} contro \emph{che cosa puoi fare?} Barbara è davvero Barbara, ma l'auto nel garage è di Alice. \tabularnewline
+\hline
+\raggedright Autenticazione & \raggedright Identificazione & \raggedright Con la password, se viene rubata, non sai chi ha agito; con l'impronta (Touch ID) può farlo solo il titolare. \tabularnewline
+\hline
+\raggedright Integrità & \raggedright Impedire le modifiche & \raggedright Integrità vuol dire \emph{accorgersi} che i dati sono cambiati. Impedirlo è impossibile: chi gestisce la rete può sempre toccarli. \tabularnewline
+\hline
+\raggedright Cifratura & \raggedright Integrità & \raggedright Cifrare nasconde il contenuto ma non rivela le modifiche, e non ferma il replay. \tabularnewline
+\hline
+\raggedright Modifica & \raggedright Cancellazione & \raggedright La cancellazione è più difficile da rilevare: il destinatario non riceve niente e non sa di dover aspettare qualcosa. \tabularnewline
+\hline
+\raggedright Replay & \raggedright Falsificazione & \raggedright Nel replay il messaggio è una copia identica dell'originale: passa autenticazione e integrità. Si rileva solo numerando i pacchetti. \tabularnewline
+\hline
+\raggedright Least privilege & \raggedright Need-to-know & \raggedright Il minimo delle \emph{operazioni} contro il minimo dei \emph{dati}. \tabularnewline
+\hline
+\raggedright Security by design & \raggedright Security by default & \raggedright Integrata dall'inizio del progetto, contro attiva senza che l'utente la accenda (e spegnerla richiede uno sforzo deliberato). \tabularnewline
+\hline
+\raggedright Vulnerabilità & \raggedright Minaccia & \raggedright La debolezza dell'asset, contro la debolezza che diventa sfruttabile nel contesto reale. \tabularnewline
+\hline
+\raggedright Attacco & \raggedright Evento & \raggedright La minaccia che si realizza per volontà di qualcuno, contro quella che si realizza per caso. \tabularnewline
+\hline
+\raggedright Breach & \raggedright Disclosure & \raggedright Dati \emph{esposti} (li trova chiunque sappia dove cercarli), contro dati che una parte non autorizzata ha \emph{confermato} di aver ricevuto. \tabularnewline
+\hline
+\raggedright Attacco passivo & \raggedright Attacco attivo & \raggedright Legge soltanto (sniffing, traffic analysis), contro modifica, cancella o crea (spoofing, hijacking, DoS). \tabularnewline
+\hline
+\raggedright Virus & \raggedright Worm & \raggedright Il virus si duplica ma lo propagano le persone, senza saperlo; il worm si propaga da solo e satura le risorse. \tabularnewline
+\hline
+\raggedright Phishing & \raggedright Pharming & \raggedright Il phishing ti attira verso il server falso con un messaggio; il pharming ti ci porta anche se scrivi l'indirizzo giusto. \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+
+\subsection{Il rischio: dalla stima alla gestione}
+\paragraph*{La stima, in quattro passi} (esempio: un disco).
+\begin{enumerate}
+    \item Dal servizio da proteggere si ricavano gli \textbf{asset}, di quattro tipi: risorse ICT (computer, dischi, reti), \textbf{dati} (l'informazione, non il disco), luoghi, persone (chi sa cose che non devono uscire).
+    \item Per ogni asset, le \textbf{vulnerabilità}: il disco si rompe a martellate.
+    \item Le \textbf{minacce}: le vulnerabilità sfruttabili, visto come si usano davvero gli asset. Il disco lasciato in un posto aperto è una minaccia; chiuso in una stanza inaccessibile, la vulnerabilità resta ma la minaccia no.
+    \item Per ogni minaccia, \textbf{impatto} (se è l'unica copia dei dati è un disastro, se le copie sono tante non è niente) e \textbf{probabilità}: insieme danno il \textbf{rischio}.
+\end{enumerate}
+Una minaccia che si realizza è un \textbf{attacco} se è voluta, un \textbf{evento} negativo se è accidentale.
+
+\paragraph*{La gestione.} I rischi sono tanti, tempo e budget pochi: la \textbf{heat map} (impatto contro probabilità) dice quali affrontare per primi. Per ogni rischio non accettabile si scelgono e si applicano le \textbf{contromisure}; alla fine l'\textbf{audit}, un controllo indipendente che verifica rischi, contromisure e implementazione.
+
+\paragraph*{La catena da ricordare.} Gli asset sono esposti a vulnerabilità; le minacce sfruttano le vulnerabilità; le vulnerabilità fanno crescere i rischi; i rischi indicano i requisiti di sicurezza; i requisiti si soddisfano con i \textbf{security control} (firewall, VPN, cifratura del disco), il pezzo più importante oggi.
+
+\paragraph*{Quando qualcosa va storto}, dal generico allo specifico: \textbf{incident} (compromessa una proprietà C.I.A.) $\supset$ \textbf{breach} (dati esposti) $\supset$ \textbf{disclosure} (confermato che qualcuno non autorizzato li ha ricevuti).
+
+
+\subsection{Progettare sicuro}
+\paragraph*{In ogni fase del ciclo di vita.} Non esiste un momento giusto: la sicurezza va in tutte le fasi.
+\begin{itemize}
+    \item \textbf{Requisiti}: risk assessment, e da lì politiche e procedure.
+    \item \textbf{Scelta delle tecnologie}: la sicurezza è un criterio come velocità e costo. Un database che cifra da solo risparmia lavoro; uno più veloce ma senza cifratura la costringe a progettarla a parte.
+    \item \textbf{Progetto}: servizi di sicurezza integrati da subito; aggiungerli dopo a un prototipo è difficile.
+    \item \textbf{Sviluppo e test}: si implementa il progetto, e i test includono la sicurezza, per esempio con input inattesi.
+    \item \textbf{Messa in opera}: attivare davvero le funzioni di sicurezza (spesso le si spegne perché rallentano) e cambiare i default (la password del router di casa).
+    \item \textbf{Esercizio}: gestione quotidiana, perché lo scenario cambia sempre.
+\end{itemize}
+
+\paragraph*{I cinque principi.}
+\begin{itemize}
+    \item \textbf{Security in depth}: più linee di difesa, perché la prima può avere un bug.
+    \item \textbf{Security by design}: integrata dall'inizio.
+    \item \textbf{Security by default}: attiva senza che l'utente debba accenderla.
+    \item \textbf{Least privilege}: ogni elemento ha i privilegi minimi per il suo compito; un virus in un componente con troppi privilegi arriva dappertutto.
+    \item \textbf{Need-to-know}: ogni componente vede solo i dati che gli servono. Su Amazon chi prepara un ordine vede \emph{che cosa} è stato ordinato, non \emph{chi} l'ha ordinato né \emph{dove} va.
+\end{itemize}
+
+\paragraph*{Window of exposure.} È il tempo tra la \textbf{scoperta} di una vulnerabilità e l'\textbf{installazione} della patch.
+\begin{enumerate}
+    \item Prima della scoperta il rischio è basso, mai zero.
+    \item Alla scoperta il rischio sale; qualcuno la sfrutta, e l'attacco la rende pubblica.
+    \item Dopo la pubblicazione la conoscono sia i cattivi sia i buoni. Il vendor deve avvisare i clienti, che intanto aggiornano gli strumenti per \emph{rilevare} gli attacchi.
+    \item Il rischio scende solo quando la patch è distribuita, conosciuta e \textbf{installata}, non quando esce.
+\end{enumerate}
+Può durare giorni o mesi: per questo la sicurezza è un lavoro continuo.
+
+\paragraph*{0-day.} Una vulnerabilità nota, o già sfruttata, per cui non esiste ancora un fix: il vendor ha avuto ``zero giorni'' per correggerla. Come verbo, ``to 0-day'' vuol dire pubblicarla prima del fix. La \textbf{Zero Day Initiative} (ZDI) avvisa il vendor e dopo \textbf{120 giorni} pubblica comunque, che il fix ci sia o no; un termine più lungo darebbe tempo ai cattivi di scoprirla per conto loro.
+
+
+\subsection{Chi attacca, dove sta, che cosa può fare}
+\begin{itemize}
+    \item \textbf{Tre componenti}: \emph{threat actor} (chi attacca e perché), \emph{attack vector} (come: vulnerabilità e contesto), \emph{target} vulnerabile (che cosa, con un valore sia per il proprietario sia per l'attaccante).
+    \item \textbf{I moventi, MICE}: \textbf{M}oney (diretto o indiretto, come la rivendita di dati), \textbf{I}deology (politica, religione, hacktivism), \textbf{C}ompromise (chi è costretto con ricatti o minacce), \textbf{E}go (``lo facciamo perché possiamo'').
+    \item \textbf{Tre stati dei dati}: \emph{in transit} (sul canale), \emph{at rest} (su un dispositivo di memoria), \emph{in use} (in RAM, mentre un processo li usa).
+\end{itemize}
+
+\paragraph*{Dov'è il nemico?}
+\begin{center}
+\small
+\begin{tabular}{p{0.3\linewidth}p{0.58\linewidth}}
+\hline
+\raggedright \textbf{Il nemico è\ldots} & \raggedright \textbf{Difesa} \tabularnewline
+\hline
+\raggedright fuori & \raggedright difesa perimetrale (firewall) \tabularnewline
+\hline
+\raggedright fuori, ma i partner sono fidati & \raggedright firewall più canali protetti verso i partner: extranet, spesso VPN \tabularnewline
+\hline
+\raggedright dentro & \raggedright proteggere la LAN e le applicazioni intranet, senza impedire la condivisione \tabularnewline
+\hline
+\raggedright ovunque & \raggedright sicurezza a livello applicativo, e dati protetti indipendentemente da dove stanno (cifrare prima di caricare su Dropbox) \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+L'esempio da ricordare: i PC dell'esercito americano venduti a 650\$ al mercato di Peshawar, ancora pieni di dati riservati. Una volta usciti dall'esercito, niente proteggeva i dati \emph{at rest}.
+
+\paragraph*{Threat model.} Descrive \emph{dove} sta l'attaccante e \emph{che cosa} può fare.
+\begin{itemize}
+    \item Posizione: \textbf{MITM} (Man-In-The-Middle, tra i due peer), \textbf{MATE} (Man-At-The-End, dentro uno dei peer), \textbf{MITB} (Man-In-The-Browser, dentro un componente di un peer, tipicamente il browser).
+    \item Azioni: \textbf{passivo} (solo legge dati e traffico) o \textbf{attivo} (legge, ma anche modifica, cancella o crea).
+\end{itemize}
+
+
+\subsection{Gli attacchi di rete}
+\paragraph*{I quattro problemi di base.} Quasi ogni attacco sfrutta uno di questi:
+\begin{enumerate}
+    \item \textbf{reti insicure}: comunicazioni in chiaro, LAN in broadcast (``se non è per te, non leggere''), collegamenti geografici su linee condivise e router di terzi;
+    \item \textbf{autenticazione degli utenti debole}, di solito con password;
+    \item \textbf{nessuna autenticazione del server};
+    \item \textbf{software pieno di bug}.
+\end{enumerate}
+
+\begin{center}
+\small
+\begin{tabular}{p{0.14\linewidth}p{0.08\linewidth}p{0.27\linewidth}p{0.16\linewidth}p{0.2\linewidth}}
+\hline
+\raggedright \textbf{Attacco} & \raggedright \textbf{Tipo} & \raggedright \textbf{Che cosa fa} & \raggedright \textbf{Che cosa sfrutta} & \raggedright \textbf{Contromisura} \tabularnewline
+\hline
+\raggedright Packet sniffing & \raggedright passivo & \raggedright scheda in modalità promiscua: legge i pacchetti altrui, password comprese & \raggedright reti in chiaro e broadcast & \raggedright evitare le reti broadcast; cifrare il payload \tabularnewline
+\hline
+\raggedright Traffic analysis & \raggedright passivo & \raggedright anche con la cifratura vede chi parla con chi, quanto e quanto spesso & \raggedright reti insicure (i metadati restano visibili) & \raggedright -- \tabularnewline
+\hline
+\raggedright IP spoofing & \raggedright attivo & \raggedright falsifica l'indirizzo sorgente (livello 3, ma anche 2) & \raggedright autenticazione basata sugli indirizzi & \raggedright mai autenticare in base all'indirizzo \tabularnewline
+\hline
+\raggedright DoS / DDoS & \raggedright attivo & \raggedright tiene la vittima occupata finché non serve più nessuno & \raggedright risorse finite & \raggedright nessuna diretta: monitoraggio, sovradimensionamento, collaborazione \tabularnewline
+\hline
+\raggedright Shadow server & \raggedright attivo & \raggedright si spaccia per il server: risponde prima di lui, o devia routing o DNS & \raggedright nessuna autenticazione del server & \raggedright autenticazione del server \tabularnewline
+\hline
+\raggedright Hijacking (MITM) & \raggedright attivo & \raggedright prende il controllo del canale: inserisce, cancella, modifica & \raggedright reti insicure & \raggedright autenticazione, integrità, numerazione dei pacchetti \tabularnewline
+\hline
+\raggedright Software bug & \raggedright attivo & \raggedright sfrutta un errore, per esempio per un DoS & \raggedright bug & \raggedright installare le patch del vendor \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+La colonna ``che cosa sfrutta'' è una lettura di sintesi: collega ogni attacco al problema di base corrispondente, mentre nel capitolo gli attacchi sono descritti uno per uno.
+
+\paragraph*{DoS e DDoS nel dettaglio.}
+\begin{itemize}
+    \item \textbf{Tecniche DoS}: saturare mail e log; \emph{ping flooding} (echo ICMP grandi 64\,KB, alla massima velocità); \emph{SYN flood} (si aprono connessioni TCP senza mai mandare l'ACK finale dei tre messaggi SYN, SYN-ACK, ACK, e il server spreca risorse ad aspettarlo).
+    \item \textbf{Perché non c'è una difesa diretta}: è difficile distinguere un attacco da un picco di clienti veri.
+    \item \textbf{DDoS}: tanti attaccanti insieme. Una \textbf{botnet} di computer compromessi (zombie) comandati da un master attraverso un'infrastruttura di \emph{command and control} (C\&C).
+    \item \textbf{Reflector e amplificazione}: i bot mandano richieste a server legittimi (per esempio DNS) con l'IP della vittima come sorgente, e le risposte arrivano alla vittima. L'attaccante resta nascosto, e l'effetto si moltiplica: una risposta DNS può essere 70 volte più grande della richiesta.
+\end{itemize}
+
+
+\subsection{Malware}
+\begin{center}
+\small
+\begin{tabular}{p{0.18\linewidth}p{0.7\linewidth}}
+\hline
+\raggedright \textbf{Tipo} & \raggedright \textbf{In una riga} \tabularnewline
+\hline
+\raggedright Virus & \raggedright danneggia e si duplica; lo propagano le persone, senza saperlo \tabularnewline
+\hline
+\raggedright Worm & \raggedright si propaga da solo e danneggia saturando le risorse \tabularnewline
+\hline
+\raggedright Trojan horse & \raggedright sembra un programma valido e nasconde il malware (keylogger, estensioni del browser); tipico dei MATE e dei MITB \tabularnewline
+\hline
+\raggedright Backdoor & \raggedright un accesso non autorizzato, a volte lasciato apposta dagli sviluppatori \tabularnewline
+\hline
+\raggedright Rootkit & \raggedright accesso privilegiato e nascosto \tabularnewline
+\hline
+\raggedright PUA & \raggedright applicazioni potenzialmente indesiderate (grayware) \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+Virus e worm hanno bisogno di una \textbf{complicità}: un'azione involontaria dell'utente, una configurazione sbagliata, la fiducia nel produttore. Contromisure: consapevolezza degli utenti, configurazione corretta, antivirus aggiornato.
+
+\paragraph*{L'economia del malware.} Le vulnerabilità si vendono in mercati nascosti, pagate in criptovaluta, a chi costruisce toolkit di attacco, che li vende a chi li distribuisce (spammer, gestori di siti). \textbf{Zeus} (2007): malware con botnet, per MITB (keylogging, form grabbing) e per veicolare altro malware, come CryptoLocker. Il suo \emph{Cyber Theft Ring} reclutava via email dei \textbf{money mule}: persone che spostavano all'estero i soldi rubati in cambio di una percentuale, e che poi restavano sole a risponderne davanti alla legge.
+
+\paragraph*{Ransomware.} Cifra il disco (o cambia le password) e chiede un riscatto. \textbf{Pagare non garantisce niente}: il server con la chiave può essere stato chiuso dalla polizia. Esiste anche come servizio (\emph{ransomware-as-a-service}: TOX, su TOR, preparava il ransomware e tratteneva il 20\% dei riscatti). La difesa vera è organizzativa, soprattutto i \textbf{backup}:
+\begin{itemize}
+    \item il \emph{silent ransomware} corrompe i backup per giorni prima di cifrare: i backup più recenti possono essere già rovinati, quindi bisogna sapere \emph{quando} è iniziato l'attacco;
+    \item un NAS sempre collegato viene cifrato anche lui: meglio il \textbf{backup invertito}, in cui il nodo di backup monta il PC, copia e si scollega;
+    \item i backup vanno \textbf{verificati}, non solo fatti: si possono rovinare anche fisicamente.
+\end{itemize}
+
+
+\subsection{Il fattore umano}
+Anche la tecnologia migliore è inutile contro l'errore umano: poca consapevolezza, errori (più frequenti sotto stress), fiducia istintiva nelle interazioni online, e protezioni spente apposta perché rallentano (l'antivirus disattivato).
+\begin{itemize}
+    \item \textbf{Social engineering}: manipolare le persone perché facciano qualcosa o rivelino informazioni, sfruttando l'empatia (``aiutami\ldots'') o l'autorità (``fallo, o lo dico al tuo capo'').
+    \item \textbf{Phishing}: email o messaggi che attirano verso uno shadow server per rubare credenziali o installare malware. \emph{Spear phishing}: personalizzato con dati veri. \emph{Whaling}: punta ai pesci grossi, come i CEO.
+    \item \textbf{Pharming}: porta al server falso anche chi scrive l'indirizzo giusto, alterando il file hosts, i nameserver o il DHCP, o avvelenando la cache DNS.
+    \item \textbf{Fake mail e messaggi}: falsificarli è facile, imitare il ``tono'' giusto no. Esempi: il falso avviso di prelievo, il falso rapimento.
+\end{itemize}
+
+
+\subsection{Casi famosi e quadro generale}
+\begin{itemize}
+    \item \textbf{Stuxnet} (2010): il primo attacco con danni fisici. Colpì i sistemi SCADA di un impianto iraniano di arricchimento dell'uranio, entrando con una chiavetta USB; sfruttava quattro vettori, tra cui due zero-day, e faceva girare le centrifughe oltre i limiti senza far scattare allarmi. \emph{Lezione}: l'isolamento fisico (\emph{air gap}) non è sicurezza; spegnere i servizi inutili; liste rigide del software ammesso.
+    \item \textbf{Fancy Bear / APT 28}: legato all'intelligence militare russa (GRU); ha colpito NATO, Casa Bianca e forze missilistiche ucraine con malware Android.
+    \item \textbf{Mirai} (2016): worm IoT che ha infettato milioni di telecamere e router non protetti, creando una botnet per DDoS fino a 1\,Tbit/s; il codice pubblicato ha generato varianti. \textbf{BrickerBot} (2017) invece rompe i dispositivi: i modem Wind-Infostrada colpiti andarono sostituiti. \emph{Lezione}: password forti e mai di default, accesso esterno solo da reti fidate, patch subito.
+    \item \textbf{I numeri}: circa 10 milioni di attacchi malware al mese (AV-TEST), quindi antivirus sempre aggiornato; il 44\% dei web server è vulnerabile tutti i giorni dell'anno; le banche sono le più virtuose (30 giorni l'anno o meno).
+    \item \textbf{I pilastri}: 0, \emph{planning} (policy, risk assessment); 1, \emph{avoidance} (firewall, VPN, PKI); 2, \emph{detection} (IDS, monitor); 3, \emph{investigation} (analisi forense, audit interno).
+    \item \textbf{NIST Cybersecurity Framework}: cinque funzioni, \emph{Identify, Protect, Detect, Respond, Recover}.
+    \item \textbf{Standard e legge}: gli enti di standardizzazione (ISO, ITU-T, IETF, NIST, ETSI, UNI\ldots, detti SDO o SSO) scrivono le norme tecniche. La legge non impone misure precise: chiede difese \textbf{allo stato dell'arte}, quindi chi gestisce la sicurezza deve restare sempre aggiornato.
+\end{itemize}
+
+
+\subsection{Le frasi da portarsi a casa}
+\begin{itemize}
+    \item La sicurezza è un processo, non un prodotto.
+    \item Più un sistema è complesso, meno è sicuro: KISS.
+    \item Autenticazione: \emph{chi sei}. Autorizzazione: \emph{che cosa puoi fare}. Identificazione: \emph{solo tu puoi farlo}.
+    \item Integrità vuol dire accorgersi delle modifiche, non impedirle; la cifratura da sola non la garantisce e non ferma il replay.
+    \item Non ripudio = autenticazione + integrità + una procedura volontaria.
+    \item Rischio = impatto e probabilità di una minaccia; una vulnerabilità diventa minaccia solo nel suo contesto.
+    \item Il rischio di una vulnerabilità scende solo quando la patch è \emph{installata}.
+    \item Mai fidarsi degli indirizzi sorgente, e pretendere che anche il server si autentichi.
+    \item Contro il DoS non c'è una difesa diretta; contro il ransomware ci sono i backup offline e verificati, non il riscatto.
+    \item L'air gap non è sicurezza, e le password di default sono un invito.
+    \item La legge chiede lo stato dell'arte: chi si ferma è già in ritardo.
+\end{itemize}

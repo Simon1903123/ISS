@@ -1,0 +1,789 @@
+\chapter{Firewall}
+
+% ---------------------------------------------------------------------------
+% Revised version. The "nota" environments and the "Key terms (added)"
+% subsection are additions to the original notes (not taken from the slides).
+% All figures are new vector drawings in images/chapter5/ (TikZ sources in
+% images/chapter5/src/). The original slide crops are kept as comments.
+% ---------------------------------------------------------------------------
+
+\section{What is a firewall}
+A firewall is literally a ``\textbf{wall to protect against fire propagation}''. The concept comes from building regulations in countries where houses are mainly built of wood: under specific conditions, a brick wall must be inserted between two houses to prevent a fire from spreading from one to the other. In information systems security, a firewall plays the same role: it prevents an attack from propagating easily from one network to another when a network is compromised (``on fire''). This is particularly relevant when two networks have different security levels: one is considered untrusted, and an attack on it could spread to the more secure one.
+
+\begin{nota}{a working definition}
+A \textbf{network firewall} is a system (hardware, software, or both) placed at the boundary between networks with different security levels, which enforces an \emph{access control policy} on the traffic that crosses the boundary: each packet, connection or request is allowed or blocked according to a set of rules. A firewall does not make the networks secure by itself; it only controls \emph{what crosses the boundary}.
+\end{nota}
+
+Therefore, besides \uline{placing firewalls at the boundaries of networks with different security levels}, it is crucial to consider the \textbf{directionality} of the \textbf{controlled flow}, as shown in the figure below:
+\begin{itemize}
+	\item \textbf{Ingress firewall}:
+	      \begin{itemize}
+		      \item it filters the \textbf{incoming connections}, i.e., those opened from the untrusted network;
+		      \item its purpose is typically to select the (public) services offered: it limits which internal services are reachable from the external network;
+		      \item the problem is that sometimes a request to open an incoming connection is part of an application exchange started by an internal user (see the note below).
+	      \end{itemize}
+	\item \textbf{Egress firewall}:
+	      \begin{itemize}
+		      \item it filters the \textbf{outgoing connections}, i.e., those opened by internal users towards the outside;
+		      \item its purpose is typically to check the activity of the personnel: which websites are visited, that confidential documents are not sent outside the network, that users do not download potentially dangerous files.
+	      \end{itemize}
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.73\linewidth]{images/chapter5/ch5-ingress-egress.png}
+	\caption{Ingress and egress filtering: the direction is defined by who opens the connection}
+\end{figure}
+
+\begin{nota}{why ingress filtering is not trivial (active FTP)}
+In \emph{active} FTP, the client opens a control connection to port 21 of the server and, with the \texttt{PORT} command, tells the server an IP address and a port $p$ on which it is listening; the server then opens the \emph{data} connection from its port 20 \emph{towards} the client's port $p$. From the point of view of the client's firewall, this is an \emph{incoming} connection, although it was requested by an internal user. A firewall that blindly blocks every incoming connection breaks active FTP; one that allows all incoming connections to high ports opens a huge hole. In \emph{passive} FTP (\texttt{PASV}), instead, the client opens both connections, which is much friendlier for the client-side firewall.
+\end{nota}
+
+The ingress/egress classification is straightforward for \textbf{channel-based} services (e.g., TCP applications), because the first packet of a connection (the TCP \texttt{SYN}) tells who opened the channel. It is challenging for \textbf{message-based} services (e.g., ICMP, UDP applications): there is no connection, every datagram is an independent message, so ``incoming'' and ``outgoing'' lose their meaning. In such cases, the firewall rules are typically \textbf{bidirectional}.
+
+\subsection{Key terms (added)}
+\begin{description}
+	\item[Security (authorization) policy] the set of decisions on which traffic is allowed and which is not; the firewall rules are its implementation.
+	\item[ACL (Access Control List)] an ordered list of rules (e.g., \emph{allow TCP from any to the web server, port 443}). Rules are normally evaluated from top to bottom, and the \emph{first} rule that matches decides; the last rule is the \emph{default} one.
+	\item[Stateless / stateful] a stateless filter judges every packet in isolation; a stateful one remembers the connections in progress (a \emph{state table}) and judges each packet in the context of its connection.
+	\item[Proxy (gateway)] a component that terminates the client's connection and opens a new one towards the server on the client's behalf, so that client and server never talk directly.
+	\item[Transparent] a component is transparent when the client does not need to know about it (no configuration on the client).
+	\item[Bastion host] a hardened host, exposed to attacks by design: minimal software, no unnecessary services or user accounts, periodic audits, detailed logs.
+	\item[DMZ (De-Militarized Zone)] a network separated both from the internal and from the external network, hosting the systems that must be reachable from outside (public servers, gateways). If one of them is compromised, the attacker is still outside the internal network.
+	\item[NAT / masquerading] rewriting of the internal IP addresses, so that from outside all the internal hosts look like a single address (or a few ones).
+	\item[SPOF] (Single Point Of Failure) a component whose failure, or whose bug, makes the whole protection fail.
+	\item[Defense in depth] several independent lines of defense in sequence, so that the failure of one is not enough (Chapter 1).
+\end{description}
+
+
+\section{Firewall design}
+
+\subsection{The three commandments of the firewall}
+When designing a firewall, the primary consideration is the desired security level. However, there is an inverse relationship between the level of protection and the functionalities offered: \textbf{the higher the protection level, the fewer functionalities can be provided}. Consequently, every solution is a compromise between these two objectives.
+
+Moreover, a firewall should follow the principles stated by its pioneers, William R. Cheswick and Steven M. Bellovin (authors of \emph{Firewalls and Internet Security}, 1994):
+\begin{itemize}
+	\item [I.] \textbf{The firewall must be the only contact point of the internal network with the external one}. Any other path bypasses all the controls: for example, a PC with its own 4G modem, or a Wi-Fi access point connected to the internal network without authorization.
+	\item [II.] \textbf{Only the ``authorized'' traffic can traverse the firewall}. This requires a precise list of the allowed traffic (protocols, ports, external nodes). Without it, the firewall either blocks valid traffic (limiting functionalities) or is too permissive, exposing the network to attacks.
+	\item [III.] \textbf{The firewall must be a highly secure system itself}. Many companies use a powerful general-purpose computer as a firewall, and gradually load additional components on it (e.g., web server, database server). This practice should be avoided: more software means more bugs that an attacker can exploit, and a compromised firewall protects nothing.
+\end{itemize}
+
+\subsubsection{Authorization policies}
+For the second principle, the authorized traffic must be identified. The authorization policy can follow two strategies:
+\begin{itemize}
+	\item \textbf{Whitelisting: ``all that is not explicitly permitted is forbidden''} (also called \emph{default deny})
+	      \begin{itemize}
+		      \item The firewall opens only a few kinds of communication, leading to \uline{higher security}.
+		      \item It is \uline{more difficult to manage}, especially if users were accustomed to free connectivity: it may require explaining why something is no longer permitted.
+		      \item \uline{This is the recommended strategy}. In an ACL, it means that the last rule is ``deny everything''.
+	      \end{itemize}
+	\item \textbf{Blacklisting: ``all that is not explicitly forbidden is permitted''} (also called \emph{default allow})
+	      \begin{itemize}
+		      \item It requires studying what can be a security problem and forbidding that kind of traffic, typically leading to \uline{lower security} (open gates): a vulnerability stays open until someone discovers it and adds a rule.
+		      \item It is \uline{easier to manage}.
+	      \end{itemize}
+\end{itemize}
+
+
+\section{Basic components of a firewall}
+A firewall is built from several components:
+\begin{itemize}
+	\item \textbf{Screening router (choke)}: a router that filters traffic at the network level.
+	\item \textbf{Bastion host}: a secure system that undergoes periodic auditing. It is the first line of defense against attacks, and it is expected to be attacked.
+	\item \textbf{Application gateway (proxy)}: a service that works on behalf of an application, relaying its communication towards the outside with access control.
+	\item \textbf{Dual-homed gateway}: a system with two network cards, one per network. Normal routing between them is disabled: a packet passes from one card to the other only if the software on top decides to forward it.
+\end{itemize}
+
+Depending on the layer of the network stack that a firewall inspects, different terms are used (see the figure below):
+\begin{itemize}
+	\item \textbf{Packet filter}: it analyzes traffic at the network level, using the information in the IP header (and, when available, in the TCP/UDP header).
+	\item \textbf{Circuit gateway}: it works at layer 4, considering TCP streams or UDP datagrams as the units to filter.
+	\item \textbf{Application gateway}: it examines the application data in detail.
+\end{itemize}
+Usually, the higher the layer, the more accurate the detection of attacks, but the slower the processing.
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 7,trim = .5cm 2.5cm .5cm 4cm, clip, width = 0.70\textwidth]{\slides}
+	\includegraphics[width=\linewidth]{images/chapter5/ch5-stack-levels.png}
+	\caption{At which level are the controls made?}
+\end{figure}
+
+
+\subsection{Firewall technologies}
+Depending on the network level at which the controls are performed, there are different technologies:
+\begin{itemize}
+	\item (static) packet filter;
+	\item stateful (dynamic) packet filter;
+	\item cut-off proxy;
+	\item circuit-level gateway/proxy;
+	\item application-level gateway/proxy;
+	\item stateful inspection.
+\end{itemize}
+They differ in:
+\begin{itemize}
+	\item \textbf{the controls performed}, i.e., the threats that can be detected;
+	\item \textbf{performance}: security comes with a price, and it is important to know how much each technology costs;
+	\item \textbf{the protection of the firewall operating system}: some solutions expose the firewall itself more than others;
+	\item \textbf{keeping or breaking the client-server model} (see the figure below). The firewall sits between the client and the server. It can be \emph{transparent}: if the traffic is permitted, the client communicates directly with the end server. Or it can act as a \emph{proxy}: the client communicates with the firewall, which in turn communicates with the server. The proxy model is more secure for the server, but the firewall itself becomes a component exposed to attacks.
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\linewidth]{images/chapter5/ch5-client-server.png}
+	\caption{Keeping the client-server model (transparent filter) or breaking it (proxy)}
+\end{figure}
+
+
+\subsubsection{(Static) packet filter}
+Originally available on routers, it inspects packets at the network level, checking only the IP header and, when available, the transport header: once a packet is received, it must be forwarded or discarded in the minimum possible time.
+
+This solution has pros and cons:
+\begin{itemize}
+	\item \textbf{It is independent of the applications}:
+	      \begin{itemize}
+		      \item good scalability (if the throughput increases);
+		      \item approximate controls: it is easy to ``fool'' (e.g., with IP spoofing or fragmented packets).
+	      \end{itemize}
+	\item \textbf{Good performance}.
+	\item \textbf{Low cost} (available on routers and in many operating systems).
+	\item \textbf{Difficult to support services with dynamically allocated ports} (e.g., FTP, see the note on active FTP).
+	\item \textbf{Complex to configure}: all the rules are expressed in terms of IP addresses, ports and protocols.
+	\item \textbf{Difficult to authenticate users}: it only sees layer 3 and 4 information, where there is no user.
+\end{itemize}
+
+\begin{nota}{what a packet filter ACL looks like}
+The following ACL (whitelisting) has two goals: the internal clients, in the network \texttt{192.168.1.0/24}, can browse HTTPS sites, and the HTTPS server with address \texttt{203.0.113.10} is published. Rules are evaluated top-down, and the first match wins.
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{c l l l l l l l}
+\hline
+\textbf{\#} & \textbf{Action} & \textbf{Proto} & \textbf{Source} & \textbf{S.\ port} & \textbf{Destination} & \textbf{D.\ port} & \textbf{Flags} \\
+\hline
+1 & allow & TCP & 192.168.1.0/24 & $>1023$ & any & 443 & \\
+2 & allow & TCP & any & 443 & 192.168.1.0/24 & $>1023$ & ACK \\
+3 & allow & TCP & any & $>1023$ & 203.0.113.10 & 443 & \\
+4 & allow & TCP & 203.0.113.10 & 443 & any & $>1023$ & ACK \\
+5 & deny & any & any & any & any & any & \\
+\hline
+\end{tabular}
+\end{center}
+Rules 2 and 4 show why a static packet filter is ``approximate'': it has no memory, so the only hint that a packet is a \emph{reply} within an existing connection is the TCP \texttt{ACK} flag. An attacker can forge packets with source port 443 and the \texttt{ACK} flag set, and they pass. A stateful filter replaces rules 2 and 4 with ``allow the packets of connections already in the state table''.
+\end{nota}
+
+% Removed from the slides since 2023/24, kept here as a note because it is still
+% listed among the firewall technologies.
+\begin{nota}{stateful (dynamic) packet filter}
+Conceptually similar to a packet filter, but ``state-aware'':
+\begin{itemize}
+	\item it keeps a \textbf{state table} of the open connections, so it can distinguish a new connection from a packet that belongs to one already accepted; packets matching a row of the table are forwarded without further checks (faster);
+	\item it can look inside some packets for the commands that announce the ports that will be used (e.g., the FTP \texttt{PORT} command), and open only that port, only for that connection;
+	\item it performs better than a static packet filter (the state table also allows Symmetric Multi-Processing);
+	\item it still has many limitations of the static packet filter: it only sees layer 3 and 4.
+\end{itemize}
+Today almost every packet filter (e.g., Linux \texttt{nftables}/\texttt{iptables}) is stateful.
+\end{nota}
+
+\begin{nota}{cut-off proxy and stateful inspection}
+Two intermediate technologies of the list above.
+\begin{itemize}
+	\item \textbf{Cut-off proxy}: it acts as a circuit-level proxy only while the connection is being opened (TCP three-way handshake, possibly user authentication); once the connection is accepted, it ``cuts off'' and lets the rest of the traffic flow as a stateful packet filter would. It is faster than a full proxy, but after the set-up the protection is the same as a packet filter.
+	\item \textbf{Stateful inspection}: a stateful packet filter that also inspects (part of) the application data, using knowledge of the protocols (e.g., it reads FTP commands, or checks that HTTP traffic looks like HTTP), but without acting as a proxy: the client-server model is preserved. The term was introduced by Check Point.
+\end{itemize}
+\end{nota}
+
+\subsubsection{Application-level gateway}
+It is a set of proxies, one per application, that inspect the packet \emph{payload} at the application level.
+\begin{itemize}
+	\item It often \textbf{requires modifications to the client application} (or at least its configuration), which must send its requests to the proxy.
+	\item It may optionally \textbf{mask/renumber the internal IP addresses}.
+	\item As part of a firewall, it usually also performs \textbf{peer authentication} (typically in an egress firewall: users must authenticate to go out).
+	\item Since the proxy understands the application-level commands, it can provide \textbf{top security}, for example against buffer overflow attacks on the target application.
+	\item There are \textbf{forward proxies} (egress) and \textbf{reverse proxies} (ingress), see below.
+\end{itemize}
+
+Working at the application level, rules can be \textbf{more fine-grained and simpler} than those of a packet filter, because they are expressed in terms of application commands and data (``allow \texttt{GET}, forbid \texttt{PUT}''). However, every application needs its own proxy, because each has its own commands and data. This implies:
+\begin{itemize}
+	\item a delay in supporting new applications (someone must write the proxy);
+	\item heavy use of computational resources: typically a separate process for each connection;
+	\item low performance, because the proxies are user-mode processes (SMP can help).
+\end{itemize}
+
+An application gateway \textbf{completely breaks the client-server model}, which means:
+\begin{itemize}
+	\item more protection for the server, which only talks to the proxy;
+	\item the ability to authenticate the client;
+	\item no transparency for the client: the application must be configured to use the proxy.
+\end{itemize}
+On the other hand, the firewall now terminates every connection and processes every request: its operating system and its proxies become a target, and they must be very robust. Moreover, application-level security (e.g., SSL/TLS) hides the payload, so an encrypted channel cannot be inspected unless the proxy terminates it.
+
+There are two variants:
+\begin{itemize}
+	\item \textbf{Transparent proxy}:
+	      \begin{itemize}
+		      \item less intrusive for the client, which does not need to be configured;
+		      \item more effort on the firewall, which must reroute the packets to the proxy and extract the original destination from them.
+	      \end{itemize}
+	\item \textbf{Strong application proxy} (checking semantics, not just syntax):
+	      \begin{itemize}
+		      \item only some commands and data are forwarded. For example, for HTTP only the \texttt{GET} and \texttt{POST} commands could be allowed;
+		      \item this is the only correct configuration for a proxy\footnote{According to Professor Lioy.}.
+	      \end{itemize}
+\end{itemize}
+
+
+\subsubsection{Circuit-level gateway}
+Between the packet filter and the application-level gateway there is the \textbf{circuit-level gateway}. It is a generic proxy, not ``application-aware'', that \textbf{creates a transport-level circuit} between the client and the server, without understanding or manipulating the payload. It simply copies TCP segments or UDP datagrams (if they match the access control rules), but in doing so it \uline{re-assembles the IP packets, which protects against some L3/L4 attacks}.
+
+All attacks related to the TCP handshake are no longer possible against the server, because there is no TCP handshake between client and server: \uline{the client performs the TCP handshake with the gateway, and then the gateway performs a correct handshake with the server}.
+
+In conclusion, it breaks the client-server model at the TCP/UDP level for the duration of the connection, and provides:
+\begin{itemize}
+	\item \textbf{more protection for the server}:
+	      \begin{itemize}
+		      \item it is isolated from all the attacks related to the TCP handshake;
+		      \item it is isolated from all the attacks related to IP fragmentation: an attacker could split the attack into fragments that a simple packet filter does not recognize, but the gateway reassembles them;
+	      \end{itemize}
+	\item \textbf{optional client authentication}, which however requires modifying the application.
+\end{itemize}
+However, it still has many limitations of the packet filter, because it does not look at the content. A well-known example is \textbf{SOCKS}.
+
+\begin{nota}{SOCKS}
+SOCKS (version 5, RFC 1928) is the standard circuit-level proxy protocol: the client connects to the SOCKS server (by default on TCP port 1080), optionally authenticates (e.g., username and password, RFC 1929), and asks it to open a TCP connection, or to relay UDP datagrams, towards the real destination. The client application must support SOCKS (it must be ``socksified''), which is the modification to the application mentioned above.
+\end{nota}
+
+
+\subsubsection{HTTP (forward) proxy}
+A forward proxy, typically HTTP, acts as an HTTP server for the internal clients: it works as a front-end and passes their requests to the real external servers (part (a) of the figure below). Besides network \textbf{ACLs} (\textit{Access Control Lists}), its benefits are:
+\begin{itemize}
+	\item a shared cache of external pages for all internal users;
+	\item authentication and authorization of internal users;
+	\item various controls (e.g., allowed sites, transfer direction, data types\ldots).
+\end{itemize}
+It is a typical component of the \textbf{egress} firewall (a well-known open-source example is Squid). By contrast, the \textit{reverse proxy} is used in the \textbf{ingress} firewall.
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 16,trim = 1cm 3.5cm 1cm 15cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.77\linewidth]{images/chapter5/ch5-forward-reverse-proxy.png}
+	\caption{Forward proxy (egress) and reverse proxy (ingress)}
+\end{figure}
+
+\subsubsection{HTTP reverse proxy}
+An HTTP server acts as a front-end for the real server(s), to which the requests are passed (part (b) of the figure on forward and reverse proxies). It can implement ACLs, if it is possible to limit the clients, but typically an ingress firewall does not limit who can contact a public server. It can perform \textbf{content inspection}. Its benefits are:
+\begin{itemize}
+	\item \textbf{Obfuscation} (no information about the real server): the client only talks to the proxy, which can present itself as a generic server without revealing which software implements the real one.
+	\item \textbf{SSL/TLS accelerator} (with unprotected back-end connections\ldots): the reverse proxy can be the \uline{endpoint of the SSL/TLS channel}. All the cryptographic work is concentrated there, where it can be accelerated with an HSM, and after the TLS channel is terminated the traffic is in clear, which allows content inspection.
+	\item \textbf{Load balancer}: it distributes the requests among several equivalent servers.
+	\item \textbf{Web accelerator}: a cache for static content.
+	\item \textbf{Compression}.
+	\item \textbf{Spoon feeding}: it gets a whole dynamic page from the server and feeds it to the client at the client's speed, so the application server is freed immediately instead of waiting for slow clients.
+\end{itemize}
+
+There are two possible configurations for a reverse proxy (see the figure below):
+\begin{itemize}
+	\item [(a)] \textbf{The reverse proxy is in the DMZ, because it is the public interface}, and the application servers accessed by external users are also in the DMZ, behind it. This assumes a \textit{three-legged firewall} (described in the ``Architectures'' section). The problem arises when an application server needs data located in the internal network: its requests must traverse the firewall towards the internal network.
+	\item [(b)] To avoid this, \textbf{the reverse proxy is in the DMZ, and a VPN connects it to the application servers, which are in the internal network}. The risk is limited, because the internal servers can be reached only through the reverse proxy.
+\end{itemize}
+The first solution is the suggested one: an attack against the (public) application servers remains confined to the DMZ.
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 18,trim = 1cm 3cm .5cm 4cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=\linewidth]{images/chapter5/ch5-reverse-proxy-config.png}
+	\caption{Reverse proxy: possible configurations}
+\end{figure}
+
+
+\subsubsection{WAF (Web Application Firewall)}
+Since web applications are widely used, the threats against them keep increasing. A WAF is a module installed in a proxy (forward and/or reverse) to \textbf{filter the application traffic}. It checks:
+\begin{itemize}
+	\item the HTTP commands;
+	\item the headers of HTTP requests and responses;
+	\item the content of HTTP requests and responses.
+\end{itemize}
+
+The most widely known and used WAF is \textbf{ModSecurity}, an open-source engine available as a module for the two most widespread open-source web servers, Apache and NGINX. It is so popular that OWASP (Open Worldwide Application Security Project) developed a specific \textbf{Core Rule Set} (\textbf{CRS}): \uline{OWASP studied the most frequent and well-known attacks and wrote a set of rules that allow ModSecurity to detect and drop them}.
+
+\begin{nota}{what the CRS detects, and who maintains ModSecurity}
+The CRS targets the typical web attacks, such as SQL injection, cross-site scripting (XSS), local and remote file inclusion, and remote code execution. Since January 2024, ModSecurity itself is also maintained by OWASP: Trustwave, its previous steward, transferred the project and ended its own support in July 2024.
+\end{nota}
+
+
+% TODO: consider renaming/removing this section, or place it somewhere else
+\section{Architectures}
+The components seen so far can be combined in several architectures, with different numbers of lines of defense, costs and flexibility. The table at the end of the section compares them.
+
+\subsection{``Packet filter'' architecture}
+The core idea is to give the switching element filtering capabilities (see the figure below). Since it is a layer 3 device, it can filter at the IP level and above, i.e., it implements a packet filter. If the device is a router, it is called a ``\textit{screening router}'', and no dedicated hardware is needed. Moreover, since the filter does not touch the application level, there is no proxy, and the applications do not need modifications. It is a simple, easy, cheap and\ldots\ \textit{insecure} solution, because its controls are very basic (protocols, ports and addresses). Finally, the router is a single point of failure: a bug could let the attacker bypass the control and reach the internal network.
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 20,trim = 1cm 2.5cm 1cm 4cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.66\linewidth]{images/chapter5/ch5-arch-packet-filter.png}
+	\caption{``Packet filter'' architecture}
+\end{figure}
+
+\subsection{``Dual-homed gateway'' architecture}
+Filtering at the network layer alone does not provide high security, so a second element is added, which inspects traffic at higher levels (see the figure below). The traffic permitted by the packet filter does not enter the internal network directly: it is checked again by a ``gateway''. The gateway is ``dual-homed'' because it has two network cards, with routing disabled: a packet arriving on one interface is copied to the other only if it respects the rules.
+
+This architecture is still easy to implement, because two different components deal with separate aspects, and it requires little additional hardware: a general-purpose machine with the proper gateway software is enough. Moreover, \uline{since the gateway is the front-end for the entire internal network, it can masquerade the internal addresses}, even without NAT.
+
+The big problem of this solution is its \uline{inflexibility}: even traffic permitted by the packet filter must also pass the check at the gateway. Take incoming email: it is hard to limit the senders (beyond blocking well-known spam sources), so the real checks are made by the internal mail server. The gateway reconstructs the application data only to see that it is an email, which it is not its job to inspect, and then forwards it inside. \uline{The inflexibility lies in the fact that every packet is checked twice, even when the second check is useless because the gateway has no information to decide anything}, and this causes a large overhead. On the positive side, this solution implements a \textbf{double line of defense}, applying the principle of \textit{defense in depth}.
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 22,trim = 1cm 2.5cm 1cm 4cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.88\linewidth]{images/chapter5/ch5-arch-dual-homed.png}
+	\caption{``Dual-homed gateway'' architecture}
+\end{figure}
+
+\subsection{``Screened host'' architecture}
+The ``screened host'' architecture removes the bottleneck at the gateway (see the figure below). The packet filter is connected directly to the internal network, and the gateway (bastion host) is one of the hosts reachable through it. Packets that do not need a double check can be forwarded directly to the internal network. However, this reintroduces a \uline{single point of failure} in the packet filter, and the \uline{double line of defense exists only for the packets that pass through the bastion}.
+
+In summary:
+\begin{itemize}
+	\item the \textit{router}:
+	      \begin{itemize}
+		      \item blocks the traffic from inside to outside, unless it comes from the bastion;
+		      \item blocks the traffic from outside to inside, unless it goes to the bastion;
+		      \item exception: the directly enabled services;
+	      \end{itemize}
+	\item the \textit{bastion host} runs a circuit/application gateway to control the authorized services;
+	\item it is more expensive and complex to manage, because the configurations of the two systems must be kept consistent;
+	\item it is more flexible (the control can be skipped for some services or hosts);
+	\item only the hosts and protocols that pass through the bastion can be masked (unless the packet filter uses NAT).
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 24,trim = 1cm 2.5cm 1cm 4cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.7\linewidth]{images/chapter5/ch5-arch-screened-host.png}
+	\caption{``Screened host'' architecture}
+\end{figure}
+
+\subsection{``Screened subnet'' architecture}
+The main problem of the ``screened host'' architecture is the single point of failure in the packet filter. In the ``screened subnet'' architecture, the packet filter is split in two, because conceptually it performs two different operations:
+\begin{itemize}
+	\item deciding whether the incoming traffic is permitted or denied;
+	\item deciding whether the traffic can be forwarded to the internal network.
+\end{itemize}
+
+One packet filter (the \emph{exterior router}) is connected to the external network; the other one (the \emph{interior router}) connects an ``intermediate'' network to the internal one (see the figure below). An incoming packet is checked by the first filter; if permitted, it reaches the second filter, which checks it again before forwarding it to the internal network. In this way there is a \uline{double line of defense even for the packets that go directly to the internal network}, and three lines for those that also pass through the bastion. For a real double line of defense, the two routers should come from \textbf{different vendors}: if they are equal, the same bug may affect both.
+
+This creates \textbf{a network decoupled from both the external and the internal network}: the \textbf{DMZ} (\textit{De-Militarized Zone}). Besides the gateway, the DMZ typically hosts the public servers (e.g., web servers or remote access systems): public servers should always be placed in the DMZ. This solution is more expensive than the others, because it is more complex.
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 26,trim = 1cm 2.5cm 1cm 4cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=\linewidth]{images/chapter5/ch5-arch-screened-subnet.png}
+	\caption{``Screened subnet'' architecture}
+\end{figure}
+
+\subsubsection{``Screened subnet'' architecture (version 2)}
+To reduce costs and simplify management, the routers are often omitted and their functions are moved into the gateway: this is the ``\textbf{three-legged firewall}'' (see the figure below). The firewall is a single element, typically a general-purpose computer, with \textbf{three network cards}: one towards the \uline{external network}, one towards the \uline{internal network}, and one for the \uline{DMZ}.
+
+The components of the previous solution become software modules inside a single element. The functionalities are the same, but the solution is intrinsically less secure, because:
+\begin{itemize}
+	\item there is again a \textit{single point of failure}: the machine that hosts all the processes;
+	\item the \textit{complexity} of this node leaves room for attacks exploiting implementation or configuration errors.
+\end{itemize}
+
+Nevertheless, many companies adopt this solution, because it provides many functionalities at a limited cost, and management is simple, with a single interface for everything. Some companies claim to have a \textit{``four-legged''} or \textit{``five-legged''} firewall: the extra legs are additional interfaces towards the internal network or additional DMZs, each assigned for example to a different department, mostly for administrative reasons.
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 28,trim = 1cm 2.5cm 1cm 9cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.92\linewidth]{images/chapter5/ch5-arch-three-legged.png}
+	\caption{``Screened subnet'' architecture v2: the three-legged firewall}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.17\linewidth}p{0.17\linewidth}p{0.14\linewidth}p{0.17\linewidth}p{0.17\linewidth}}
+\hline
+\raggedright \textbf{Architecture} & \raggedright \textbf{Lines of defense} & \raggedright \textbf{Weak point} & \raggedright \textbf{Pros} & \raggedright \textbf{Cons} \tabularnewline
+\hline
+\raggedright Packet filter & \raggedright 1 (L3/L4 only) & \raggedright the router (SPOF) & \raggedright simple, cheap, no proxy & \raggedright trivial controls: insecure \tabularnewline
+\hline
+\raggedright Dual-homed gateway & \raggedright 2 for all traffic & \raggedright the gateway (bottleneck) & \raggedright defense in depth, address masking & \raggedright inflexible, useless double checks \tabularnewline
+\hline
+\raggedright Screened host & \raggedright 2 through the bastion, 1 for direct services & \raggedright the packet filter (SPOF) & \raggedright flexible & \raggedright two systems to keep consistent \tabularnewline
+\hline
+\raggedright Screened subnet & \raggedright 2 for all traffic, 3 through the bastion & \raggedright none, if the routers differ & \raggedright DMZ, the most secure & \raggedright the most expensive and complex \tabularnewline
+\hline
+\raggedright Three-legged firewall & \raggedright same functions, in one box & \raggedright the box (SPOF) & \raggedright cheap, single management point & \raggedright complex node, less secure \tabularnewline
+\hline
+\end{tabular}
+\caption{Firewall architectures compared (added summary)}
+\end{table}
+
+
+\section{Local/personal firewall}
+So far we discussed the network firewall, a filter between two networks (internal and external). This kind of firewall has a problem with HTTPS: the channels are encrypted, so the packets cannot be inspected.
+
+The solution is to move the firewall where the traffic is in clear. With HTTPS, the traffic is encrypted and decrypted at the client and at the server, so the firewall must move there: it is a \textbf{local firewall} if installed on the server, a \textbf{personal firewall} if installed on the client. It is \textbf{directly installed on the node to protect}, and it protects that single node instead of a whole network. It is \textbf{typically a packet filter} but, unlike a network firewall, it can also \textbf{limit the processes} that are allowed to:
+\begin{itemize}
+	\item open network channels towards other nodes (i.e., act as a client);
+	\item answer network requests (i.e., act as a server).
+\end{itemize}
+For example, it can block the traffic of an unknown process, which might be malware on the client trying to send out information.
+
+It is crucial to limit the spread of malware and trojans, and to detect plain configuration mistakes (for example, services installed by default with the operating system that send or receive data). \textbf{Firewall management must be separated from system management}: otherwise, whoever installs a service may also open the firewall for it, a decision that belongs to the security manager.
+
+\begin{nota}{examples}
+Windows Defender Firewall (with per-program rules), the macOS application firewall, and \texttt{nftables}/\texttt{iptables} on Linux, which are used both as personal firewalls and to build network firewalls.
+\end{nota}
+
+
+\section{Protection offered by a firewall}
+In the wall analogy (see the figure below), the bricks removed to let traffic through are exactly where the fire can enter. A firewall is 100\% effective only against attacks over, or against, the \emph{blocked} channels; the allowed channels need additional protections:
+\begin{itemize}
+	\item VPN;
+	\item a ``semantic'' firewall / \textbf{IDS} (Intrusion Detection System), described below;
+	\item application-level security.
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 30,trim = 1cm 2.2cm 1cm 13cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.74\linewidth]{images/chapter5/ch5-wall-holes.png}
+	\caption{Protection offered by a firewall: the allowed channels are holes in the wall}
+\end{figure}
+
+
+\subsection{Intrusion Detection System (IDS)}
+An \textbf{IDS} is another critical component of today's security solutions: a \textbf{system designed to identify actors that use a computer or a network without authorization}. Depending on its features, it can also \textbf{identify authorized actors that violate their privileges}.
+
+An IDS relies on a crucial hypothesis: \textbf{the behavioral ``pattern'' of non-authorized users differs from that of authorized ones}.
+
+An IDS can follow two strategies:
+\begin{itemize}
+	\item \textbf{Passive IDS}: it looks for visible signs of an attack, using:
+	      \begin{itemize}
+		      \item cryptographic checksums (e.g., Tripwire), which detect modified files on the server that should never change;
+		      \item pattern matching (``attack signatures''), which looks for specific packets or sequences typical of a known attack.
+	      \end{itemize}
+	\item \textbf{Active IDS}: it tries to identify unknown attacks, or known attacks before they produce their effect. It works in three steps:
+	      \begin{itemize}
+		      \item ``learning'': an accurate statistical analysis of the normal behavior of the system;
+		      \item ``monitoring'': active collection of statistical information on traffic, data, sequences, actions;
+		      \item ``reaction'': comparison against the statistical parameters, with a reaction when a threshold is exceeded.
+	      \end{itemize}
+\end{itemize}
+
+Someone always looks at the statistics of an active IDS, because they may not be accurate. An attack is detected when the behavior significantly diverges from the statistics, so \uline{some attacks may go undetected, and there can be false positives}. Human intervention is often needed to analyze the alarms and decide whether there is a real attack or just a false positive caused by a strict threshold. Typically, an IDS has both an active and a passive part.
+
+\begin{nota}{terminology}
+In the literature, a passive IDS of this kind is usually called \emph{misuse} (or \emph{signature-based}) detection, and an active one \emph{anomaly-based} detection. Be careful: some texts use ``passive/active'' with another meaning, i.e., an IDS that only raises alarms versus one that also reacts; the latter is closer to an IPS (described below).
+\end{nota}
+
+\begin{nota}{false positives and false negatives}
+\begin{center}
+\small
+\begin{tabular}{p{0.16\linewidth}p{0.3\linewidth}p{0.3\linewidth}}
+\hline
+& \textbf{Real attack} & \textbf{No attack} \\
+\hline
+\textbf{Alarm} & true positive & \textbf{false positive} (innocent activity flagged) \\
+\textbf{No alarm} & \textbf{false negative} (missed attack) & true negative \\
+\hline
+\end{tabular}
+\end{center}
+As with FAR and FRR in biometrics (Chapter 3), the threshold trades one error for the other: a stricter threshold catches more attacks but raises more false alarms.
+\end{nota}
+
+\paragraph{Topological features of IDS:}
+\begin{itemize}
+	\item \textbf{HIDS (host-based IDS)}: it looks for statistics inside a single node:
+	      \begin{itemize}
+		      \item log analysis (operating system, services, applications);
+		      \item internal OS monitoring tools;
+	      \end{itemize}
+	\item \textbf{NIDS (network-based IDS)}: it looks at the network traffic:
+	      \begin{itemize}
+		      \item network traffic monitoring tools.
+	      \end{itemize}
+\end{itemize}
+Well-known open-source examples are Snort and Suricata (NIDS), and Tripwire, Wazuh and OSSEC (HIDS).
+
+\subsection{NIDS}
+
+\subsubsection{NIDS components}
+\begin{itemize}
+	\item \textbf{Sensor} (host- or network-based):
+	      \begin{itemize}
+		      \item it checks traffic and logs, looking for suspect patterns;
+		      \item it generates the relevant security events;
+		      \item it may also interact with the system (modifying ACLs, sending a TCP reset, \ldots).
+	      \end{itemize}
+	\item \textbf{Director}:
+	      \begin{itemize}
+		      \item it coordinates the work of all the sensors;
+		      \item it manages the security database (e.g., statistics, attack signatures).
+	      \end{itemize}
+	\item \textbf{IDS message system} (to let director and sensors communicate): it provides \emph{secure} (authentication and integrity) and \emph{reliable} communication among the IDS components: nobody must be able to drop a message sent by a sensor, or vice versa.
+\end{itemize}
+For reliability, this communication should run on a separate physical network; if that is not possible, on a VLAN or a VPN.
+
+\subsubsection{NIDS architecture}
+The figure below shows how an IDS should be deployed around a three-legged firewall, with a connection to the external network, one to the internal network and one to the DMZ.
+\begin{itemize}
+	\item In the \textbf{internal network}, \textbf{host sensors} are placed on the most critical hosts (e.g., databases, application servers), and \textbf{net sensors} check whether some malicious traffic passed the firewall, and also how the internal users behave.
+	\item In the \textbf{DMZ}, the servers reachable from outside are the easiest to attack, so there is a \textbf{host sensor} on each of them.
+	\item On the \textbf{external interface} of the firewall there is a \textbf{net sensor}. Some think it is useless, because it is outside; but placed there it shows \uline{which attempts are made}, which is useful for statistics (e.g., ``the firewall blocks 98\% of the attacks'').
+	\item The \textbf{IDS director} collects the information from all the sensors.
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 35,trim = 1cm 2.2cm 1cm 4cm, clip, width = 0.64\textwidth]{\slides}
+	\includegraphics[width=0.87\linewidth]{images/chapter5/ch5-nids-architecture.png}
+	\caption{NIDS architecture}
+\end{figure}
+
+\subsection{IPS - Intrusion Prevention System}
+An \textbf{IPS} is a system used to \textbf{accelerate and automate the responses to intrusions}. It combines an \textit{IDS} with a \textit{distributed dynamic firewall} (see the figure below): the IDS raises alarms about a specific kind of traffic, and the dynamic firewall, when it receives an alarm, can block all the traffic of that kind or isolate a node. This works well when the detection is 100\% certain; otherwise an IPS is risky, because \textbf{it may take wrong decisions and block innocent traffic}. It is a technology, not a product, with a significant impact on many elements of the protection system. It is often integrated with the IDS in a single product, called \textit{IDPS}.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.98\linewidth]{images/chapter5/ch5-ips.png}
+	\caption{IPS: an IDS that drives a distributed dynamic firewall}
+\end{figure}
+
+
+\section{Next-Generation Firewall (NGFW)}
+An NGFW is a firewall that tries to \textbf{identify the applications independently of the network port used}. Consider a network where users may only use \texttt{HTTPS (443/TCP)}, and all other traffic is blocked: someone may use port 443 to carry traffic other than HTTPS. \textbf{A packet filter cannot detect it}. An NGFW, instead, inspects the traffic on any port and tries to understand which application is actually running on it; if possible, it decrypts and re-encrypts the traffic.
+
+An NGFW integrates with authentication systems such as a captive portal, 802.1X, or endpoint authentication (Kerberos, Active Directory, LDAP, \ldots). This allows policies based on user identities rather than IP addresses: by associating IP addresses with users, it becomes possible to write \textbf{per-user policies}. Similarly, identifying applications independently of the port allows \textbf{per-application policies}. An NGFW can also filter based on known vulnerabilities, threats and malware.
+
+\begin{nota}{how decryption works, and its price}
+To inspect HTTPS, the NGFW acts as a man in the middle: it terminates the TLS channel of the client, inspects the traffic, and opens a new TLS channel towards the server. Towards the client it presents certificates generated on the fly and signed by a company CA, which must be installed as a trusted root on every client (see the certificate chain in Chapter 2). This breaks end-to-end security, creates privacy and legal issues, and fails with applications that pin the server's certificate.
+\end{nota}
+
+
+\section{Unified Threat Management (UTM)}
+UTM is the \textbf{integration of several products into a single device}, to simplify management. The device is called a \textit{UTM appliance} or \textit{security appliance}, and it can include firewall, VPN, anti-malware, content inspection, IDPS and other features.
+
+The actual capabilities depend on the manufacturer. UTM mainly aims at reducing the number of different systems, and therefore management complexity and cost.
+
+\begin{nota}{NGFW or UTM?}
+The two terms overlap in today's products. Roughly: an NGFW is a \emph{firewall} made smarter (aware of applications and users), while a UTM is a \emph{bundle} of different security functions in one box, typical of small and medium companies. Like the three-legged firewall, a UTM concentrates everything in a single point of failure.
+\end{nota}
+
+
+\section{Honey pot / honey net}
+A \textbf{honey pot} is a way to \textbf{attract attackers} (see the figure below). The external network is protected by a firewall, which also contains the real DMZ. Besides it, there is a second DMZ, called the \textbf{decoy DMZ}, with a \textbf{honey pot}: \textit{an easily attackable machine}. The purpose is to attract attackers, and to monitor what they do, in order to \textbf{understand their behavior} and new kinds of attacks, or to collect malware. Antimalware manufacturers place honey pots all over the world just to collect new malware.
+
+A honey pot can also be placed inside the internal network, to detect internal users trying to attack the system. For example, a fake duplicate of the salary server can reveal whether someone tries to increase their own salary or to read someone else's.
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 39,trim = .5cm 1.5cm 1.3cm 3.8cm, clip, width = 0.65\textwidth]{\slides}
+	\includegraphics[width=\linewidth]{images/chapter5/ch5-honeypot.png}
+	\caption{Honey pot in a decoy DMZ, and an internal honey pot}
+\end{figure}
+
+\begin{nota}{honey nets and interaction levels}
+A \textbf{honey net} is a whole network of honey pots, which looks like a real network to the attacker. Honey pots are \emph{low-interaction} when they only emulate some services (cheap and safe, but easy to recognize), or \emph{high-interaction} when they are real systems (more realistic, but the attacker gets a real machine). In both cases the honey pot must be isolated and its outgoing traffic limited, so that it cannot become a launch pad for attacks against others. Since no legitimate user has any reason to contact a honey pot, any traffic towards it is suspicious by definition: this makes its alarms very reliable.
+\end{nota}
+
+
+\section{A prova di coglione}
+\sloppy
+
+\paragraph*{Il capitolo in una frase.} Un firewall è un muro tra reti con livelli di fiducia diversi che lascia passare solo il traffico autorizzato. Più in alto guarda nello stack, più è preciso e più è lento. Si combina in architetture con più linee di difesa e una DMZ, ma protegge solo i canali che blocca: per quelli aperti servono IDS, VPN e sicurezza applicativa.
+
+\paragraph*{In trenta secondi.}
+\begin{itemize}
+    \item \textbf{Direzione}: \emph{ingress} filtra le connessioni in entrata (quali servizi offro fuori), \emph{egress} quelle in uscita (che cosa fanno i miei utenti). Per UDP e ICMP la distinzione non ha senso: regole bidirezionali.
+    \item \textbf{Tre comandamenti} (Cheswick e Bellovin): unico punto di contatto, solo traffico autorizzato, firewall sicuro esso stesso. Politica consigliata: \textbf{whitelisting} (tutto ciò che non è permesso è vietato).
+    \item \textbf{Tecnologie}: packet filter (L3/L4, veloce, approssimativo), stateful (ricorda le connessioni), circuit gateway (L4, rifà le connessioni), application gateway (L7, preciso e lento), più cut-off proxy e stateful inspection a metà strada.
+    \item \textbf{Proxy}: \emph{forward} per l'egress (cache, autenticazione degli utenti), \emph{reverse} per l'ingress (terminazione TLS, load balancing, nasconde i server). Il \textbf{WAF} filtra HTTP (ModSecurity + OWASP CRS).
+    \item \textbf{Architetture}: packet filter $\to$ dual-homed gateway $\to$ screened host $\to$ screened subnet (con la \textbf{DMZ}) $\to$ three-legged firewall. Ognuna corregge il difetto della precedente.
+    \item \textbf{Oltre il firewall di rete}: firewall personale (vede il traffico in chiaro, filtra per processo), IDS (riconosce le intrusioni), IPS (le blocca da solo), NGFW (riconosce applicazioni e utenti), UTM (tutto in una scatola), honey pot (esca per attaccanti).
+\end{itemize}
+
+
+\subsection{Quale tecnologia guarda che cosa}
+\begin{center}
+\small
+\begin{tabular}{p{0.16\linewidth}p{0.1\linewidth}p{0.25\linewidth}p{0.17\linewidth}p{0.17\linewidth}}
+\hline
+\raggedright \textbf{Tecnologia} & \raggedright \textbf{Livello} & \raggedright \textbf{Che cosa guarda} & \raggedright \textbf{Modello client-server} & \raggedright \textbf{Prestazioni} \tabularnewline
+\hline
+\raggedright Packet filter statico & \raggedright L3/L4 & \raggedright ogni pacchetto da solo: indirizzi, porte, protocollo, flag & \raggedright mantenuto & \raggedright ottime \tabularnewline
+\hline
+\raggedright Packet filter stateful & \raggedright L3/L4 & \raggedright come sopra, più la tabella delle connessioni aperte & \raggedright mantenuto & \raggedright ottime \tabularnewline
+\hline
+\raggedright Cut-off proxy & \raggedright L4 & \raggedright fa da proxy solo all'apertura, poi lascia fare a un filtro stateful & \raggedright rotto solo all'apertura & \raggedright buone \tabularnewline
+\hline
+\raggedright Circuit gateway & \raggedright L4 & \raggedright connessioni TCP e datagrammi UDP, senza capire il contenuto (SOCKS) & \raggedright rotto (due connessioni) & \raggedright medie \tabularnewline
+\hline
+\raggedright Application gateway & \raggedright L7 & \raggedright comandi e dati dell'applicazione, con un proxy per ogni applicazione & \raggedright rotto & \raggedright basse \tabularnewline
+\hline
+\raggedright Stateful inspection & \raggedright L3--L7 & \raggedright filtro stateful che sbircia nel payload conoscendo i protocolli & \raggedright mantenuto & \raggedright buone \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+La regola da ricordare: \textbf{più si sale nello stack, più i controlli sono precisi e più si va piano}. E chi rompe il modello client-server protegge di più il server, ma diventa lui il bersaglio.
+
+
+\subsection{Progettare un firewall}
+\begin{itemize}
+    \item \textbf{Il compromesso}: più protezione vuol dire meno funzionalità. Ogni progetto è una via di mezzo.
+    \item \textbf{I tre comandamenti}:
+    \begin{enumerate}
+        \item il firewall è l'\textbf{unico punto di contatto} con l'esterno (un modem 4G su un PC interno lo aggira tutto);
+        \item passa \textbf{solo il traffico autorizzato}, quindi serve una lista precisa di protocolli, porte e nodi;
+        \item il firewall deve essere \textbf{sicuro esso stesso}: niente web server o database sulla stessa macchina, perché più software vuol dire più bug.
+    \end{enumerate}
+    \item \textbf{Whitelisting} (\emph{default deny}: ciò che non è permesso è vietato): più sicuro, più faticoso da gestire, \textbf{consigliato}. \textbf{Blacklisting} (\emph{default allow}: ciò che non è vietato è permesso): più comodo, ma una vulnerabilità resta aperta finché qualcuno non la scopre.
+\end{itemize}
+
+\paragraph*{I mattoni.} \textbf{Screening router} (filtra a livello rete), \textbf{bastion host} (sistema blindato e controllato, fatto apposta per essere attaccato), \textbf{application gateway} (proxy), \textbf{dual-homed gateway} (due schede di rete, routing disabilitato: passa solo ciò che il software decide).
+
+
+\subsection{Le tecnologie, una per una}
+\begin{itemize}
+    \item \textbf{Packet filter statico}: veloce, economico, indipendente dalle applicazioni. Ma è approssimativo (IP spoofing, frammentazione), difficile da configurare, non autentica gli utenti e non gestisce le porte dinamiche (FTP). Non ha memoria: l'unico indizio che un pacchetto è una risposta è il flag ACK, che si può falsificare.
+    \item \textbf{Packet filter stateful}: tiene una tabella delle connessioni aperte, fa passare subito i pacchetti già noti e legge comandi come \texttt{PORT} di FTP per aprire solo la porta giusta. Resta comunque a L3/L4.
+    \item \textbf{Circuit gateway}: il client fa l'handshake TCP con il gateway, il gateway ne fa uno pulito con il server; riassembla i pacchetti. Protegge il server dagli attacchi all'handshake e alla frammentazione, ma non guarda il contenuto. Esempio: \textbf{SOCKS} (porta 1080, il client deve supportarlo).
+    \item \textbf{Application gateway}: un proxy per ogni applicazione, che capisce i comandi. Regole fini e semplici (``solo GET e POST''), sicurezza massima, autenticazione del client; ma va scritto un proxy per ogni nuova applicazione, è lento (processi in user mode), non è trasparente e non vede dentro TLS se non lo termina. La configurazione corretta è lo \textbf{strong application proxy}, che controlla la semantica e non solo la sintassi.
+\end{itemize}
+
+\paragraph*{I proxy HTTP.}
+\begin{center}
+\small
+\begin{tabular}{p{0.16\linewidth}p{0.36\linewidth}p{0.36\linewidth}}
+\hline
+\raggedright & \raggedright \textbf{Forward proxy} & \raggedright \textbf{Reverse proxy} \tabularnewline
+\hline
+\raggedright Direzione & \raggedright egress: i clienti interni escono & \raggedright ingress: i clienti esterni entrano \tabularnewline
+\hline
+\raggedright Davanti a chi & \raggedright ai server di Internet & \raggedright ai server dell'azienda \tabularnewline
+\hline
+\raggedright A che cosa serve & \raggedright cache condivisa, autenticazione e autorizzazione degli utenti, siti e tipi di dati permessi & \raggedright nasconde i server veri, termina TLS (anche con HSM), bilancia il carico, cache, compressione, \emph{spoon feeding}, ispezione del contenuto \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+Il reverse proxy sta nella \textbf{DMZ}. Le soluzioni sono due: anche gli application server nella DMZ (\textbf{consigliata}: un attacco resta confinato nella DMZ, ma l'accesso ai dati interni deve riattraversare il firewall), oppure gli application server dentro, raggiunti dal proxy con una \textbf{VPN}.
+
+\paragraph*{WAF.} Un modulo dentro un proxy che controlla comandi, header e contenuto HTTP. Il più diffuso è \textbf{ModSecurity} (Apache, NGINX; dal 2024 gestito da OWASP), con le regole dell'\textbf{OWASP Core Rule Set} contro gli attacchi web più comuni (SQL injection, XSS\ldots).
+
+
+\subsection{Le architetture, come una storia}
+Ogni architettura nasce per correggere il difetto di quella prima.
+\begin{enumerate}
+    \item \textbf{Packet filter} (screening router): semplice ed economico, ma una sola linea di difesa a L3/L4, e il router è un \emph{single point of failure}. Insicuro.
+    \item \textbf{Dual-homed gateway}: dietro il router si mette un gateway con due schede e il routing spento. Due linee di difesa per tutto il traffico e indirizzi interni mascherati, ma è \textbf{rigido}: tutto viene controllato due volte, anche quando il secondo controllo non serve (la posta).
+    \item \textbf{Screened host}: il gateway diventa un bastion host \emph{a lato}, dentro la rete interna. Passa dal bastion solo ciò che lo richiede, il resto va dritto: più flessibile. Ma il packet filter torna a essere un \emph{single point of failure}, e la doppia difesa vale solo per ciò che passa dal bastion.
+    \item \textbf{Screened subnet}: il packet filter si divide in due (esterno e interno), e in mezzo nasce la \textbf{DMZ} con bastion e server pubblici. Due linee per tutto il traffico, tre per ciò che passa dal bastion; i due router devono essere di \textbf{produttori diversi}, perché lo stesso bug non li fermi entrambi. È la più sicura e la più costosa.
+    \item \textbf{Three-legged firewall}: per risparmiare, i due router e il gateway diventano moduli software in una sola macchina con tre schede (esterno, interno, DMZ). Stesse funzioni, gestione semplice, ma di nuovo un \emph{single point of failure}, per di più complesso. È quella più usata (con quattro o cinque ``gambe'' se le DMZ sono più d'una).
+\end{enumerate}
+
+\begin{center}
+\small
+\begin{tabular}{p{0.22\linewidth}p{0.32\linewidth}p{0.34\linewidth}}
+\hline
+\raggedright \textbf{Architettura} & \raggedright \textbf{Linee di difesa} & \raggedright \textbf{Punto debole} \tabularnewline
+\hline
+\raggedright Packet filter & \raggedright 1 & \raggedright il router \tabularnewline
+\hline
+\raggedright Dual-homed gateway & \raggedright 2 per tutto & \raggedright rigidità, collo di bottiglia \tabularnewline
+\hline
+\raggedright Screened host & \raggedright 2 via bastion, 1 per i servizi diretti & \raggedright il packet filter \tabularnewline
+\hline
+\raggedright Screened subnet & \raggedright 2 per tutto, 3 via bastion & \raggedright costo e complessità \tabularnewline
+\hline
+\raggedright Three-legged & \raggedright le stesse funzioni, in un solo nodo & \raggedright il nodo unico \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+
+\subsection{Quello che il firewall di rete non fa}
+\begin{itemize}
+    \item \textbf{Non vede dentro HTTPS}: per questo esistono il firewall \textbf{locale} (sul server) e \textbf{personale} (sul client), installati dove il traffico è in chiaro. Di solito sono packet filter, ma possono decidere \emph{quali processi} possono fare da client o da server, e così fermare un malware che prova a uscire. Vanno gestiti dalla sicurezza, non da chi installa i servizi.
+    \item \textbf{Non protegge i canali che lascia aperti}: è efficace al 100\% solo sui canali bloccati. Sui buchi nel muro servono VPN, IDS (o firewall ``semantico'') e sicurezza applicativa.
+\end{itemize}
+
+
+\subsection{IDS, IPS e gli altri}
+\paragraph*{IDS.} Riconosce chi usa un sistema senza autorizzazione (e, nei casi migliori, chi abusa dei propri privilegi), partendo da un'ipotesi: \textbf{il comportamento di chi attacca è diverso da quello degli utenti autorizzati}.
+\begin{itemize}
+    \item \textbf{Passivo}: cerca tracce note. Checksum crittografici dei file che non dovrebbero cambiare (Tripwire) e firme di attacchi conosciuti (pattern matching).
+    \item \textbf{Attivo}: impara il comportamento normale (\emph{learning}), lo osserva (\emph{monitoring}) e reagisce quando si supera una soglia (\emph{reaction}). Trova anche attacchi nuovi, ma produce \textbf{falsi positivi} (allarmi su attività innocenti) e \textbf{falsi negativi} (attacchi che passano): serve sempre una persona che controlli gli allarmi.
+    \item \textbf{HIDS} guarda dentro un nodo (log, strumenti del sistema operativo); \textbf{NIDS} guarda il traffico di rete.
+    \item \textbf{Componenti del NIDS}: i \emph{sensori} rilevano e generano eventi (e possono anche reagire, per esempio con un reset TCP); il \emph{director} li coordina e gestisce statistiche e firme; un sistema di messaggi autenticato, integro e affidabile li collega, meglio se su una rete separata.
+    \item \textbf{Dove mettere i sensori}: host sensor su ogni server della DMZ e sui sistemi interni critici; net sensor nella rete interna; un net sensor anche \emph{fuori} dal firewall, per sapere quanti tentativi ci sono.
+\end{itemize}
+
+\paragraph*{IPS.} IDS + firewall dinamico distribuito: quando arriva un allarme, blocca da solo quel tipo di traffico o isola un nodo. Veloce, ma \textbf{se l'IDS sbaglia, blocca traffico innocente}. Spesso IDS e IPS stanno in un unico prodotto (IDPS).
+
+\paragraph*{NGFW.} Riconosce l'\textbf{applicazione} qualunque sia la porta (chi fa passare altro sulla 443 viene scoperto), se può decifra e ricifra il traffico, e si integra con i sistemi di autenticazione (802.1X, Kerberos, Active Directory, LDAP): così le regole diventano \textbf{per utente} e \textbf{per applicazione}, non per indirizzo IP. Per decifrare HTTPS deve fare da man in the middle, con una CA aziendale installata sui client.
+
+\paragraph*{UTM.} Tanti prodotti in un'unica scatola (firewall, VPN, antimalware, ispezione dei contenuti, IDPS): meno sistemi, meno costi, gestione più semplice.
+
+\paragraph*{Honey pot.} Una macchina facile da attaccare, messa in una \textbf{DMZ esca}, per attirare gli attaccanti, studiarne il comportamento e raccogliere malware (lo fanno i produttori di antivirus in tutto il mondo). Dentro la rete interna serve a scoprire gli attaccanti interni: il finto server degli stipendi. Una \textbf{honey net} è una rete intera di honey pot.
+
+
+\subsection{Le coppie che si confondono sempre}
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.2\linewidth}p{0.48\linewidth}}
+\hline
+\raggedright \textbf{Questo\ldots} & \raggedright \textbf{\ldots non è questo} & \raggedright \textbf{La differenza} \tabularnewline
+\hline
+\raggedright Ingress & \raggedright Egress & \raggedright Connessioni aperte da fuori (quali servizi offro), contro connessioni aperte da dentro (che cosa fanno i miei utenti). \tabularnewline
+\hline
+\raggedright Whitelisting & \raggedright Blacklisting & \raggedright Tutto vietato salvo eccezioni (sicuro, consigliato), contro tutto permesso salvo eccezioni (comodo, insicuro). \tabularnewline
+\hline
+\raggedright Packet filter statico & \raggedright Stateful & \raggedright Ogni pacchetto da solo, contro pacchetti giudicati nel contesto della loro connessione. \tabularnewline
+\hline
+\raggedright Circuit gateway & \raggedright Application gateway & \raggedright Rifà le connessioni senza capire il contenuto, contro un proxy che capisce i comandi di una specifica applicazione. \tabularnewline
+\hline
+\raggedright Transparent proxy & \raggedright Strong application proxy & \raggedright Il client non deve configurare niente, contro un proxy che controlla la semantica e lascia passare solo alcuni comandi. \tabularnewline
+\hline
+\raggedright Forward proxy & \raggedright Reverse proxy & \raggedright Davanti ai clienti interni che escono (egress), contro davanti ai server interni che ricevono (ingress). \tabularnewline
+\hline
+\raggedright Bastion host & \raggedright Dual-homed gateway & \raggedright Il primo è un sistema blindato e controllato; il secondo è un sistema con due schede di rete e il routing spento. Un dual-homed gateway è spesso anche un bastion host. \tabularnewline
+\hline
+\raggedright Screened host & \raggedright Screened subnet & \raggedright Un solo packet filter e un bastion a lato, contro due packet filter con la DMZ in mezzo. \tabularnewline
+\hline
+\raggedright Screened subnet & \raggedright Three-legged firewall & \raggedright Le stesse funzioni, su più macchine contro su una sola: più sicura contro più economica. \tabularnewline
+\hline
+\raggedright Firewall locale & \raggedright Firewall personale & \raggedright Installato sul server, contro installato sul client. \tabularnewline
+\hline
+\raggedright IDS passivo & \raggedright IDS attivo & \raggedright Cerca tracce e firme di attacchi noti, contro impara il comportamento normale e segnala le anomalie. \tabularnewline
+\hline
+\raggedright HIDS & \raggedright NIDS & \raggedright Guarda dentro un nodo (log, sistema operativo), contro guarda il traffico di rete. \tabularnewline
+\hline
+\raggedright IDS & \raggedright IPS & \raggedright Rileva e avvisa, contro rileva e blocca da solo (e può bloccare innocenti). \tabularnewline
+\hline
+\raggedright Falso positivo & \raggedright Falso negativo & \raggedright Allarme senza attacco, contro attacco senza allarme. \tabularnewline
+\hline
+\raggedright NGFW & \raggedright UTM & \raggedright Un firewall che riconosce applicazioni e utenti, contro tante funzioni di sicurezza in un'unica scatola. \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+
+\subsection{Le frasi da portarsi a casa}
+\begin{itemize}
+    \item Il firewall controlla solo ciò che attraversa il confine, e solo se è l'unico confine.
+    \item Whitelisting: ciò che non è permesso è vietato.
+    \item Più si sale nello stack, più i controlli sono precisi e più si va piano.
+    \item Rompere il modello client-server protegge il server, ma rende il proxy un bersaglio.
+    \item L'unico proxy corretto è lo strong application proxy.
+    \item I server pubblici stanno nella DMZ, sempre.
+    \item Due router uguali sono un router solo: devono essere di produttori diversi.
+    \item Il three-legged firewall è il più usato perché costa poco, non perché sia il più sicuro.
+    \item Il firewall è efficace al 100\% solo sui canali che blocca; sui buchi servono VPN, IDS e sicurezza applicativa.
+    \item Un IDS che si basa sulle statistiche sbaglia, in un senso o nell'altro: serve una persona che legga gli allarmi.
+    \item Un IPS che sbaglia blocca traffico innocente.
+    \item Per un NGFW conta l'applicazione, non la porta.
+\end{itemize}
+\fussy

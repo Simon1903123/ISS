@@ -1,0 +1,52 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\begin{document}
+\begin{tikzpicture}
+  \node[netcloud] (net) at (0,0) {Internet};
+  \node[router, right=12mm of net] (r) {PF};
+  \node[note, below=1mm of r] {screening\\router};
+  \node[fw, right=14mm of r, minimum height=16mm, text width=22mm] (gw) {\textbf{dual-homed}\\\textbf{gateway}\\[1mm]{\footnotesize routing disabled}};
+  \node[circle, fill=lc, inner sep=1.6pt] (nic1) at (gw.west) {};
+  \node[circle, fill=lc, inner sep=1.6pt] (nic2) at (gw.east) {};
+  \node[note, below left=0.3mm and 0.3mm of nic1] {NIC 1};
+  \node[note, below right=0.3mm and 0.3mm of nic2] {NIC 2};
+  \node[host, right=20mm of gw, yshift=10mm] (h1) {host};
+  \node[host, below=3mm of h1] (h2) {host};
+  \node[host, below=3mm of h2] (h3) {server};
+  \begin{scope}[on background layer]
+    \node[zone=intc, fit=(h1)(h3), inner xsep=14pt] (int) {};
+    \draw[link] ($(h1.west)+(-3.5mm,4mm)$) -- ($(h3.west)+(-3.5mm,-4mm)$);
+    \foreach \h in {h1,h2,h3} \draw[link] (\h.west) -- ++(-3.5mm,0);
+  \end{scope}
+  \node[zlabel, above=1mm of int] {Internal network};
+  \draw[link] (net.east) -- (r.west);
+  \draw[link] (r.east) -- (nic1);
+  \draw[link] (nic2) -- ($(h2.west)+(-3.5mm,0)$);
+  \node[note, below=8mm of gw] {\textbf{1st line}: packet filter (L3/L4); \textbf{2nd line}: gateway (circuit/application level)\\all traffic is checked twice: secure, can mask internal addresses, but inflexible};
+\end{tikzpicture}
+\end{document}

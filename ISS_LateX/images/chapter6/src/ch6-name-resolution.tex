@@ -1,0 +1,72 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}[atk/.style={circle, fill=badc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.6mm}]
+  % client host
+  \node[box, text width=22mm] (app) at (0,2.2) {applications};
+  \node[box, text width=22mm, fill=extc] (sw) at (0,1.0) {name switch};
+  \node[box, text width=22mm] (loc) at (-1.4,-0.4) {local data\\{\footnotesize \texttt{/etc/hosts}}};
+  \node[box, text width=22mm] (res) at (1.4,-0.4) {resolver\\{\footnotesize (DNS client)}};
+  \begin{scope}[on background layer]
+    \node[zone=intc, fit=(app)(loc)(res), inner sep=7pt] (host) {};
+  \end{scope}
+  \node[zlabel, above=1mm of host] {client host (OS)};
+  \draw[msg] (app) -- (sw); \draw[msg] (sw) -- (loc); \draw[msg] (sw) -- (res);
+  % servers
+  \node[box, fill=extc, text width=24mm] (cache) at (5.8,-0.4) {caching server\\{\footnotesize (recursive)}};
+  \node[box, text width=26mm] (master) at (10.4,1.0) {zone master\\{\footnotesize (primary)}};
+  \node[box, text width=26mm] (slave) at (10.4,-1.8) {zone slaves\\{\footnotesize (secondary)}};
+  \node[box, fill=lc!8, text width=18mm, font=\sffamily\footnotesize] (zf) at (10.4,-0.4) {zone file};
+  \node[host, text width=18mm] (adm) at (10.4,2.7) {administrator};
+  \node[host, text width=20mm] (dyn) at (6.0,2.4) {DHCP clients\\{\footnotesize (dynamic update)}};
+  \draw[msg] (res) -- node[above, note] {query} (cache);
+  \draw[msg] (cache) -- (master); \draw[msg] (cache) -- (slave);
+  \draw[msg] (master) -- (zf);
+  \draw[msg] ($(master.east)+(0,-0.1)$) to[out=-30, in=30] node[right, note] {zone transfer} ($(slave.east)+(0,0.1)$);
+  \draw[msg] (adm) -- (master);
+  \draw[msg, dashed] (dyn) -- (master);
+  % attack points
+  \node[atk] at ($(loc.south west)+(0.1,0)$) {1};
+  \node[atk] at ($(sw.north east)+(0,0)$) {2};
+  \node[atk] at ($(res)!0.5!(cache)+(0,-0.35)$) {3};
+  \node[atk] at ($(cache.south east)+(0,0)$) {4};
+  \node[atk] at ($(zf.north east)+(0,0)$) {5};
+  \node[atk] at ($(dyn)!0.55!(master)+(0,0.3)$) {6};
+  \node[atk] at ($(master.east)+(0.9,-0.9)$) {7};
+  \node[note, align=left, anchor=north west] at (-2.6,-2.0) {%
+    \textbf{1} corruption of local data \quad \textbf{2} unauthorized configuration of name switch / resolver\\
+    \textbf{3} server impersonation (resolver $\leftrightarrow$ server, caching server $\leftrightarrow$ zone servers) \quad \textbf{4} cache poisoning\\
+    \textbf{5} corruption of the zone file \quad \textbf{6} unauthorized dynamic updates \quad \textbf{7} impersonation in the zone transfer};
+\end{tikzpicture}
+\end{document}

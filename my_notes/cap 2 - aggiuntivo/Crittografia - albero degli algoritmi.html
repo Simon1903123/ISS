@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crittografia - albero degli algoritmi</title>
+<meta name="claude:search" content="Albero interattivo di tutti gli argomenti e gli algoritmi di un capitolo di crittografia: simmetrica, asimmetrica, hash, MAC, authenticated encryption, firma digitale e certificati. Si aprono e chiudono i rami, si clicca un algoritmo per leggerne una scheda breve, si cerca per nome e c'è una modalità ripasso. Sembra una mappa mentale orizzontale su fondo azzurro ghiaccio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e3f2f8);--soft:light-dark(#4a6470,#9fbfcc);--card:light-dark(#ffffff,#0c3242);--line:light-dark(#a9cbd8,#24536a);--acc:#ff2e7e;--fld:light-dark(#c8e6f0,#0a2c3b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Space Grotesk',Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:20px clamp(16px,3vw,32px) 14px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:clamp(28px,4vw,40px)}
+header p{margin:6px 0 0;color:var(--soft);font-size:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl input{height:44px;width:min(260px,100%);padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:16px}
+.ctl button{height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;font-weight:600}
+.ctl button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#cnt{font-size:13px;color:var(--soft);min-width:70px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--soft);padding:0 clamp(16px,3vw,32px) 10px}
+.leg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--c)}
+</style>
+<header>
+<div>
+<h1>Crittografia: l'albero degli algoritmi</h1>
+<p>Capitolo 2 · clicca un nodo per aprirlo e leggerne la scheda · i numeri di pagina rimandano al PDF riassuntivo</p>
+</div>
+<div class="ctl">
+<input id="q" type="search" placeholder="Cerca: GCM, Kyber, SHA…" aria-label="Cerca un algoritmo">
+<span id="cnt" aria-live="polite"></span>
+<button id="all" type="button">Espandi tutto</button>
+<button id="none" type="button">Comprimi</button>
+<button id="rev" type="button" aria-pressed="false">Modalità ripasso</button>
+</div>
+</header>
+<div class="leg" aria-label="Legenda delle etichette">
+<span style="--c:#1f6fd1">consigliato / standard</span>
+<span style="--c:#e07a00">obsoleto o da non usare</span>
+<span style="--c:#d81b3c">rotto</span>
+<span style="--c:#8a9aa3">solo citato, solo slide, vecchio</span>
+</div>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0;border-top:1px solid var(--line)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#wrap{overflow:auto;height:calc(100vh - 150px);min-height:480px;background:var(--fld)}
+@media(max-width:900px){#wrap{height:62vh}}
+#tree{position:relative;margin:24px}
+#links{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+#links path{fill:none;stroke:var(--line);stroke-width:1.6}
+.nd{position:absolute;width:208px;height:30px;display:flex;align-items:center;gap:7px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:13px;font-weight:500;text-align:left;white-space:nowrap}
+.nd .dt{width:9px;height:9px;border-radius:50%;flex:none;background:var(--a)}
+.nd .lb{overflow:hidden;text-overflow:ellipsis;flex:1}
+.nd .bd{font-size:11px;font-weight:700;color:var(--soft);flex:none}
+.nd .tg{width:7px;height:7px;border-radius:50%;flex:none;background:var(--t)}
+.nd.d0{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.nd.d1{font-weight:700;border-color:var(--a);border-width:2px}
+.nd.sel{box-shadow:0 0 0 3px var(--acc)}
+.nd.hit{background:#ffe3ee;color:#5a0024}
+:root[data-theme=dark] .nd.hit{background:#5a0024;color:#ffe3ee}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .nd.hit{background:#5a0024;color:#ffe3ee}}
+#pan{padding:22px 22px 30px;border-left:1px solid var(--line);overflow:auto;height:calc(100vh - 150px);min-height:480px}
+@media(max-width:900px){#pan{height:auto;border-left:0;border-top:1px solid var(--line)}}
+#pan .bc{font-size:13px;color:var(--soft);margin-bottom:8px}
+#pan h2{font-size:32px;margin-bottom:10px}
+#pan .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;font-size:13px}
+.pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;color:#fff;background:var(--t)}
+.pg{color:var(--soft)}
+#pan .tx{font-size:16px;line-height:1.6}
+#pan .tx b{font-weight:700}
+#pan .show{height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;font-weight:700;cursor:pointer}
+#pan h3{font-size:13px;font-weight:600;color:var(--soft);margin:20px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:4px 11px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:13px}
+.hint{font-size:13px;color:var(--soft);margin-top:18px}
+</style>
+<main>
+<div id="wrap"><div id="tree"><svg id="links" aria-hidden="true"></svg></div></div>
+<aside id="pan" aria-live="polite"></aside>
+</main>
+
+<script>
+{
+const TAG={std:['Standard','#1f6fd1'],obs:['Obsoleto','#e07a00'],no:['Da non usare','#e07a00'],rotto:['Rotto','#d81b3c'],slide:['Solo nelle slide','#8a9aa3'],cit:['Solo citato','#8a9aa3'],old:['Vecchio','#8a9aa3']};
+const AREA=['#5b7684','#1f6fd1','#ff2e7e','#0f8f7a','#7a4fd6','#b06a00'];
+const N=(n,o,c)=>Object.assign({n,c:c||[]},o);
+
+const root=N('Crittografia',{d:'Capitolo 2, <b>Cryptographic techniques for cybersecurity</b>. Sei aree: fondamenti, simmetrica, asimmetrica, integrità, firma e certificati, scelte pratiche. Apri un\'area per vedere famiglie e algoritmi.'},[
+ N('Fondamenti',{p:'1',d:'Le regole di base valide per tutti gli algoritmi: dove deve stare la sicurezza, quanto devono essere lunghe le chiavi e l\'operazione su cui si costruisce quasi tutto.'},[
+  N('Principio di Kerckhoffs',{p:'1',d:'(1883) La sicurezza deve stare <b>solo nelle chiavi</b>; l\'algoritmo si considera pubblico. Vale se le chiavi sono segrete, gestite da sistemi fidati e abbastanza lunghe. Pubblicare l\'algoritmo aiuta: più analisi, più difetti trovati.'}),
+  N('Security through obscurity',{t:'no',a:'STO',p:'1',d:'Proteggere il sistema senza dire come. Da sola <b>non è sicurezza</b>: appena qualcuno scopre il meccanismo, crolla. I militari la usano solo come strato aggiuntivo sopra un algoritmo forte.'}),
+  N('Lunghezza delle chiavi',{p:'1',d:'Unico attacco possibile se Kerckhoffs è rispettato: la <b>forza bruta</b>, ~2<sup>N</sup> tentativi. Minimi di oggi: simmetrica <b>128</b>, RSA/DH/DSA <b>2048</b>, curve ellittiche <b>256</b>. Chiave doppia: simmetrica a metà velocità, asimmetrica da 4 a 10 volte più lenta.'}),
+  N('XOR',{p:'2',d:'Uscite metà 0 e metà 1: non altera la casualità. Rifare lo XOR con lo stesso valore riporta il dato (A ⊕ B ⊕ B = A). È il mattone di CBC, CTR e degli algoritmi stream.'})
+ ]),
+ N('Simmetrica',{p:'2–4',d:'Una sola chiave, uguale per chi cifra e chi decifra. <b>Veloce</b>: si usa per cifrare i dati. Il problema è distribuire le chiavi.'},[
+  N('Algoritmi a blocchi',{p:'2',d:'Cifrano un blocco di bit di lunghezza fissa alla volta. Per dati di lunghezza qualsiasi servono i <b>modi d\'uso</b>.'},[
+   N('DES',{t:'obs',p:'2',d:'Chiave 64 bit = <b>56 effettivi</b> + 8 di parità, blocco 64. Anni \'70, pensato per hardware dedicato (XOR e shift economici, permutazioni costose in software). FIPS 46/2. Oggi si rompe con la forza bruta.'}),
+   N('Doppio DES',{t:'no',a:'2DES meet-in-the-middle',p:'2',d:'Cifrare due volte non raddoppia la sicurezza: il <b>meet-in-the-middle</b> attacca le due metà separatamente e si incontra nel valore intermedio. Costo 2<sup>N+1</sup> invece di 2<sup>2N</sup>: +1 bit.'}),
+   N('3DES',{a:'triple DES TDES EDE',p:'2',d:'DES tre volte in schema <b>EDE</b> (con chiavi uguali torna DES). <b>2 chiavi</b>: 112 bit, ma 56 se l\'attaccante ha 2<sup>59</sup> B di memoria (K1 apre e chiude). <b>3 chiavi</b>: 112, non 168, per il meet-in-the-middle. FIPS 46/3, ANSI X9.52.'}),
+   N('AES',{t:'std',a:'Rijndael',p:'2',d:'Rijndael, vincitore del concorso USA (2000), FIPS-197 (2001). Chiave <b>128/192/256</b>, blocco <b>128</b>. Lo stato dell\'arte; adottato davvero dopo il 2010.'}),
+   N('RC5',{t:'cit',p:'2',d:'Citato come esempio di perché esistono tanti algoritmi: rende al meglio quando il blocco è il doppio della parola della CPU (CPU a 64 bit → blocco 128).'})
+  ]),
+  N('Modi d\'uso',{p:'3',d:'Un modo <b>non è un algoritmo</b>: si scrive sempre algoritmo + chiave + modo, es. <b>AES-128-CBC</b>. Tre casi: dati più lunghi di un blocco, ultimo blocco incompleto, dati più piccoli di un blocco.'},[
+   N('Dati più lunghi di un blocco',{p:'3',d:'Si dividono i dati in blocchi e li si cifra uno dopo l\'altro.'},[
+    N('ECB',{t:'no',a:'Electronic Code Book',p:'3',d:'Ogni blocco cifrato <b>da solo</b>. Blocchi uguali → cifrati uguali (attacco a dizionario, es. header Word); i blocchi si possono scambiare senza che si noti. Un errore rovina un blocco. Mai usarlo.'}),
+    N('CBC',{t:'std',a:'Cipher Block Chaining IV',p:'3',d:'Ogni blocco va in <b>XOR con il cifrato precedente</b> prima di essere cifrato; il primo con l\'<b>IV</b> (casuale, mai riusato, può viaggiare in chiaro). Blocchi uguali → cifrati diversi. Un errore in C1 rovina P1 e P2.'})
+   ]),
+   N('Ultimo blocco incompleto',{p:'3',d:'Quando i dati non sono multipli del blocco: o si riempie l\'ultimo blocco (padding) o si ruba un pezzo del penultimo (CTS).'},[
+    N('Padding',{p:'3',d:'Si aggiungono byte fino a un multiplo del blocco. Il cifrato si allunga. Se i dati sono già multipli, si aggiunge un blocco intero. Controllo minimo di integrità: chiave sbagliata o dati manomessi → padding incoerente.'},[
+     N('Byte nulli',{p:'3',d:'Solo se la lunghezza dei dati è nota a parte (es. stringhe C, che finiscono con 0).'}),
+     N('Bit 1 poi zeri',{p:'3',d:'Metodo del DES originale: un bit a 1 e poi tutti 0.'}),
+     N('0x80 poi 0x00',{p:'3',d:'Un byte 0x80 seguito da byte 0x00.'}),
+     N('Ultimo byte = L',{p:'3',d:'Il metodo più diffuso: l\'ultimo byte dice quanti byte di padding ci sono. Gli altri valgono: <b>00</b> (Schneier), <b>L</b> (SSL/TLS), <b>casuali</b> (SSH2: dati uguali → cifrati diversi), <b>01 02 03…</b> (IPsec/ESP) o L−1.'})
+    ]),
+    N('CTS',{a:'Ciphertext Stealing',p:'3',d:'Niente padding: il cifrato è <b>lungo quanto il chiaro</b> (dischi, smartphone). Il penultimo cifrato si divide in head e tail; l\'ultimo blocco si completa con la tail; gli ultimi due blocchi si trasmettono <b>scambiati</b>.'})
+   ]),
+   N('Dati più piccoli di un blocco',{p:'4',d:'Es. un byte alla volta: il padding sprecherebbe troppo. Si usa il cifrario per generare una maschera.'},[
+    N('CTR',{t:'std',a:'counter mode',p:'4',d:'Si cifra il registro <b>nonce + contatore</b> e se ne mette un byte in XOR con il dato. Niente padding, <b>accesso diretto</b> a ogni byte, la decifratura usa enc. Contatori sincronizzati: cancellare un messaggio rompe la sincronia. Di fatto un algoritmo stream.'}),
+    N('CFB',{t:'cit',a:'Cipher Feedback',p:'4',d:'Nominato nelle slide 16 e 23 insieme a OFB e CTR, ma mai spiegato.'}),
+    N('OFB',{t:'cit',a:'Output Feedback',p:'4',d:'Nominato nelle slide 16 e 23 insieme a CFB e CTR, ma mai spiegato.'})
+   ])
+  ]),
+  N('Algoritmi stream',{p:'4',d:'Un bit o un byte alla volta. Un generatore, avviato da un <b>seme</b> (di fatto la chiave), produce il <b>keystream</b>, che va in XOR con i dati. Velocissimi; se si cancella un pezzo di cifrato si desincronizzano.'},[
+   N('One-time pad',{p:'4',d:'Keystream <b>veramente casuale</b>, lungo quanto il messaggio e usato una volta sola. L\'unico algoritmo ideale, ma la chiave va scambiata in segreto ed è lunga quanto tutti i dati: impraticabile.'}),
+   N('RC4',{t:'old',p:'4',d:'Algoritmo stream di vecchia generazione, citato come esempio.'}),
+   N('SEAL',{t:'old',p:'4',d:'Algoritmo stream di vecchia generazione, citato come esempio.'}),
+   N('Salsa20',{p:'4',d:'Di Bernstein. Chiave 128 o 256, operazioni <b>ARX</b> a 32 bit, 20 round. Il contatore è un input: accesso diretto a ogni blocco. Salsa20/12 e /8: meno round, più veloci, meno sicuri.'}),
+   N('ChaCha20',{t:'std',p:'4',d:'Salsa20 con più diffusione, più veloce su alcune CPU. IETF RFC 8439: nonce 96 bit, contatore 32 → max <b>256 GB</b>. Usato da Chrome su Android, OpenSSH, /dev/urandom.'})
+  ]),
+  N('Distribuire le chiavi',{p:'4',d:'Una chiave per ogni coppia: <b>N(N−1)/2</b> chiavi (100 utenti → 4950). Una chiave di gruppo fa leggere a tutti anche i messaggi altrui. Si consegnano fuori banda (OOB) o con l\'asimmetrica.'})
+ ]),
+ N('Asimmetrica',{p:'5–6',d:'Una coppia di chiavi: <b>pubblica</b> (PK) e <b>privata</b> (SK). Ciò che cifra una lo decifra solo l\'altra. Lenta: si usa per scambiare chiavi segrete e per firmare.'},[
+  N('Due usi della coppia',{p:'5',d:'Cifrare con la privata del mittente = <b>firma</b>; cifrare con la pubblica del destinatario = <b>riservatezza senza segreti condivisi</b>.'},[
+   N('Firma (idea)',{p:'5',d:'X cifra con SK.X; chiunque decifra con PK.X, quindi non è segreto, ma prova che l\'ha scritto X. Per i messaggi lunghi si cifra solo il digest (firma vera a pag. 10).'}),
+   N('Riservatezza',{p:'5',d:'Si cifra con PK.Y: solo Y, che ha SK.Y, può decifrare. Niente chiave da scambiare, ma lento su messaggi grandi.'})
+  ]),
+  N('RSA',{a:'Rivest Shamir Adleman',p:'5',d:'Basato sul <b>prodotto di due primi</b>: trovarne i fattori è difficile. Firma <b>e</b> riservatezza. N = P×Q, chiavi (N, E) e (N, D). Una sola operazione, cifra o decifra a seconda della chiave. Brevetto USA scaduto nel 2000.'},[
+   N('Twinkle',{p:'5',d:'Computer elettro-ottico di Shamir per il setaccio della fattorizzazione: 2–3 ordini di grandezza più veloce di un PC, circa 5000 $. Mai mostrato.'}),
+   N('Twirl',{p:'5',d:'Dispositivo VLSI per il Number Field Sieve: romperebbe <b>RSA-1024 in un anno</b> con qualche decina di milioni di $. Mai costruito.'}),
+   N('Calcolatrici TI-83+',{t:'rotto',a:'RSA-512',p:'5',d:'Firmware firmato con <b>RSA-512</b>, fattorizzata nel 2009 in 73 giorni su un PC dual-core. Ora chiunque modifica il firmware.'})
+  ]),
+  N('DSA',{a:'DSS FIPS-186',p:'5',d:'Standard NIST per la firma (DSS, FIPS-186). Basato sul <b>logaritmo discreto</b>. <b>Solo firma</b>: ha una compressione con perdita, il testo non si recupera (scelta voluta dal governo USA).'}),
+  N('ElGamal',{p:'5',d:'Stesso principio del DSA (logaritmo discreto), ma per la <b>riservatezza</b> senza segreti condivisi.'}),
+  N('Scambio di chiavi',{p:'6',d:'Come due parti ottengono la stessa chiave segreta senza mandarla in chiaro.'},[
+   N('Busta digitale',{a:'key distribution',p:'6',d:'X genera una chiave simmetrica K e la cifra con la <b>pubblica di Y</b>; poi solo simmetrica. Risolve distribuzione e lentezza insieme. Limite: decide tutto X.'}),
+   N('Diffie-Hellman',{a:'DH key agreement',p:'6',d:'<b>Key agreement</b>: p e g pubblici, ognuno sceglie un segreto (x, y) e manda g<sup>x</sup> o g<sup>y</sup> mod p; entrambi ottengono g<sup>xy</sup> mod p. Resiste allo sniffing. Primo algoritmo a chiave pubblica, brevetto libero dal 1997.'},[
+    N('MITM attivo',{t:'no',a:'man in the middle',p:'6',d:'Z intercetta A e B e manda a entrambi g<sup>z</sup>: Alice e Bob hanno ognuno una chiave con Z, che legge e modifica tutto. Possibile perché i valori non sono autenticati.'}),
+    N('Authenticated DH (MQV)',{a:'Menezes Qu Vanstone',p:'6',d:'Rimedio al MITM: autenticare i valori DH, con certificati o con MQV. In HTTPS il server firma il suo valore DH con la sua chiave privata.'})
+   ])
+  ]),
+  N('Curve ellittiche',{a:'ECC',p:'6',d:'Operazioni sui <b>punti di una curva</b>: logaritmo discreto più difficile, chiavi circa <b>10 volte più corte</b> a parità di sicurezza. Quasi tutti gli algoritmi hanno la versione EC, <b>RSA no</b>.'},[
+   N('ECDSA',{p:'6',d:'Firma su curva ellittica: digest con un hash normale, firma = coppia di scalari. Richiede un <b>nonce casuale</b> per ogni firma: Sony PS3 usava un numero fisso e si è fatta ricavare la chiave privata.'}),
+   N('ECDH',{a:'EC-DH',p:'6',d:'Diffie-Hellman su curva: Alice manda x·G, Bob y·G; la chiave è xy·G. Solo moltiplicazioni di un punto per uno scalare.'}),
+   N('ECMQV',{p:'6',d:'Key agreement autenticato su curva ellittica (la versione EC di MQV).'}),
+   N('ECIES',{p:'6',d:'Distribuzione di chiavi: genera una chiave simmetrica (es. AES-128) e dà al ricevente ciò che serve per ricalcolarla con la sua pubblica.'})
+  ])
+ ]),
+ N('Integrità',{p:'7–9',d:'Poter <b>rilevare</b> le modifiche (non impedirle). Esercito UK: riservatezza nel 10% delle comunicazioni, integrità nel 100%. Un messaggio integro è anche autentico.'},[
+  N('Funzioni di hash',{p:'7',d:'Riassunto a lunghezza fissa (<b>digest</b>): veloce, non invertibile, resistente alle collisioni. Funzione base f applicata a catena ai blocchi, partendo da un IV <b>fisso</b>. Senza chiave: chiunque può ricalcolarlo.'},[
+   N('SHA-1',{t:'rotto',p:'7',d:'Digest da 160 bit. <b>Rotto</b>: da non usare mai più. Andava bilanciato con Skipjack-80.'}),
+   N('SHA-2',{t:'std',a:'SHA-256 SHA-512',p:'7',d:'Struttura di SHA-1 con digest più lunghi; il più usato oggi. <b>SHA-256</b> (parole a 32 bit) e <b>SHA-512</b> (a 64 bit). Potrebbe presto non bastare, proprio per la struttura ereditata.'}),
+   N('SHA-3',{t:'std',a:'Keccak FIPS-202',p:'7',d:'Concorso vinto da <b>Keccak</b> (2012), FIPS-202. Design elegante, più veloce in hardware. SHA3-224/256/384/512 più versioni a lunghezza variabile.'},[
+    N('cSHAKE',{p:'7',d:'Variante con parametri personalizzabili (NIST SP 800-185).'}),
+    N('KMAC',{p:'7',d:'Digest con chiave basato su SHA-3 (NIST SP 800-185).'}),
+    N('TupleHash',{p:'7',d:'Hash di una sequenza di valori in cui conta l\'ordine (NIST SP 800-185).'}),
+    N('ParallelHash',{p:'7',d:'Sfrutta il parallelismo delle CPU moderne (NIST SP 800-185).'})
+   ]),
+   N('Paradosso del compleanno',{a:'birthday',p:'7',d:'Con 23 persone c\'è più del 50% di probabilità di un compleanno in comune. Un digest da N bit diventa insicuro dopo circa <b>2<sup>N/2</sup></b> digest. Quindi SHA-256 va con AES-128, SHA-512 con AES-256.'})
+  ]),
+  N('KDF',{a:'Key Derivation Function',p:'7',d:'Derivare una chiave da una password: K = KDF(password, salt, iterazioni). Il <b>salt</b> impedisce i precalcoli, le <b>iterazioni</b> rallentano l\'attaccante.'},[
+   N('PBKDF2',{a:'WPA2',p:'7',d:'RFC 2898: SHA-1, salt ≥ 64 bit, ≥ 1000 iterazioni. In <b>WPA2</b>: HMAC-SHA1, salt = SSID, 4096 iterazioni. Debole contro GPU e ASIC (poca RAM richiesta).'}),
+   N('HKDF',{p:'7',d:'RFC 5869: KDF basata su HMAC.'}),
+   N('Argon2',{t:'std',p:'7',d:'Vincitore della Password Hashing Competition (2015): richiede <b>molta memoria</b>, quindi resiste a GPU e ASIC.'}),
+   N('Balloon hashing',{p:'7',d:'Alternativa memory-hard indicata in NIST SP 800-63B (2021).'})
+  ]),
+  N('MAC',{a:'MIC keyed digest',p:'8',d:'Digest calcolato con una <b>chiave segreta</b>: integrità e autenticazione, ma <b>niente non ripudio</b> (anche il ricevente ha la chiave). MIC (reti) = MAC (applicazioni).'},[
+   N('Keyed digest',{p:'8',d:'digest(K, M): il ricevente lo ricalcola e confronta. Una sola operazione e pochi byte: il modo più veloce per integrità e autenticazione.'}),
+   N('HMAC',{t:'std',a:'RFC 2104',p:'8',d:'RFC 2104: costruisce un MAC da <b>qualsiasi hash</b>. Doppio hash con la chiave mescolata a <b>ipad</b> (0x36) e <b>opad</b> (0x5C). Chiave mai più corta dell\'output. Il MAC più usato.'}),
+   N('CBC-MAC',{p:'8',d:'MAC fatto con un cifrario: CBC con <b>IV nullo</b>, l\'ultimo blocco è il MAC. Sicuro <b>solo con lunghezza fissa</b>: con lunghezza variabile si costruiscono messaggi falsi con MAC valido.'},[
+    N('DAA',{a:'Data Authentication Algorithm',p:'8',d:'Data Authentication Algorithm: la versione migliore di CBC-MAC con DES (FIPS 113, ANSI X9.17).'}),
+    N('CMAC / OMAC',{p:'8',d:'Varianti di CBC-MAC sicure anche con messaggi di lunghezza variabile.'})
+   ]),
+   N('Poly1305',{t:'slide',p:'8',d:'MAC di Bernstein (2005) in TLS 1.3 e SSH: polinomio valutato in un punto segreto modulo 2<sup>130</sup> − 5, tag da 128 bit. Tempo costante. <b>Mai riusare la chiave</b>.'}),
+   N('MID',{a:'Message IDentifier replay',p:'8',d:'Message IDentifier: identificativo unico nel messaggio contro i <b>replay attack</b>.'})
+  ]),
+  N('Riservatezza + integrità',{p:'9',d:'Cifrare e proteggere l\'integrità insieme: combinando cifratura e MAC (due chiavi) oppure con l\'authenticated encryption (una chiave).'},[
+   N('Combinazioni K1 + K2',{p:'9',d:'Cifratura simmetrica con K1 e MAC con K2. Combinare male algoritmi sicuri può dare un risultato insicuro.'},[
+    N('Authenticate-and-encrypt',{t:'no',a:'A&E SSH',p:'9',d:'enc(K1, p) ‖ mac(K2, p). Integrità verificabile solo dopo aver decifrato (DoS); il MAC sul chiaro può far trapelare informazioni. Usato da <b>SSH</b>.'}),
+    N('Authenticate-then-encrypt',{a:'AtE TLS',p:'9',d:'enc(K1, p ‖ mac(K2, p)). Si decifra prima di verificare, ma il MAC è cifrato. Usato da <b>TLS/SSL fino alla 1.2</b>; sicuro solo con CBC o stream.'}),
+    N('Encrypt-then-authenticate',{t:'std',a:'EtA IPsec',p:'9',d:'enc(K1, p) ‖ mac(K2, enc(K1, p)). Un cifrato alterato si scopre <b>senza decifrare</b>. Usato da <b>IPsec</b>; nel MAC vanno anche IV e nomi degli algoritmi.'})
+   ]),
+   N('Authenticated encryption',{a:'AE',p:'9',d:'Riservatezza, integrità e autenticazione in <b>un\'unica operazione</b> con una chiave. Verifica l\'integrità prima di decifrare: contrasta padding oracle e decryption oracle.'},[
+    N('IGE',{a:'Infinite Garble Extension',p:'9',d:'Infinite Garble Extension: come CBC, ma un blocco modificato rovina <b>tutti</b> i successivi. L\'ultimo blocco ha un contenuto fisso e fa da tag.'}),
+    N('AEAD',{a:'RFC 5116 associated data',p:'9',d:'RFC 5116: separa l\'<b>header</b> (associated data, solo integro) dal <b>payload</b> (anche cifrato), con un nonce contro i replay. ISO/IEC 19772: OCB 2.0, AESKW, CCM, EAX, Encrypt-then-MAC, GCM.'},[
+     N('GCM',{t:'std',a:'Galois Counter Mode',p:'9',d:'CTR per cifrare + <b>GHASH</b> sul cifrato per il tag, in <b>un passaggio</b>. Parallelizzabile, il più diffuso (TLS, OpenSSL). IV da 96 bit, tag fino a 128. Solo blocco 128.'}),
+     N('CCM',{a:'Counter CBC-MAC',p:'9',d:'Prima <b>CBC-MAC</b> sul chiaro, poi CTR su testo e tag: <b>due passaggi</b>, offline, il più lento. Wi-Fi 802.11i, ZigBee (CCM*), TLS 1.3.'}),
+     N('OCB 2.0',{p:'9',d:'Un passaggio, il più veloce, ma brevettato: poco usato (ora libero, tranne usi militari).'}),
+     N('EAX',{p:'9',d:'Due passaggi, lento ma piccolo (usa solo il blocco di cifratura): adatto a sistemi vincolati.'},[
+      N('EAX′',{t:'rotto',a:'ANSI C12.22',p:'9',d:'Variante per i contatori elettrici (ANSI C12.22): <b>rotta</b>, perché ANSI aveva tolto la prova formale per risparmiare poche cifrature e 40 byte.'})
+     ]),
+     N('AESKW',{t:'cit',p:'9',d:'Nell\'elenco dei sei modi ISO/IEC 19772, senza altri dettagli.'}),
+     N('ChaCha20-Poly1305',{t:'slide',p:'9',d:'Il blocco 0 di ChaCha20 genera la chiave usa e getta di Poly1305; il testo si cifra dal blocco 1; il tag copre AD, cifrato e lunghezze.'})
+    ]),
+    N('ASCON',{p:'9',d:'Vincitore NIST Lightweight Cryptography (2023): AEAD e hash leggeri per sistemi embedded. Non sostituisce AES o SHA-3.'})
+   ])
+  ])
+ ]),
+ N('Firma e certificati',{p:'10–11',d:'Il <b>non ripudio</b>: firma con la chiave privata, più un certificato che dice di chi è la chiave pubblica.'},[
+  N('Firma digitale',{p:'10',d:'<b>Digest cifrato con la chiave privata</b> del mittente; si verifica con la sua pubblica. Dà autenticazione, integrità e non ripudio. Legata ai dati: non si può spostare su un altro file.'}),
+  N('Certificati',{p:'10',d:'Legano una <b>chiave pubblica a un\'identità</b> (o altri attributi), firmati da una CA. Durata limitata, revocabili.'},[
+   N('Certification Authority',{a:'CA',p:'10',d:'Firma i certificati: prova che li ha creati lei e che non sono stati modificati.'}),
+   N('X.509',{t:'std',p:'10',d:'Formato standard: v1, v2 (ISO, poco successo), <b>v3</b> (ISO + IETF, il più diffuso). Campi: version, serial number, signature algorithm, issuer, validity, subject, subjectPublicKeyInfo, firma della CA.'}),
+   N('PGP e SPKI',{t:'cit',p:'10',d:'Formati non X.509, poco diffusi.'}),
+   N('PKCS#6',{t:'obs',p:'10',d:'Formato di RSA precedente a X.509: obsoleto.'}),
+   N('PKI',{a:'Public-Key Infrastructure',p:'10',d:'Public-Key Infrastructure: crea, distribuisce e revoca i certificati. Compito tecnico e amministrativo (verificare l\'identità).'})
+  ]),
+  N('Revoca',{p:'11',d:'La chiede il titolare (chiave privata compromessa) o la fa la CA (identità falsa). Chi verifica la firma (relying party) deve controllare che il certificato fosse valido al momento della firma.'},[
+   N('CRL',{a:'Certificate Revocation List',p:'11',d:'Lista dei certificati revocati, <b>firmata dalla CA</b>. Dà lo stato in qualsiasi momento passato, ma va scaricata tutta. Campo <b>thisUpdate</b>: quando è stata creata.'}),
+   N('OCSP',{p:'11',d:'Protocollo client-server: risposta firmata dal server, <b>stato attuale</b> in tempo reale, ma non conosce gli stati passati.'})
+  ]),
+  N('Catena di fiducia',{a:'root CA TLCA',p:'11',d:'Ogni CA è certificata da un\'altra, fino a una <b>root CA autofirmata</b> (TLCA), fidata a priori. Ci sono tante root; chi ha privilegi di amministratore può aggiungerne una falsa.'})
+ ]),
+ N('In pratica',{p:'11',d:'Prestazioni e algoritmi raccomandati oggi.'},[
+  N('Prestazioni e HSM',{a:'Hardware Security Module',p:'11',d:'Dipendono dalla CPU. Problema su server e router, non sul client (tranne IoT). Acceleratori: <b>HSM</b>, acceleratori per SSL/IPsec, o per un singolo algoritmo come AES.'}),
+  N('CNSA (2018)',{t:'std',p:'11',d:'Suite NSA: <b>AES-256</b> (CTR o GCM), <b>SHA-384</b>, ECDH e ECMQV, <b>ECDSA P-384</b>. Per sistemi legacy: DH-3072, RSA-3072.'}),
+  N('CNSA 2.0',{t:'slide',a:'post-quantum',p:'11',d:'Suite NSA del 2022, <b>resistente ai computer quantistici</b>: AES-256, SHA-384/512, ML-KEM-1024, ML-DSA-87, LMS e XMSS.'},[
+   N('ML-KEM-1024',{a:'Kyber CRYSTALS',p:'11',d:'CRYSTALS-Kyber: accordo di chiavi post-quantistico.'}),
+   N('ML-DSA-87',{a:'Dilithium CRYSTALS',p:'11',d:'CRYSTALS-Dilithium: firma post-quantistica.'}),
+   N('LMS e XMSS',{a:'NIST SP 800-208',p:'11',d:'Firme basate su hash per firmware e software (NIST SP 800-208).'})
+  ])
+ ])
+]);
+
+// ---------- model ----------
+const all=[];
+(function prep(n,par,dep,area){n.par=par;n.dep=dep;n.area=dep===1?all.filter(x=>x.dep===1).length:area;n.id=all.length;all.push(n);n.c.forEach(ch=>prep(ch,n,dep+1,dep===0?null:n.area))})(root,null,0,null);
+all.filter(n=>n.dep===1).forEach((a,i)=>{(function s(n){n.area=i;n.c.forEach(s)})(a)});
+
+const COLW=244,BW=208,BH=30,ROWH=38;
+const tree=document.getElementById('tree'),links=document.getElementById('links'),pan=document.getElementById('pan'),wrap=document.getElementById('wrap');
+let sel=root,review=false,shown=false,hits=new Set();
+
+all.forEach(n=>{
+ const b=document.createElement('button');
+ b.type='button';b.className='nd d'+Math.min(n.dep,2);
+ b.style.setProperty('--a',n.dep?AREA[n.area]:'transparent');
+ if(n.t)b.style.setProperty('--t',TAG[n.t][1]);
+ b.innerHTML=(n.dep?'<span class="dt"></span>':'')+'<span class="lb"></span>'+(n.t?'<span class="tg"></span>':'')+'<span class="bd"></span>';
+ b.querySelector('.lb').textContent=n.n;
+ b.title=n.n;
+ b.addEventListener('click',()=>{if(n.c.length&&(n===sel||!n.open))n.open=!n.open;else if(n.c.length&&!n.open)n.open=true;select(n,false)});
+ n.el=b;tree.appendChild(b);
+});
+
+function layout(){
+ let row=0,maxd=0;
+ (function walk(n){
+  n.vis=true;maxd=Math.max(maxd,n.dep);
+  if(n.open&&n.c.length){n.c.forEach(walk);n.y=(n.c[0].y+n.c[n.c.length-1].y)/2}
+  else{n.y=row++*ROWH;(function hide(m){m.c.forEach(k=>{k.vis=false;hide(k)})})(n)}
+ })(root);
+ const W=maxd*COLW+BW,H=Math.max(row*ROWH,BH);
+ tree.style.width=W+'px';tree.style.height=H+'px';
+ links.setAttribute('width',W);links.setAttribute('height',H);
+ let p='';
+ all.forEach(n=>{
+  n.x=n.dep*COLW;
+  const e=n.el;
+  if(!n.vis){e.style.display='none';return}
+  e.style.display='flex';e.style.left=n.x+'px';e.style.top=n.y+'px';
+  e.classList.toggle('sel',n===sel);e.classList.toggle('hit',hits.has(n));
+  e.setAttribute('aria-expanded',n.c.length?String(!!n.open):'');
+  e.querySelector('.bd').textContent=n.c.length?(n.open?'–':(review?'?':'+'+n.c.length)):'';
+  if(n.open)n.c.forEach(c=>{const x1=n.x+BW,y1=n.y+BH/2,x2=c.x||c.dep*COLW,y2=c.y+BH/2,m=(x1+x2)/2;p+=`M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`});
+ });
+ links.innerHTML=`<path d="${p}"></path>`;
+}
+
+function crumbs(n){const a=[];for(let m=n.par;m;m=m.par)a.unshift(m.n);return a.join(' › ')}
+
+function select(n,scroll){
+ sel=n;shown=false;
+ for(let m=n.par;m;m=m.par)m.open=true;
+ layout();render();
+ if(scroll!==false)n.el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});
+}
+
+function render(){
+ const n=sel,t=n.t?TAG[n.t]:null;
+ let h=`<div class="bc"></div><h2></h2><div class="meta">`;
+ if(t)h+=`<span class="pill" style="--t:${t[1]}">${t[0]}</span>`;
+ if(n.p)h+=`<span class="pg">Scheda PDF: pag. ${n.p}</span>`;
+ h+='</div>';
+ if(review&&!shown&&n.dep>0)h+=`<button class="show" type="button" id="sh">Mostra la scheda</button><p class="hint">Prima prova a ricordare: cos'è, a cosa serve, punti deboli.</p>`;
+ else h+=`<div class="tx">${n.d||''}</div>`;
+ if(n.c.length){
+  h+=`<h3>${n.c.length} ${n.c.length===1?'ramo':'rami'} sotto questo nodo</h3>`;
+  h+=review&&!n.open?`<p class="hint">Modalità ripasso: prova a elencarli, poi apri il nodo.</p>`:`<div class="chips">${n.c.map((c,i)=>`<button type="button" data-i="${i}"></button>`).join('')}</div>`;
+ }
+ pan.innerHTML=h;
+ pan.querySelector('.bc').textContent=crumbs(n)||'Radice';
+ pan.querySelector('h2').textContent=n.n;
+ pan.querySelectorAll('.chips button').forEach(b=>{const c=n.c[+b.dataset.i];b.textContent=c.n;b.addEventListener('click',()=>select(c))});
+ const sh=document.getElementById('sh');
+ if(sh)sh.addEventListener('click',()=>{shown=true;render()});
+}
+
+function setOpen(f){all.forEach(n=>{n.open=f(n)})}
+
+document.getElementById('all').addEventListener('click',()=>{setOpen(n=>n.c.length>0);layout()});
+document.getElementById('none').addEventListener('click',()=>{q.value='';hits=new Set();hitList=[];cnt.textContent='';setOpen(n=>n.dep===0);select(root)});
+const rev=document.getElementById('rev');
+rev.addEventListener('click',()=>{review=!review;rev.setAttribute('aria-pressed',String(review));if(review)setOpen(n=>n.dep===0);select(review?root:sel)});
+
+const q=document.getElementById('q'),cnt=document.getElementById('cnt');
+let hitList=[],hi=0;
+function search(){
+ const s=q.value.trim().toLowerCase();
+ hits=new Set();hitList=[];hi=0;
+ if(s.length<2){cnt.textContent='';layout();return}
+ hitList=all.filter(n=>n.dep&&(n.n+' '+(n.a||'')).toLowerCase().includes(s));
+ hits=new Set(hitList);
+ setOpen(n=>n.dep===0);
+ hitList.forEach(n=>{for(let m=n.par;m;m=m.par)m.open=true});
+ cnt.textContent=hitList.length?`${hitList.length} risultat${hitList.length===1?'o':'i'}`:'nessun risultato';
+ if(hitList.length)select(hitList[0]);else layout();
+}
+q.addEventListener('input',search);
+q.addEventListener('keydown',e=>{if(e.key==='Enter'&&hitList.length){e.preventDefault();hi=(hi+1)%hitList.length;select(hitList[hi])}});
+
+setOpen(n=>n.dep<=1);
+select(root,false);
+wrap.scrollTop=Math.max(0,root.y+24-wrap.clientHeight/2);
+}
+</script>
+</body>
+</html>

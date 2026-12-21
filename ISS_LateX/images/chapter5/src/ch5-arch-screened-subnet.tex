@@ -1,0 +1,60 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\begin{document}
+\begin{tikzpicture}
+  \node[netcloud] (net) at (0,0) {Internet};
+  \node[router] (r1) at (3.0,0) {PF 1};
+  \node[note, above=1mm of r1] {exterior\\router};
+  \node[router] (r2) at (9.3,0) {PF 2};
+  \node[note, above=1mm of r2] {interior\\router};
+  % DMZ: horizontal bus with hosts below
+  \node[fw, text width=21mm] (b) at (4.85,-1.45) {\textbf{bastion host}\\{\footnotesize gateway}};
+  \node[host, text width=22mm] (w) at (7.55,-1.45) {public server\\{\footnotesize web, mail, VPN}};
+  \coordinate (dtop) at ($(b.north)+(0,0.75)$);
+  \begin{scope}[on background layer]
+    \node[zone=dmzc, fit=(b)(w)(dtop), inner sep=6pt] (dmz) {};
+    \draw[link] (r1.east) -- (r2.west);
+    \draw[link] (b.north) -- (b.north |- r1.east);
+    \draw[link] (w.north) -- (w.north |- r1.east);
+  \end{scope}
+  \node[zlabel, below=1mm of dmz] {DMZ (screened subnet)};
+  % internal
+  \coordinate (bx) at (11.0,0);
+  \node[host, text width=17mm] (h1) at (12.5,0.75) {host};
+  \node[host, text width=17mm] (h2) at (12.5,-0.75) {server};
+  \begin{scope}[on background layer]
+    \node[zone=intc, fit=(h1)(h2)(bx), inner xsep=8pt] (int) {};
+    \draw[link] (11.0,1.25) -- (11.0,-1.25);
+    \foreach \h in {h1,h2} \draw[link] (\h.west) -- (\h.west -| bx);
+  \end{scope}
+  \node[zlabel, above=1mm of int] {Internal network};
+  \draw[link] (net.east) -- (r1.west);
+  \draw[link] (r2.east) -- (bx);
+  \node[note, align=left] at (6.6,-3.45) {\textbf{all traffic}: 2 lines of defense (PF 1 + PF 2, ideally from different vendors)\\\textbf{traffic through the bastion}: 3 lines of defense};
+\end{tikzpicture}
+\end{document}

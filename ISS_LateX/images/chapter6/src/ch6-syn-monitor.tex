@@ -1,0 +1,45 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}
+  \node[box] (c) at (0,0) {client}; \node[box, fill=infoc!12, draw=infoc] (m) at (4.2,0) {SYN monitor}; \node[box] (s) at (8.4,0) {server};
+  \foreach \x/\n in {0/c,4.2/m,8.4/s} \draw[lifeline] (\n.south) -- (\x,-3.9);
+  \draw[msg] (0,-0.7) -- node[above, note, pos=0.3] {SYN} (8.4,-0.7);
+  \draw[msg] (8.4,-1.35) -- node[above, note, pos=0.7] {SYN/ACK} (0,-1.35);
+  \node[note, align=center] at (4.2,-1.95) {the monitor watches the handshake\\without taking part in it};
+  \node[note, text=badc, anchor=west] at (0.15,-2.55) {no ACK within the timeout\ldots};
+  \draw[msg, infoc] (4.2,-2.9) -- node[above, note, text=infoc] {RST} (8.4,-2.9);
+  \node[note, text=infoc, align=left, anchor=west] at (8.6,-2.9) {the pending request is\\killed: the slot is freed};
+\end{tikzpicture}
+\end{document}

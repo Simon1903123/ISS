@@ -1,0 +1,75 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\begin{document}
+\begin{tikzpicture}[sensor/.style={badge}]
+  \node[fw, minimum width=26mm, minimum height=12mm, text width=26mm] (fw) at (0,0) {\textbf{three-legged}\\\textbf{firewall}};
+  \node[netcloud] (net) at (-5.2,0) {Internet};
+  % internal network
+  \coordinate (bx) at (3.3,0);
+  \coordinate (zl) at (2.45,0);
+  \node[host, text width=19mm] (db) at (4.9,0.9) {database};
+  \node[host, text width=19mm] (ap) at (4.9,-0.35) {application\\server};
+  \node[host, text width=19mm] (u) at (4.9,-1.6) {user PCs};
+  \begin{scope}[on background layer]
+    \node[zone=intc, fit=(db)(u)(bx)(zl), inner xsep=8pt, inner ysep=14pt] (int) {};
+    \draw[link] (3.3,1.4) -- (3.3,-2.0);
+    \foreach \h in {db,ap,u} \draw[link] (\h.west) -- (\h.west -| bx);
+  \end{scope}
+  \node[zlabel, above=1mm of int] {Internal network};
+  % DMZ
+  \coordinate (dy) at (0,-2.4);
+  \node[host, text width=17mm] (w) at (-1.4,-3.5) {web server};
+  \node[host, text width=17mm] (m) at (1.4,-3.5) {mail server};
+  \begin{scope}[on background layer]
+    \node[zone=dmzc, fit=(w)(m)(dy), inner sep=8pt] (dmz) {};
+    \draw[link] (-2.5,-2.4) -- (2.5,-2.4);
+    \foreach \d in {w,m} \draw[link] (\d.north) -- (\d.north |- dy);
+  \end{scope}
+  \node[zlabel, below=1mm of dmz] {DMZ};
+  \draw[link] (net.east) -- (fw.west);
+  \draw[link] (fw.east) -- (bx);
+  \draw[link] (fw.south) -- (dy);
+  % sensors
+  \node[sensor] (ns1) at (-2.4,0.6) {NS};
+  \draw[infoc, thick] (ns1.south) -- (-2.4,0);
+  \node[sensor] (ns2) at (2.75,-1.0) {NS};
+  \draw[infoc, thick] (ns2.east) -- (3.3,-1.0);
+  \node[sensor] (hs1) at ($(db.north east)+(0.05,0.05)$) {HS};
+  \node[sensor] (hs2) at ($(ap.north east)+(0.05,0.05)$) {HS};
+  \node[sensor] (hs3) at ($(w.north east)+(0.05,0.05)$) {HS};
+  \node[sensor] (hs4) at ($(m.north east)+(0.05,0.05)$) {HS};
+  % director
+  \node[box, draw=infoc, fill=infoc!10, text width=26mm, thick] (dir) at (1.2,3.2) {\textbf{IDS director}\\{\footnotesize statistics, signatures}};
+  \begin{scope}[on background layer]
+    \foreach \s in {ns1,ns2,hs1,hs2,hs3,hs4} \draw[infoc!60, dashed] (\s) -- (dir);
+  \end{scope}
+  % legend and notes
+  \node[note, align=left, anchor=north west] at (-6.5,3.6) {\textbf{NS} = net sensor\\\textbf{HS} = host sensor\\dashed = IDS message system\\(separate network, VLAN or VPN)};
+  \node[note, text=infoc, align=left, anchor=north] at (-4.0,-0.9) {net sensor outside the firewall:\\statistics of the attempts};
+\end{tikzpicture}
+\end{document}

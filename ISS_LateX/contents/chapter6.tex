@@ -1,0 +1,1255 @@
+\chapter{Security of IP networks part2}
+
+% ---------------------------------------------------------------------------
+% Revised version. The "nota" environments and the "Key terms (added)"
+% subsection are additions to the original notes (not taken from the slides).
+% All figures are new drawings in images/chapter6/ (TikZ sources in
+% images/chapter6/src/). The original slide crops are kept as comments.
+% ---------------------------------------------------------------------------
+
+The main question is: ``\textit{Which is the best OSI level to implement security?}''. There are many possible answers. Typically, the Presentation layer is the only one in which security measures are not useful.
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 6,trim = 1cm 2.1cm 1cm 2cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.9\linewidth]{images/chapter6/ch6-osi-levels.png}
+	\caption{Where to put security: higher levels know more, lower levels react sooner}
+\end{figure}
+
+Unfortunately, \uline{there is no single optimal level}:
+\begin{itemize}
+	\item \textbf{the higher we go in the stack, the more specific the security functions can be}. At the application level it is possible to identify the user, the commands and the data, and the security functions are independent of the underlying network. However, if security is placed \emph{only} at the application level, attacks at the lower levels remain possible (in particular, denial of service);
+	\item \textbf{the lower we go in the stack, the sooner the intruders can be ``expelled''}, but fewer data are available for the decision (e.g., only the MAC or IP addresses: no user identification, no commands).
+\end{itemize}
+In short, one can choose one of the two risks, or mix them: some security features at the lower levels (to stop the trivial attacks early), and most of the security at the application level.
+
+\begin{nota}{the link with the previous chapters}
+This is the same trade-off already met with firewalls (a packet filter is fast but coarse, an application gateway is precise but slow) and is another application of \emph{defense in depth}: several independent controls at different levels, so that the failure of one is not enough for the attacker. This chapter looks at the lower levels: what can go wrong in the ``plumbing'' of an IP network (DHCP, ARP, ICMP, TCP, DNS) and how IPsec adds protection directly at Layer 3.
+\end{nota}
+
+
+\section{DHCP (in)security}
+
+When a node reaches Layer 3, one of the first things it activates is \textbf{DHCP} (\textit{Dynamic Host Configuration Protocol}): it has access to the network, but it does not know the network parameters yet. DHCP is the protocol by which a device asks for a valid network configuration. The response carries the \textit{IP address, netmask, default gateway, local nameserver} and \textit{local DNS suffix}.
+
+Unfortunately, DHCP is a \textbf{non-authenticated} and \textbf{broadcast} protocol. Activating a fake DHCP server is therefore trivial: the DHCP request is a Layer 2 broadcast frame, so the attacker only needs to be in the same broadcast domain as the victim, sniff the request and answer it (ideally before the real server does).
+
+\begin{nota}{how DHCP works (DORA)}
+A DHCP exchange has four messages, remembered as \textbf{DORA}: the client broadcasts a \texttt{DHCPDISCOVER} (it has no address yet: source \texttt{0.0.0.0}, destination \texttt{255.255.255.255}, UDP port 67 on the server and 68 on the client); every server that hears it can answer with a \texttt{DHCPOFFER}; the client chooses one offer, normally the \emph{first} one received, and broadcasts a \texttt{DHCPREQUEST}; the chosen server confirms with a \texttt{DHCPACK}. Nothing in the exchange proves who the server is: the client simply trusts the fastest answer. Attackers often combine a rogue server with \textbf{DHCP starvation}: they first exhaust the address pool of the legitimate server by requesting leases with thousands of fake MAC addresses, so that only the rogue server is left to answer.
+\end{nota}
+
+The possible attacks from a fake DHCP server are:
+\begin{itemize}
+	\item \textbf{Denial of service}: the attacker provides a wrong network configuration, so the victim cannot communicate.
+	\item \textbf{(Logical) man in the middle (MITM)}:
+	      \begin{itemize}
+		      \item the victim receives a valid IP address, but with a netmask that leaves only the last two bits for the host part (a \texttt{/30} subnet). Only two addresses of that subnet are usable: one is given to the victim, the other one is the attacker's, declared as the default gateway. The victim is thus isolated in a subnet of its own (logically, not physically), and to communicate with any other node in the world it must send everything through the attacker;
+		      \item the replies could reach the victim without passing through the attacker. For this reason, the attacker can activate NAT on the forwarded traffic, so that the replies also come back to it and can be intercepted.
+	      \end{itemize}
+	\item \textbf{Malicious name-address translation}: the attacker declares itself as the local nameserver. Whenever the victim needs to translate a name into an address, the attacker provides a wrong address. This is used, for example, for phishing and pharming.
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.93\linewidth]{images/chapter6/ch6-dhcp-attack.png}
+	\caption{Rogue DHCP server: the fake reply with a \texttt{/30} netmask makes the attacker the only gateway of the victim}
+\end{figure}
+
+\begin{nota}{why exactly a /30}
+A \texttt{/30} netmask leaves 2 bits for the host part, i.e., 4 addresses: the network address (host bits \texttt{00}), the broadcast address (\texttt{11}) and only two usable addresses (\texttt{01} and \texttt{10}). With 192.168.1.4/30, for instance, the usable addresses are .5 and .6. If the victim gets .5 and the gateway is .6 (the attacker), \emph{every} other destination is outside the victim's subnet, so every packet goes to the gateway, even if the real destination is physically on the same LAN. Note that the address given to the victim can be its ``normal'' address: the victim keeps working and notices nothing.
+\end{nota}
+
+Some manufacturers offer protections in the switches (e.g., Cisco):
+\begin{itemize}
+	\item \textbf{DHCP snooping}: the switch accepts DHCP replies only from \emph{trusted ports} (those where the legitimate servers are connected);
+	\item \textbf{IP Source Guard}: the switch lets through only the IP addresses obtained from a valid DHCP server (there is a limit on the number of addresses it can remember).
+\end{itemize}
+
+\begin{nota}{how the switch protections fit together}
+With DHCP snooping enabled, the ports are \emph{untrusted} by default: a \texttt{DHCPOFFER} or \texttt{DHCPACK} arriving from an access port is dropped. While doing so, the switch builds a \textbf{binding table} (MAC address, IP address, port, VLAN, lease time) from the legitimate exchanges. \textbf{IP Source Guard} uses that table to drop packets whose source IP address was not assigned to that port (so it also limits IP spoofing), and \textbf{Dynamic ARP Inspection} (DAI) uses the same table to drop forged ARP replies (see ARP poisoning below). The limit on the number of addresses mentioned above is the size of this table, a finite resource of the switch. Snooping can also rate-limit DHCP messages per port, which makes starvation attacks harder.
+\end{nota}
+
+There is also RFC 3118 ``\textit{Authentication for DHCP messages}'', which authenticates the messages with HMAC-MD5, but it is rarely adopted because it is hard to configure:
+\begin{itemize}
+	\item HMAC is a symmetric mechanism, so a key must be installed on every machine that uses DHCP: this is a \textbf{key distribution} problem;
+	\item there is also a \textbf{key management} problem: if a key is captured, it remains reusable and, since it is symmetric, any DHCP client that knows it could also work as a DHCP server.
+\end{itemize}
+
+
+\section{VPN}
+
+\subsection{Security at network level (Layer 3)}
+
+Layer 3, which today is predominantly IP, is the place where meaningful general security features can be implemented, because it is the \textbf{first layer that offers end-to-end connectivity}. It allows the creation of both \textbf{end-to-end protection} for Layer 3 homogeneous networks (such as IP networks) and \textbf{Virtual Private Networks (VPNs)}.
+
+If data are protected at Layer 3 end to end, i.e., as soon as they leave the network interface of the sender and until they reach the network interface of the receiver, it no longer matters whether the routers are properly managed or whether the traversed network is insecure. Therefore, \uline{the only remaining attacks are those originating inside the client or the server}. Security at Layer 3 allows us to disregard the other attacks at network level, except for denial of service (DoS).
+
+
+\subsection{What is a VPN?}
+
+\textbf{A \textit{Virtual Private Network} (VPN) is a technique, hardware and/or software, to create a private network while using shared (or otherwise untrusted) channels and transmission devices}. Instead of laying their own cables and managing a dedicated infrastructure, companies may prefer to create a virtual segment of a shared network.
+
+For instance, one could designate FIAT packets as ``blue'', allowing them to be exchanged only between blue endpoints, and ENI packets as ``red'', exchanged only between red endpoints. The idea is simple, but the devil is in the details: packets have no colour, so everything depends on \emph{how} the separation is implemented.
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 11,trim = 2cm 2.3cm 2cm 10cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.9\linewidth]{images/chapter6/ch6-vpn-concept.png}
+	\caption{The VPN idea: two companies share the same infrastructure, but each one sees only its own private network}
+\end{figure}
+
+There are three techniques to create a VPN:
+\begin{itemize}
+	\item \textbf{private addressing};
+	\item \textbf{protected routing (IP tunnel)};
+	\item \textbf{cryptographic protection of the network packets (secure IP tunnel)}.
+\end{itemize}
+
+\begin{nota}{``VPN'' in everyday language}
+The commercial ``VPN services'' advertised to consumers (to hide one's IP address or to watch content from another country) are a different thing: they create an encrypted tunnel from the user's device to the provider's server, and from there the traffic continues on the Internet normally. They protect the first part of the path (e.g., an untrusted Wi-Fi) and move the trust from the local network to the VPN provider, who sees all the traffic. In this course, a VPN is a way to build a \emph{private network} over a shared infrastructure.
+\end{nota}
+
+
+\subsection{VPN architectures}
+
+\subsubsection{VPN via private addresses}
+
+In this basic implementation, \textbf{the networks included in the VPN use non-public addresses, so that they are unreachable from other networks} (e.g., the private IANA networks listed in RFC 1918: \texttt{10.0.0.0/8}, \texttt{172.16.0.0/12}, \texttt{192.168.0.0/16}). These packets are not globally routable, which is why such networks are considered ``private''.
+
+For example, a telecom provider that shares its infrastructure among several customers might assign a distinct block of addresses to each customer, and configure access control lists (ACLs) on the routers so that packets are delivered only to the allowed destinations.
+
+However, this protection fails if someone:
+\begin{itemize}
+	\item \textbf{guesses or discovers the addresses}: once the block of another customer is known, an attacker can change its own address and enter that network;
+	\item \textbf{sniffs the packets in transit}: the packets have no intrinsic protection, so their content can be read;
+	\item \textbf{accesses the communication devices}: whoever controls a router can read, change or inject any packet.
+\end{itemize}
+The packets, the customers and even the infrastructure provider are barely protected: the actual security level is close to zero, although such services are commercially available.
+
+
+\subsubsection{VPN via tunnel}
+
+This solution improves on the previous one. The routers encapsulate the whole Layer 3 packet as the payload of another packet: \textbf{IP in IP}, \textbf{IP over MPLS} or other techniques. Before the encapsulation, the border routers enforce access control to the VPN with ACLs. For instance, if a network belongs to the \texttt{10.1} range, the destination can only be another network of the \texttt{10.1} range.
+
+With this solution the provider is protected against malicious end users, because a customer cannot change the subnet it belongs to. However, the protection can be circumvented by anyone who manages a router or can sniff the packets in transit: the customers are not protected against attacks coming from inside the geographical network (\uline{protection for the provider, but not for the customers}).
+
+\paragraph{VPN via IP tunnel}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 15,trim = 2cm 2.3cm 2cm 4cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.97\linewidth]{images/chapter6/ch6-vpn-ip-tunnel.png}
+	\caption{VPN via IP tunnel: the original packet travels as the payload of a packet from R1 to R2}
+\end{figure}
+
+Network 1 and network 2 belong to the same VPN. When node A (in network 1) sends a packet to node B (in network 2), the packet reaches the border router R1, which is responsible for the encapsulation. R1 knows that B is reachable through the border router R2, so it creates a new packet from R1 to R2 that contains the original packet as its payload (the external IPv4 header of the tunnel is shown in the figure). R2 receives it, removes the external header and forwards the original packet to its final destination.
+
+\textbf{During the whole transmission, the packet can still be read, manipulated or injected}: there is no real security for the end users of the VPN.
+
+\begin{nota}{the cost of encapsulation}
+Every encapsulation adds a header (20 bytes for IP in IP, more for other protocols). If the original packet already had the maximum size allowed by the link (the MTU), the encapsulated one no longer fits and must be fragmented, or the hosts must use a smaller MTU. This overhead exists in all tunnel-based solutions, including the secure one that follows, and in IPsec tunnel mode.
+\end{nota}
+
+
+\subsubsection{VPN via secure IP tunnel}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 17,trim = .4cm 4cm .5cm 5.5cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=\linewidth]{images/chapter6/ch6-vpn-secure-tunnel.png}
+	\caption{VPN via secure IP tunnel: the TAP (managed by the customer) protects the packet, the router (managed by the ISP) carries it}
+\end{figure}
+
+This solution finally offers security to the end users. Before the encapsulation, the packets are protected with:
+\begin{itemize}
+	\item a \textbf{MAC} (Message Authentication Code), for integrity and authentication;
+	\item \textbf{encryption}, for confidentiality;
+	\item \textbf{numbering}, against replay attacks.
+\end{itemize}
+
+No digital signature is used, because it would be too slow for the speed of current networks. If strong cryptographic algorithms are chosen, the only possible attack is to disrupt the communication (DoS). This type of VPN is often called \textbf{S-VPN} (\textit{Secure VPN}), and it is the only kind of VPN that can be considered secure (be careful with the ``VPNs'' advertised online).
+
+In the figure there are a router and a \textbf{TAP} (\textit{Tunnel Access Point}), with separate responsibilities: the router encapsulates and decapsulates, the TAP applies the cryptographic protection. If the TAP were managed by the network provider, the provider would have the keys and the customer would be back to trusting it. Ideally there are two separate devices: \uline{the customer manages the TAP, and the ISP manages the router}.
+
+
+\section{IPsec}
+
+IPsec is the IETF architecture for Layer 3 security in IPv4 and IPv6, designed to \textbf{create a secure VPN (S-VPN) over untrusted networks} and to \textbf{create end-to-end secure packet flows}. It defines two specific packet types:
+\begin{itemize}
+	\item \textbf{AH (Authentication Header)}: integrity, authentication and protection against replay attacks;
+	\item \textbf{ESP (Encapsulating Security Payload)}: the same functions as AH, plus confidentiality of the payload.
+\end{itemize}
+
+\textbf{Confidentiality can only be provided for the payload}: the header of the packet that travels on the network can never be encrypted, otherwise the intermediate systems could not route it.
+
+There is also a dedicated protocol, \textbf{IKE (Internet Key Exchange)}, to create and distribute the keys in IP networks.
+
+The security services of IPsec are:
+\begin{itemize}
+	\item \textbf{authentication of the IP packets}, by computing a keyed digest with a shared key. It provides:
+	      \begin{itemize}
+		      \item \textit{data integrity}: the receiver can \textit{detect} if the packet has been manipulated; it does \uline{not} prevent the manipulation;
+		      \item \textit{sender authentication}: a proof of the identity of the sender. This is \emph{not} the IP address: IP addresses must not be trusted, because they can be completely fake (IP spoofing);
+		      \item \textit{(partial) protection against replay attacks}: only partial, because at Layer 3 packets can legitimately be lost, duplicated or reordered;
+	      \end{itemize}
+	\item \textbf{confidentiality of the IP packets}, by encrypting the payload with a symmetric algorithm and a shared key: it provides data privacy;
+	\item \textbf{peer authentication when the SA is created}: the keys are agreed only after the peers have authenticated each other (with a shared key or a digital signature).
+\end{itemize}
+
+\subsection{Key terms (added)}
+\begin{description}
+	\item[SA] (Security Association) a one-way ``agreement'' between two IPsec nodes: which protocol (AH or ESP), which mode, which algorithms, which keys, which sequence number.
+	\item[SPI] (Security Parameters Index) a 32-bit number carried in every AH or ESP packet; together with the destination address (and the protocol), it tells the receiver which SA to use.
+	\item[SPD] (Security Policy Database) the rules: which traffic must be protected, which must pass in clear (bypass), which must be dropped.
+	\item[SAD] (Security Association Database) the SAs currently active, with their keys and parameters.
+	\item[ICV] (Integrity Check Value) the keyed digest (MAC) that authenticates the packet.
+	\item[Transport mode / tunnel mode] protection of the payload of the original packet / of a whole original packet, carried inside a new one.
+	\item[AEAD] (Authenticated Encryption with Associated Data) an algorithm that encrypts and authenticates in a single pass (e.g., AES-GCM), and can also authenticate some data that is not encrypted (e.g., the ESP header).
+	\item[IKE] the protocol that authenticates the peers and negotiates the SAs and their keys.
+	\item[Gateway] the node at the border between a network assumed to be secure and an insecure one; in IPsec it is the endpoint of the tunnels.
+\end{description}
+
+\subsection{Security Associations (SA)}
+
+The security services are tied to the concept of \textbf{Security Association (SA)}: a \textbf{unidirectional logical connection between two IPsec systems}, to which a specific set of security services is associated. To protect a bidirectional flow between two nodes, \textbf{two SAs are needed} (one for the packets from A to B, one for the packets from B to A).
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 20,trim = 2cm 3cm 2cm 10cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.88\linewidth]{images/chapter6/ch6-ipsec-sa.png}
+	\caption{A bidirectional flow needs two SAs; each node keeps its SPD and its SAD}
+\end{figure}
+
+In theory, the two directions can use different services and algorithms; normally, even with two distinct SAs, the same protection is used in both directions. A case where they could differ: node A sends data that require confidentiality, while B only answers ``received'' or ``bad''; the reply does not need encryption, which can then be avoided on the SA from B to A.
+
+SAs are managed through two local databases, \textbf{which are not real databases} (there is no SQL or Oracle server: \uline{they are just collections of data} in the IPsec module):
+\begin{itemize}
+	\item \textbf{SPD (Security Policy Database)}:
+	      \begin{itemize}
+		      \item it contains the list of security policies to apply to the different packet flows;
+		      \item it is configured a priori (e.g., manually) or connected to an automatic system (e.g., an ISPS, \textit{Internet Security Policy System});
+	      \end{itemize}
+	\item \textbf{SAD (SA Database)}:
+	      \begin{itemize}
+		      \item a runtime database with the list of the active SAs and their characteristics (algorithms, keys, parameters), used to create the protected traffic of each SA.
+	      \end{itemize}
+\end{itemize}
+
+\begin{nota}{selectors and SPI}
+The entries of the SPD are chosen by means of \emph{selectors}: source and destination addresses, transport protocol, ports. For each matching flow the policy says one of three things: \textbf{PROTECT} (apply IPsec with these characteristics), \textbf{BYPASS} (send in clear) or \textbf{DISCARD}. On the receiving side there is no need to repeat this search on every packet: the SPI written in the packet points directly to the right entry of the SAD. Only at the end the receiver checks that the decrypted packet is consistent with the policy (e.g., that a flow that should be protected did not arrive in clear).
+\end{nota}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 22,trim = 3cm 2.5cm 2cm 4.5cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.8\linewidth]{images/chapter6/ch6-ipsec-outbound.png}
+	\caption{Local operations performed by an IPsec module when sending a packet}
+\end{figure}
+
+Consider a sending node with IPsec in its TCP/IP stack. An IP packet has been created and is ready to be passed to Layer 2; at this point the IPsec module starts working. The first question is: \textit{which policy must be applied to this packet?}
+
+The answer comes from the \textbf{SPD}: either ``\textit{apply these security rules}'' or ``\textit{this packet does not need protection, go straight to L2}'' (or ``\textit{drop it}''). If protection is needed and this is the first packet of the flow, there is no SA yet, and IPsec asks IKE to create one. Otherwise, an SA already exists, and its parameters are read from the \textbf{SAD}. These algorithms and parameters are used to protect the packet, which is finally passed to L2 for the actual transmission.
+
+
+\subsection{Operating modes}
+
+\begin{figure}[H]
+	\centering
+	% original transport: \includegraphics[page = 23,trim = 1cm 3cm 3cm 11cm, clip, width = 0.55\textwidth]{\slides}
+	% original tunnel:    \includegraphics[page = 24,trim = 1cm 3cm 2cm 9cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.86\linewidth]{images/chapter6/ch6-ipsec-modes.png}
+	\caption{AH and ESP in transport and tunnel mode: what is authenticated and what is encrypted}
+\end{figure}
+
+\subsubsection{Transport mode IPsec}
+
+Transport mode IPsec is used for \textbf{end-to-end security}, i.e., by the hosts rather than by the gateways (except for the traffic addressed to the gateway itself, e.g., SNMP or ICMP). The original packet is split in two, and the IPsec header is inserted between the IP header and the TCP/UDP header. The IP header therefore says that it is carrying IPsec (instead of TCP or UDP), and the IPsec header has a field that says what the real payload is.
+\begin{itemize}
+	\item \textbf{Pro}: it is computationally light.
+	\item \textbf{Con}: no protection of the variable fields of the header.
+\end{itemize}
+
+\subsubsection{Tunnel mode IPsec}
+
+Tunnel mode IPsec is used to \textbf{create a VPN}, typically between \uline{gateways}. A gateway, not a router, is the right term: it is the contact point between a network assumed to be secure and a network that is not. The sending gateway takes the original packet, with its end-to-end header, and encapsulates it inside a new packet whose header goes from the sending gateway to the gateway that protects the destination network; then it applies IPsec to this IP-in-IP packet.
+\begin{itemize}
+	\item \textbf{Pro}: complete protection of the original packet, including the variable fields of its header.
+	\item \textbf{Con}: computationally heavier (and larger packets).
+\end{itemize}
+
+Although less common, tunnel mode can also be used end to end; typically, however, it is used between the border elements of larger networks. This setup is also called a \textbf{site-to-site VPN}, since the entities involved are whole networks.
+
+\begin{nota}{mutable fields, and why AH does not like NAT}
+Some fields of the IP header legitimately change along the path: the TTL, which every router decrements; the header checksum, which every router recomputes; DSCP/ECN; the fragmentation flags and offset. The sender cannot predict their value at the receiver, so AH sets them to zero when computing the ICV (this is the ``normalization'' described below) and does not protect them. All the other fields, \emph{including the source and destination addresses}, are covered by AH. This is why AH is incompatible with NAT: a NAT box rewrites the addresses, and the ICV no longer matches. ESP does not cover the outer IP header, so it can cross a NAT when encapsulated in UDP (\textbf{NAT traversal}, UDP port 4500, RFC 3948).
+\end{nota}
+
+
+\subsection{Authentication Header (AH)}
+
+AH stands for \textbf{Authentication Header} (IP protocol number 51). There have been three major versions.
+
+\paragraph*{First version (RFC 1826).}
+\begin{itemize}
+	\item Data integrity and sender authentication.
+	\item Mandatory support of keyed-MD5 (RFC 1828).
+	\item Optional support of keyed-SHA-1 (RFC 1852).
+\end{itemize}
+
+\paragraph*{Second version (RFC 2402).}
+\begin{itemize}
+	\item Data integrity, sender authentication and (partial) protection from replay attacks.
+	\item HMAC-MD5-96.
+	\item HMAC-SHA-1-96.
+\end{itemize}
+
+\paragraph*{Header format of the third version (RFC 4302).}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 26,trim = 1cm 6cm 1cm 5cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=\linewidth]{images/chapter6/ch6-ah-header.png}
+	\caption{AH header format according to RFC 4302}
+\end{figure}
+
+\begin{itemize}
+	\item \texttt{Next header}: AH is a pseudo-protocol. The IP header says that it carries AH; this field, inside AH, says what is really carried (e.g., TCP, or IP in tunnel mode).
+	\item \texttt{Payload len}: one byte that describes the length of the header.
+	\item \texttt{Reserved}: bytes reserved for future use.
+	\item \texttt{Security Parameters Index (SPI)}: 32 bits to quickly refer to all the parameters needed to verify the packet (the SA).
+	\item \texttt{Sequence number}: to protect against replay attacks.
+	\item \texttt{Integrity Check Value (ICV)}: a variable number of 32-bit words with the authentication data (the keyed digest).
+\end{itemize}
+
+\begin{nota}{the length field}
+The \texttt{Payload len} field is not the length of the packet, but the length of the AH header itself, expressed in 32-bit words, minus 2 (the convention of IPv6 extension headers). With a 96-bit ICV, AH is 3 words of fixed fields + 3 words of ICV = 6 words, so the field contains 4. The receiver needs it to know where the ICV ends and the payload begins, since the ICV length depends on the algorithm.
+\end{nota}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 27,trim = 1cm 2.1cm 1cm 2cm, clip, width = 0.90\textwidth]{\slides}
+	\includegraphics[width=0.82\linewidth]{images/chapter6/ch6-ipsec-inbound.png}
+	\caption{The processing of a received packet protected with AH}
+\end{figure}
+
+\paragraph{Receiving an IPsec packet}
+Consider a received packet protected with AH. The process begins with the \textbf{extraction} of the AH header and, from it, of the ICV: the \texttt{received authentication value}, i.e., the digest computed by the sender. Then the received packet undergoes \textbf{normalization}: it is put back in the same condition it had at the sender (the mutable fields are set to zero), so that the same digest can be computed.
+
+On the normalized packet the receiver \textbf{computes the authentication value (ICV)}. To do so, it uses the \textit{SPI} as a pointer into the \textit{SAD}, which tells which algorithm and which parameters (key) to use. Finally, it compares the two values: the computed one and the one received from the sender.
+
+If they are equal, the sender is authenticated and the packet is intact. If they differ, the sender is fake and/or the packet was manipulated (and it is discarded).
+
+The figure says ``authentic sender'', but no step explicitly checks an identity. So, who is authenticated here? The answer is the SAD entry: it was negotiated with one specific peer, and only that peer knows its key. Authentication is therefore \emph{implicit}: the real authentication happens when the SA is created, when the peer must prove its identity. After that, a correct ICV proves that the packet comes from whoever owns the SA's key.
+
+\paragraph{HMAC-SHA1-96}
+The keyed digest is based on HMAC, with an additional parameter, ``96'', at the end. HMAC-SHA1-96 is computed as follows:
+\begin{enumerate}
+	\item given the packet $M$, normalize it to obtain $M'$;
+	\item pad $M'$ to a multiple of 160 bits (by adding \texttt{0x00} bytes), obtaining $M'_p$;
+	\item compute the authentication base $B = \text{HMAC-SHA1}(K, M'_p)$, where $K$ is the key agreed with the sender;
+	\item $\text{ICV} =$ \textbf{the leftmost 96 bits of $B$}.
+\end{enumerate}
+
+We said in the previous chapters that long digests are needed to resist attacks, so using only 96 bits may look reckless. The reason is a conflict of interest between security people and network people: network managers want a header of \textbf{fixed size}. Different algorithms produce digests of different lengths, and variable-size headers are a problem for the manufacturers of network devices, who process headers in hardware. Truncating every digest to 96 bits gives a fixed-size AH header. In IPsec v3 longer digests were added anyway (see below).
+
+\begin{nota}{why 96 bits are enough here}
+The 128- or 256-bit sizes recommended for hash functions are needed against \emph{collision} attacks, which an attacker can run offline, at its own pace (birthday paradox: about $2^{n/2}$ attempts). Forging an IPsec packet is a different problem: the attacker does not know the key, so it cannot compute or check candidate ICVs offline; it can only send a forged packet and hope that it is accepted, with probability $2^{-96}$ per attempt. Each attempt costs a packet on the network, and the key is replaced periodically. Truncation even has a small benefit: the attacker sees only part of the HMAC output. With HMAC-SHA-256, IPsec uses 128 bits (HMAC-SHA-256-128).
+\end{nota}
+
+
+\subsection{Encapsulating Security Payload (ESP)}
+
+If confidentiality is desired, ESP (\textit{Encapsulating Security Payload}, IP protocol number 50) is required.
+\begin{itemize}
+	\item The first version (RFC 1827) provided only confidentiality. The base mechanism was DES-CBC (RFC 1829), but other algorithms were possible.
+	\item The second version also provides authentication, but not of the IP header, so its coverage is not the same as AH's. The advantage is that packets are smaller, and one SA is saved (one ESP SA instead of an AH SA plus an ESP SA).
+\end{itemize}
+
+\textbf{Reminder}: IPsec is an architecture implemented with two kinds of packets, AH and ESP, \uline{which may also be used together}.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth]{images/chapter6/ch6-esp-format.png}
+	\caption{ESP packet format (RFC 4303): header, encrypted payload and trailer, ICV}
+\end{figure}
+
+ESP can be used in transport mode and in tunnel mode as well (see the figure on the operating modes).
+
+\paragraph{ESP in transport mode}
+% original: \includegraphics[page = 30,trim = 2cm 3cm 2cm 9cm, clip, width = \linewidth]{\slides}
+ESP is inserted between the IP header and the payload. After a short part in clear (the ESP header), everything is encrypted, up to a \textbf{trailer} that closes the encrypted part.
+\begin{itemize}
+	\item \textbf{Pro}: the payload is hidden. Note that this includes the information needed for QoS, filtering or intrusion detection (e.g., the TCP/UDP ports), which is a problem for those functions.
+	\item \textbf{Con}: the IP header remains in clear.
+\end{itemize}
+
+\paragraph{ESP in tunnel mode}
+% original: \includegraphics[page = 31,trim = 1cm 2.3cm 1cm 8cm, clip, width = \linewidth]{\slides}
+The tunnel is created first, and then the protection is applied to the payload of the tunnel. Everything of the original packet is encrypted, including its end-to-end header.
+\begin{itemize}
+	\item \textbf{Pro}: both the payload and the (original) header are hidden.
+	\item \textbf{Con}: larger packets.
+\end{itemize}
+
+\begin{nota}{what the ESP trailer is for}
+The \texttt{Padding} has three purposes: it fills the plaintext up to a multiple of the block size of the cipher (e.g., 16 bytes for AES-CBC); it aligns the end of the encrypted part to 32 bits, as required by the format; and it can hide the real length of the payload. \texttt{Pad length} tells the receiver how many padding bytes to remove, and \texttt{Next header} says what the decrypted payload is (TCP, UDP, or IP in tunnel mode). Since the next header is encrypted too, an observer of an ESP packet in tunnel mode does not even know which transport protocol is inside.
+\end{nota}
+
+
+\subsection{IPsec implementation details}
+
+Since many algorithms can be used, RFC 4308 defines two crypto-suites that every implementation should support, for interoperability:
+\begin{itemize}
+	\item \textbf{VPN-A}: ESP with 3DES-CBC and HMAC-SHA1-96. It is the legacy suite, for compatibility with old systems.
+	\item \textbf{VPN-B}: ESP with AES-128-CBC and AES-XCBC-MAC-96. This is the one used nowadays.
+\end{itemize}
+
+\begin{nota}{the suites also fix IKE}
+Each RFC 4308 suite specifies the IKE part as well: VPN-A uses 3DES-CBC, HMAC-SHA1 and Diffie-Hellman group 2 (1024 bits); VPN-B uses AES-128-CBC, AES-XCBC-PRF-128 and Diffie-Hellman group 14 (2048 bits). The idea is that two products that both declare ``VPN-B'' can talk to each other without negotiating every single parameter. Note that 3DES and 1024-bit Diffie-Hellman are considered obsolete today: VPN-A should only be used where there is no alternative.
+\end{nota}
+
+ESP can also use \textbf{NULL algorithms}: \texttt{NULL} can be specified for authentication or for encryption, but not for both at the same time. This allows a trade-off between protection and performance. Regarding the sequence number, it provides partial protection against replay attacks and works with a window of at least 32 packets (64 suggested).
+
+
+\subsection{IPsec replay (partial) protection}
+
+The sender numbers the packets sequentially. However, since the network is IP, packets can be lost, duplicated or arrive out of order, which creates real problems for the receiver:
+\begin{itemize}
+	\item if the receiver got packets 0, 1, 2 and then 4, can it declare that packet 3 was suppressed by an attacker? No: it could simply have been lost;
+	\item if the receiver already got packet 53 and now receives packet 3, can it say that packet 3 is a duplicate? No: it could be a packet that arrived out of order.
+\end{itemize}
+
+The only way to know whether an old packet is a duplicate is to keep the list of the packets received so far and check it. Keeping the list of \emph{all} the received packets is impractical, so a \textbf{sliding window of fixed size W} is used. Inside the window the received packets are marked:
+\begin{itemize}
+	\item an old packet that falls in an \emph{unmarked} slot is accepted (it was out of order) and the slot is marked;
+	\item an old packet that falls in a \emph{marked} slot is discarded (it is a duplicate, created by the network or by an attacker);
+	\item a packet newer than the most recent one is accepted, and \textbf{the window slides} to the right, so that this packet becomes its right edge.
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[width = 0.50\textwidth]{./chapter6/IPsec_replay_protection.png}
+	\includegraphics[width=\linewidth]{images/chapter6/ch6-replay-window.png}
+	\caption{The anti-replay window (W = 8, last packet received: 20) and the four possible cases}
+\end{figure}
+
+If a packet older than the window (on its left) is received, there is no way to check it. Accepting it could mean accepting a replay; discarding it could cause communication problems. If the protected traffic is \uline{TCP}, accepting an old packet is \uline{less risky}, because TCP will discard it at the upper level if it was already received. For \uline{UDP}, instead, \uline{accepting old packets is not allowed}, and the sender is typically asked to retransmit with a fresher sequence number.
+
+\textbf{Waiting for the missing packets is not feasible}, because they could be lost forever (IP does no retransmission): this is why the window moves as soon as a newer packet arrives, and does not wait for the gaps to be filled.
+
+\begin{nota}{what the standard says}
+RFC 4303 (ESP) and RFC 4302 (AH) leave no choice for packets on the left of the window: they \textbf{must be discarded}, whatever the transport protocol (the TCP/UDP distinction above is a design consideration of the slides, not a rule of the standard). The receiver must support a window of at least 32 packets, and 64 is recommended as default; with high-speed links, implementations use much larger windows (e.g., 1024 or more), because many packets can be reordered in flight. Note also that the window is updated only \emph{after} the ICV has been verified, otherwise an attacker could move it forward with forged packets carrying huge sequence numbers, and make the receiver discard all the legitimate ones. Finally, the sequence number never wraps around: before it overflows, a new SA (with new keys) must be created.
+\end{nota}
+
+
+\subsection{IPsec v3}
+
+IPsec v3 changes the balance between the two headers: \textbf{ESP is mandatory, AH is optional}. There may be implementations without AH, i.e., with integrity and authentication only for the payload, not for the header. IPsec v3 also added support for single-source multicast.
+
+Moreover, IPsec is used mostly for site-to-site VPNs, i.e., channels with a lot of traffic. To avoid the overflow of the sequence numbers, IPsec v3 introduced the \textbf{ESN} (\textit{Extended Sequence Number}): a 64-bit sequence number, of which only the 32 least significant bits are transmitted in the packets. It is the default when IKEv2 is used.
+
+Instead of a separate encryption of the payload plus a MIC (\textit{Message Integrity Code}), it is also possible to use \textbf{authenticated encryption (AEAD)}. Finally, some clarifications on SA and SPI were added to allow faster lookups.
+
+\begin{nota}{how the hidden half of the ESN is used}
+With ESN, sender and receiver both keep the full 64-bit counter, but only the low 32 bits travel in the packet; the receiver infers the high 32 bits from its window. The high bits are not lost: they are included in the computation of the ICV, so a wrong guess makes the integrity check fail. At 10 Gbit/s with small packets, a 32-bit counter (about 4 billion packets) can be exhausted in minutes, which would force a new SA too often; $2^{64}$ packets are never exhausted in practice.
+\end{nota}
+
+The algorithms used in IPsec are the following:
+\begin{itemize}
+	\item for integrity and authentication:
+	      \begin{itemize}
+		      \item (MAY) HMAC-MD5-96;
+		      \item (MUST) HMAC-SHA-1-96;
+		      \item (SHOULD+) AES-XCBC-MAC-96;
+		      \item (MUST) NULL (only for ESP);
+	      \end{itemize}
+	\item for privacy:
+	      \begin{itemize}
+		      \item (MUST) NULL;
+		      \item (MUST-, i.e., going to be discouraged) TripleDES-CBC;
+		      \item (SHOULD+) AES-128-CBC;
+		      \item (SHOULD) AES-CTR;
+		      \item (SHOULD NOT) DES-CBC;
+	      \end{itemize}
+	\item for authenticated encryption (AEAD):
+	      \begin{itemize}
+		      \item AES-GCM;
+		      \item AES-CCM;
+		      \item ChaCha20 with Poly1305;
+	      \end{itemize}
+	\item for integrity and authentication, longer digests can be supported too:
+	      \begin{itemize}
+		      \item HMAC-SHA-256-128;
+		      \item HMAC-SHA-384-192;
+		      \item HMAC-SHA-512-256;
+		      \item and also AES-CMAC-96 (a MAC based on AES).
+	      \end{itemize}
+\end{itemize}
+
+\begin{nota}{a correction, and the current requirements}
+AES-CMAC is a MAC, not an authenticated encryption mode: it authenticates but does not encrypt, so it belongs with the integrity algorithms. The AEAD algorithms used with ESP are AES-GCM, AES-CCM and ChaCha20-Poly1305: with them, a separate integrity algorithm is not needed (AUTH\_NONE).
+
+The MUST/SHOULD levels listed above come from RFC 4835 (2007). The current requirements are in RFC 8221 (2017), which changes them as follows:
+\begin{center}
+\small
+\begin{tabular}{p{0.3\linewidth}p{0.21\linewidth}p{0.33\linewidth}}
+\hline
+\raggedright \textbf{Algorithm} & \raggedright \textbf{RFC 8221} & \raggedright \textbf{Comment} \tabularnewline
+\hline
+\raggedright AES-GCM (16-byte ICV) & \raggedright MUST & \raggedright the preferred AEAD \tabularnewline
+\raggedright AES-CBC & \raggedright MUST & \raggedright \tabularnewline
+\raggedright ChaCha20-Poly1305 & \raggedright SHOULD & \raggedright fast in software, without AES hardware \tabularnewline
+\raggedright AES-CCM (8-byte ICV) & \raggedright SHOULD & \raggedright for IoT devices \tabularnewline
+\raggedright NULL (encryption) & \raggedright MUST & \raggedright authentication only \tabularnewline
+\raggedright 3DES-CBC & \raggedright SHOULD NOT & \raggedright 64-bit block, slow \tabularnewline
+\raggedright DES-CBC & \raggedright MUST NOT & \raggedright 56-bit key \tabularnewline
+\hline
+\raggedright HMAC-SHA2-256-128 & \raggedright MUST & \raggedright \tabularnewline
+\raggedright HMAC-SHA1-96 & \raggedright MUST- & \raggedright still required for compatibility, going away \tabularnewline
+\raggedright HMAC-SHA2-512-256 & \raggedright SHOULD & \raggedright \tabularnewline
+\raggedright AES-XCBC-96 & \raggedright SHOULD (IoT) / MAY & \raggedright \tabularnewline
+\raggedright HMAC-MD5-96 & \raggedright MUST NOT & \raggedright \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+In short: the old ``mandatory'' 3DES and HMAC-MD5 are gone, and AES-GCM has become the reference choice.
+\end{nota}
+
+
+\subsubsection{TFC (Traffic Flow Confidentiality) in IPsec v3}
+
+\uline{TFC is a padding in ESP, added after the payload and before the normal padding, so that the real size of the payload is not disclosed}. The receiver must be able to compute the original size of the payload: this is possible with IP, UDP and ICMP payloads, thanks to their ``length'' field.
+
+For the same confidentiality reasons, IPsec v3 introduces \textbf{dummy packets}, in the form of a \uline{nested pseudo-protocol} (next header 59, ``no next header''). They \uline{make it possible to keep transmitting even when there are no real data to send}. Obviously, dummy packets make sense only if they are encrypted (otherwise they would be recognizable).
+
+Sometimes the mere fact that two peers are communicating is valuable information. Imagine a general who wants to give an attack order to one of several squadrons: if the enemy sees that the general is communicating with one specific site, it can guess that an action will take place there. Sending dummy packets to the other squadrons too makes the messages indistinguishable for the enemy.
+
+Of course this reduces the global performance, because more data travel on the network: it is the price of this level of confidentiality.
+
+\begin{nota}{what an observer still sees}
+Even with ESP in tunnel mode, an observer on the path sees the addresses of the two gateways, the size of every packet, and when the packets are sent. This is \emph{traffic analysis}: from sizes and timing it is often possible to guess what is happening (e.g., which web page is being loaded). TFC padding hides the sizes, dummy packets hide the timing and the existence of real traffic; both cost bandwidth, so they are used only where this kind of confidentiality is required.
+\end{nota}
+
+
+\subsection{Ways to use IPsec}
+
+\subsubsection{End-to-end security}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 38,trim = 1cm 2.5cm 1cm 2cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.9\linewidth]{images/chapter6/ch6-use-e2e.png}
+	\caption{End-to-end security: a transport-mode SA between the two hosts}
+\end{figure}
+
+The IPsec module is activated on the two communicating end nodes, which create a transport-mode SA between them. The packets are protected with the chosen security level as soon as they leave the network interface of the sender. It no longer matters whether the LAN is insecure, whether the gateway is managed by an untrusted party, or whether the WAN is untrusted.
+\begin{itemize}
+	\item \textbf{Advantage}: security is independent of the rest of the network; the only possible attack is DoS.
+	\item \textbf{Drawback}: \uline{IPsec must be installed on both communicating machines}. Most operating systems support it natively, but some devices (embedded systems, some mobile devices) may lack the module or the computational power to use it.
+	\item \textbf{Management}: if IPsec protects all the computers of a large LAN, an efficient system is needed to manage the IPsec configuration of all those nodes.
+	\item \textbf{Visibility}: if ESP with real encryption is used, the traffic cannot be inspected even from inside the LAN. For example, a network IDS in one of the two LANs becomes useless, because it does not see the real content: the IDS must be placed directly on the nodes.
+\end{itemize}
+
+\subsubsection{Basic VPN}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 39,trim = .5cm 2.5cm .5cm 2cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.9\linewidth]{images/chapter6/ch6-use-vpn.png}
+	\caption{Basic VPN: a tunnel-mode SA between the two gateways}
+\end{figure}
+
+The IPsec modules are placed on the gateways that separate the internal networks from the external one. Since the channel must protect all the traffic between the two networks, it must be a tunnel-mode SA: packets that go from one network to the other must be encapsulated. This model is also called a \textbf{site-to-site VPN}.
+\begin{itemize}
+	\item The main assumption is that the internal networks are secure and trusted: the only concern is the WAN. This leaves an open door to internal attacks, and the real endpoints of the communication are not authenticated (only the gateways are).
+	\item The gateways rarely lack IPsec support, but they can be overloaded, because they handle the tunnel for all the communications: they are equipped with powerful CPUs or with hardware accelerators (cryptographic accelerators, sometimes integrated in an HSM).
+	\item Management is much simpler: only the gateways must be configured, not all the end nodes.
+	\item Since there is no end-to-end protection, the internal traffic can be inspected (e.g., by an IDS).
+\end{itemize}
+
+\subsubsection{End-to-end security with basic VPN}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 40,trim = .5cm 2.5cm .5cm 2cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.9\linewidth]{images/chapter6/ch6-use-e2e-vpn.png}
+	\caption{End-to-end security inside a basic VPN: two SAs, one inside the other}
+\end{figure}
+
+This is an example of \textit{defense in depth}: IPsec is activated both between the end nodes and between the gateways. This gives two lines of defense, or the possibility to split the work. For instance, \uline{the end-to-end transport-mode SA could provide only authentication and integrity} (e.g., to clearly identify the sender), \uline{while encryption is activated only between the gateways, against sniffing in the WAN}, so that the traffic can still be inspected inside the LANs.
+
+The challenge is the management of the whole structure: it requires managing all the end systems (as in the first architecture) and all the gateways (as in the second one).
+
+\subsubsection{Secure gateway}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 41,trim = .5cm 2.5cm .5cm 2cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.75\linewidth]{images/chapter6/ch6-use-secure-gw.png}
+	\caption{Secure gateway: a tunnel-mode SA between the mobile user and the company gateway}
+\end{figure}
+
+This architecture is for mobile users, e.g., employees who travel and need to connect to the internal company network. IPsec is installed on the user's device, which creates a tunnel-mode SA with the company gateway. All the traffic from the user to any internal server is protected on the Internet, and the gateway can perform authentication and authorization of the user before granting access.
+
+\subsubsection{Secure remote access}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 42,trim = .5cm 2.5cm .5cm 2cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.75\linewidth]{images/chapter6/ch6-use-remote-access.png}
+	\caption{Secure remote access: a tunnel-mode SA to the gateway plus a transport-mode SA to the final server}
+\end{figure}
+
+Here again there is a double line of defense: a tunnel-mode SA between the mobile node and the gateway, plus an end-to-end SA between the mobile node and the final destination. Typically, the tunnel is used for authentication and authorization (to grant access to the internal network), while the transport-mode SA provides end-to-end protection, depending on the required level of protection.
+
+
+\subsection{IPsec key management}
+
+Key management provides to all the parties involved the symmetric keys used for packet authentication and, if needed, encryption. The keys can be distributed \textbf{out of band} (OOB), e.g., \uline{manually}: this is possible when there are few nodes and someone can directly inject the keys into them. With many nodes, an \textbf{automatic in-band key distribution} is needed, which in turn requires a protocol.
+
+\subsubsection{ISAKMP, OAKLEY, and IKE}
+
+An integral part of the IPsec architecture is \textbf{ISAKMP} (\textit{Internet Security Association and Key Management Protocol}), described in RFC 2408. It defines the procedures to \uline{negotiate, set up, modify and delete an SA}. However, it says nothing about the key: \uline{the key exchange method is not fixed}. It can be out of band (and ISAKMP is used only to select the right key), or in band, using \textbf{OAKLEY}, a protocol for the authenticated exchange of symmetric keys (based on Diffie-Hellman).
+
+The combination of ISAKMP and OAKLEY, widely adopted, has been named \textbf{IKE} (\textit{Internet Key Exchange}, UDP port 500). It is one of the most complex security protocols, because it works in two steps:
+\begin{enumerate}
+	\item first, an SA is created to protect the ISAKMP exchange itself;
+	\item then, this SA is used to protect the negotiation of the SAs needed by the IPsec traffic.
+\end{enumerate}
+The same ISAKMP SA can be reused several times to negotiate other IPsec SAs.
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 45,trim = 2cm 2.3cm 2cm 5cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.82\linewidth]{images/chapter6/ch6-ike-phases.png}
+	\caption{IKE operations: phase 1 creates the ISAKMP SA, phase 2 creates the IPsec SAs}
+\end{figure}
+
+The node that takes the initiative to establish the IPsec channel is the \textbf{initiator}, the other one is the \textbf{responder}. In \textbf{IKE phase 1}, a bidirectional ISAKMP SA is negotiated, to protect the traffic in both directions; it can use main mode or aggressive mode. Once this SA exists, either node can act as the initiator to create IPsec SAs: this is \textbf{phase 2}, which can use quick mode, since everything is already protected by the ISAKMP SA.
+
+The modes of operation are:
+\begin{itemize}
+	\item \textbf{Main mode}:
+	      \begin{itemize}
+		      \item 6 messages (quite slow);
+		      \item it protects the identities of the parties. The IP addresses are always visible to an attacker, of course, but in IPsec the authentication is based on what is used to create the key (e.g., a certificate): these ``cryptographic'' identities are not disclosed.
+	      \end{itemize}
+	\item \textbf{Aggressive mode}: 3 messages, but the identities of the parties are not protected.
+	\item \textbf{Quick mode}: 3 messages, negotiation of the IPsec SA only.
+	\item \textbf{New group mode}: 2 messages only.
+\end{itemize}
+
+\begin{nota}{what the six messages of main mode do, and what new group mode is}
+The 6 messages of main mode are three round trips: in messages 1--2 the peers agree on the algorithms of the ISAKMP SA (cookies and proposals); in messages 3--4 they exchange the Diffie-Hellman values and nonces, from which both compute the shared keys; in messages 5--6, \emph{already encrypted} with those keys, they send their identities and the authentication data. This is why the identities are protected. Aggressive mode compresses everything into 3 messages, so the identities must travel before any key exists. \textbf{New group mode}, protected by the ISAKMP SA, is used to agree on a new (private) Diffie-Hellman group, to be used in the following negotiations.
+\end{nota}
+
+When an SA is created, the peers must authenticate. There are four methods:
+\begin{itemize}
+	\item \textbf{digital signature}: non-repudiation of the IKE negotiation, i.e., it is not possible to deny having requested the secure channel;
+	\item \textbf{public key encryption}: it provides identity protection in aggressive mode too;
+	\item \textbf{revised public key encryption}: less expensive, only 2 public-key operations;
+	\item \textbf{pre-shared key}: the ID of a party can only be its IP address (which is a problem for mobile users).
+\end{itemize}
+
+\begin{nota}{why the pre-shared key is tied to the IP address}
+In main mode, the identity of the peer arrives in message 5, which is already encrypted with keys that depend on the pre-shared key. To decrypt it, the responder must choose the right pre-shared key \emph{before} knowing who the peer is: the only information available at that moment is the source IP address of the packets. With fixed sites this is fine; with mobile users, whose addresses change all the time, it does not work. In practice this pushed towards aggressive mode for road warriors (which exposes the identities and allows offline dictionary attacks on weak pre-shared keys) or towards certificates.
+\end{nota}
+
+\begin{nota}{IKEv2: the version used today}
+Everything described above is IKE version 1. \textbf{IKEv2} (RFC 7296) is much simpler: the normal exchange uses 4 messages in two round trips (\texttt{IKE\_SA\_INIT} and \texttt{IKE\_AUTH}) to create both the IKE SA and the first IPsec SA (called \emph{child SA}); there are no main/aggressive/quick modes. IKEv2 integrates NAT traversal, supports EAP for user authentication (e.g., username and password checked by a RADIUS server) and, with MOBIKE (RFC 4555), lets a mobile client change IP address without rebuilding the tunnel. In April 2023 RFC 9395 formally deprecated IKEv1, moving its RFCs (2407, 2408, 2409) to Historic: new deployments should use IKEv2 only.
+\end{nota}
+
+\subsubsection{VPN concentrator}
+
+IPsec is mostly used today to create site-to-site VPNs and remote access, which is a problem for the performance of the gateways. A \textbf{VPN concentrator} is a \textbf{special-purpose hardware appliance that terminates IPsec tunnels}, either for the \textit{remote access of individual clients} or for \textit{site-to-site VPNs}. Implementing these functions in hardware gives high performance at a relatively low cost. It is particularly suitable for companies or campuses, where large amounts of traffic are exchanged and many people work remotely.
+
+\subsubsection{Applicability of IPsec}
+
+IPsec can \textbf{only be applied to unicast packets} (no broadcast, no multicast, no anycast), because it needs to identify the peer and to exchange keys with it (IPsec v3 supports single-source multicast, as an exception). IPsec requires mutual authentication between parties that have created an SA, with shared keys or X.509 certificates. It is therefore suited to \textbf{``closed'' groups}, and unsuitable for scenarios like e-commerce, where the users are unknown and there is no information about their keys or certificates.
+
+In essence, IPsec provides security for the upper-layer traffic carried in IP packets. Without IPsec, however, every protocol carried by IP inherits its insecurity, because \textbf{IP addresses are not authenticated} and \textbf{packets are not protected}. This is why all the protocols that use IP as a carrier can be attacked. Attackers often target neglected protocols, the so-called \textit{``service'' protocols} (e.g., ICMP, IGMP, DNS, RIP).
+
+\begin{nota}{other VPN technologies}
+IPsec is not the only way to build an S-VPN. Many remote-access VPNs use \textbf{TLS} (e.g., OpenVPN and the ``SSL VPN'' products), which works at the transport/application level and crosses NATs and firewalls more easily, since it can run over TCP port 443. \textbf{WireGuard} is a more recent, very small VPN protocol that runs over UDP, with a fixed set of modern algorithms (ChaCha20-Poly1305, Curve25519) instead of a negotiation: less flexible than IPsec, but much simpler to configure and to audit.
+\end{nota}
+
+
+\section{``Service'' protocols security}
+
+\subsection{ICMP security}
+
+ICMP (\textit{Internet Control Message Protocol}) plays a crucial role in network management, but \textbf{it has no authentication}, so it is vulnerable to several attacks. Looking at its functions:
+\begin{itemize}
+	\item \textbf{echo request/reply}: ping flooding or ping bombing (a DoS by sheer volume of pings);
+	\item \textbf{destination unreachable} (network, host, protocol or port unreachable): since the messages are not authenticated, a fake node can send ``destination unreachable'' to the sender, which closes the communication believing that the destination is really unreachable: a DoS;
+	\item \textbf{source quench} (deprecated by RFC 6633, in 2012): originally meant for congestion control, it asked the sender to slow down. Since it is not authenticated, an attacker could send fake source quench messages to slow down a communication on purpose: a DoS;
+	\item \textbf{redirect}: a router sends it when it detects that a packet has taken a wrong path, to tell the sender which router to use instead. An attacker can redirect the sender to a node under its control: a logical man in the middle;
+	\item \textbf{time exceeded}: sent by an intermediate node when it processes a packet with \texttt{TTL=0}, usually because of a routing loop. A fake one makes the sender believe that the network is broken: a DoS for the sender.
+\end{itemize}
+
+\uline{ICMP cannot be protected with IPsec}, so these problems remain possible. The recommended approach is to work with the network manager and to monitor all the ICMP packets that cross the network.
+
+\begin{nota}{why IPsec does not help, and why not to block all ICMP}
+The name was corrected: the ``M'' of ICMP stands for \emph{Message}. IPsec cannot help because ICMP error messages are generated by \emph{any} router along the path, with which the sender has no SA (and the sender cannot have an SA with every router of the Internet). Blocking all ICMP at the firewall is not a good answer either: some messages are needed. \emph{Path MTU discovery} relies on ``fragmentation needed'' (IPv4, type 3 code 4) and ``packet too big'' (ICMPv6): if they are blocked, connections that send large packets hang without any error (the ``black hole'' problem). In IPv6, ICMPv6 is even more essential, because neighbour discovery (the IPv6 replacement of ARP) is built on it. The usual policy is to let through the needed types and to rate-limit or block the rest (e.g., redirects from outside).
+\end{nota}
+
+
+\subsection{Smurfing attack}
+
+ICMP can be used for a \textit{smurfing attack}, a kind of denial of service.
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 52,trim = 1cm 2.5cm 1cm 5.5cm, clip, width = 0.45\textwidth]{\slides}
+	\includegraphics[width=0.92\linewidth]{images/chapter6/ch6-smurf.png}
+	\caption{Smurfing: one ping to the broadcast address of a network becomes many replies to the victim}
+\end{figure}
+
+To overwhelm a target A, the attacker creates an \texttt{ICMP echo request} (\textit{ping}) with a fake source address: it looks as if the ping was sent by the victim. The destination of the ping is the broadcast address of a whole network. The broadcast is received by all the active nodes of that network, called the \textbf{reflector}, and each of them sends back an \texttt{ICMP echo reply} (\textit{pong}) to the victim. This is an \textbf{amplification} effect: with a single ping packet the attacker triggers replies from thousands of nodes, which overwhelm the target. Meanwhile, the reflector network is also busy with all this ICMP traffic.
+
+The external attacks are blocked by \textbf{rejecting IP broadcast packets} at the network border. For example, on a border router whose interface \texttt{serial0} faces the external network:
+\begin{verbatim}
+    interface serial0
+     no ip directed-broadcast
+\end{verbatim}
+
+This configuration discards the IP packets directed to a broadcast address. However, it only works against external attacks. The network remains vulnerable to an attack from inside the intranet, because \uline{disabling broadcast on the LAN is not feasible: some protocols need it}. Against an internal source of smurfing, the attacker must be identified with network management tools, and the offending machine must be stopped.
+
+\begin{nota}{reflection and amplification today}
+A \emph{directed broadcast} is a packet sent from outside to the broadcast address of a remote network (e.g., \texttt{192.168.10.255}). Since RFC 2644 (BCP 34, 1999) routers must not forward them by default, so classic smurfing is mostly historical. The idea, however, is alive: in modern \textbf{reflection/amplification} attacks the attacker sends small UDP requests with the victim's address as source to public servers that answer with much bigger responses (open DNS resolvers, NTP, memcached, CLDAP\ldots). The ``amplification factor'' is the ratio between the size of the response and the size of the request, and it can reach several hundreds. All these attacks need IP spoofing, which is why the filters at the end of this chapter matter.
+\end{nota}
+
+
+\subsection{Fraggle attack}
+
+% original: \includegraphics[page = 54,trim = 1cm 2.5cm 2cm 4cm, clip, width = \textwidth]{\slides}
+The fraggle attack is very similar to smurfing, but it uses UDP instead of ICMP. The philosophy is the same: the attacker sends a \texttt{UDP echo request} with the victim's address as source, to the broadcast address of a reflector network (the figure above applies, with UDP in place of ICMP).
+
+Today the UDP echo service is disabled by default. The success of this attack therefore depends on how many hosts in the reflector network still have it enabled.
+
+\begin{nota}{which UDP service}
+The ``UDP echo'' is the \emph{echo} service on UDP port 7: it sends back any datagram it receives. Fraggle often also targeted the \emph{chargen} service (UDP port 19), which answers every datagram with a random amount of characters: an even better amplifier. Both belong to the old ``simple TCP/IP services'' that no modern system should expose.
+\end{nota}
+
+
+\subsection{ARP poisoning}
+
+ARP (\textit{Address Resolution Protocol}) is used to \uline{discover the Layer 2 address that corresponds to a known Layer 3 address}. The result is cached in the ARP table. ARP poisoning works as follows:
+\begin{itemize}
+	\item nodes accept an \texttt{ARP reply} even if they did not send an \texttt{ARP request} (it saves a request the next time they contact that node);
+	\item so it is possible to send unsolicited, wrong ARP replies to the nodes;
+	\item in some implementations, nodes even overwrite static ARP entries with the dynamic ones received in ARP replies;
+	\item most stacks do not check that the source hardware address inside the ARP message is the same as the source address of the 802.3 frame that carries it.
+\end{itemize}
+This technique is used by many attack tools, such as \texttt{Ettercap}.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.8\linewidth]{images/chapter6/ch6-arp-poisoning.png}
+	\caption{ARP poisoning used for a man in the middle between a victim and its gateway}
+\end{figure}
+
+\begin{nota}{the typical use, and the countermeasures}
+The classic use is a man in the middle on the LAN, as in the figure: the attacker tells the victim ``the gateway's IP is at my MAC'' and tells the gateway ``the victim's IP is at my MAC''. Then it forwards the frames between the two, so that the communication keeps working, while reading or modifying everything (this also works on a switched network, where simple sniffing would not see the victim's traffic). The ARP entries expire, so the forged replies are repeated every few seconds. Countermeasures: \textbf{Dynamic ARP Inspection} on the switches (forged replies are dropped by checking them against the DHCP snooping binding table), static ARP entries for critical nodes such as the gateway (on systems that do not overwrite them), monitoring tools such as \texttt{arpwatch} that signal when an IP-MAC pair changes, and, above all, encryption at the upper levels (IPsec, TLS): a man in the middle can still see and block the traffic, but cannot read or modify it.
+\end{nota}
+
+
+\subsection{TCP SYN flooding}
+
+Recall the three-way handshake that opens a TCP connection: the client sends a segment with the \texttt{SYN} flag; the server answers with a segment with both the SYN and the ACK flags (\texttt{SYN/ACK}); normally, the client completes the opening with a final \texttt{ACK}.
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 56,trim = 2cm 8cm 1cm 4cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=\linewidth]{images/chapter6/ch6-syn-flood.png}
+	\caption{The TCP three-way handshake and the SYN flooding attack}
+\end{figure}
+
+A malicious client, instead, sends a SYN but never sends the final ACK. For each SYN, the server allocates a new line in its table of connections and waits; meanwhile the client sends another SYN, and so on. At some point the \textbf{table of connections is full} (maximum size reached), and the server cannot open new connections for the real users: a denial of service.
+
+The missing final ACK can also be due to a network problem. For this reason, after a timeout (typically 75 seconds), the server deletes the half-open connections that have not been completed.
+
+\begin{nota}{half-open connections}
+A connection for which the server has sent the SYN/ACK but has not received the final ACK is called \emph{half-open}; the queue that contains them is the \emph{SYN queue} (or backlog). With a 75-second timeout and a queue of, say, 1024 entries, about 14 SYNs per second are enough to keep the queue always full: SYN flooding needs very little bandwidth. The attacker normally uses spoofed source addresses: the SYN/ACKs go to hosts that never sent a SYN, which answer with a RST, or nowhere, and the attacker is hard to trace.
+\end{nota}
+
+To protect against SYN flooding, it is possible to:
+\begin{itemize}
+	\item \textbf{decrease the timeout}: there is the risk of deleting the requests of valid but slow clients;
+	\item \textbf{increase the table size}: it can be circumvented by sending more requests;
+	\item \textbf{use a router in front of the server as a ``\emph{SYN interceptor}''}:
+	      \begin{itemize}
+		      \item it replaces the server in the first phase of the handshake;
+		      \item if the handshake completes successfully, it opens the connection with the server and passes the channel to it;
+		      \item it applies an ``aggressive'' timeout (risky!);
+	      \end{itemize}
+	\item \textbf{use a router as a ``\emph{SYN monitor}''}: it kills the pending connection requests (with a RST).
+\end{itemize}
+
+If the network manager notices a huge number of SYN requests (more than usual), it is time to start investigating.
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page=58, trim=2cm 3.8cm 1cm 4cm, clip, width=\textwidth]{\slides}
+	\includegraphics[width=\linewidth]{images/chapter6/ch6-syn-interceptor.png}
+	\caption{SYN interceptor (or firewall relay): the router completes the handshake on behalf of the server}
+\end{figure}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page=59, trim=2cm 3.8cm 1cm 4cm, clip, width=\textwidth]{\slides}
+	\includegraphics[width=0.82\linewidth]{images/chapter6/ch6-syn-monitor.png}
+	\caption{SYN monitor (or firewall gateway): the router watches the handshakes and resets the ones that are not completed}
+\end{figure}
+
+\begin{nota}{interceptor versus monitor}
+The \emph{interceptor} protects the server completely (only completed handshakes reach it), but it must itself keep the state of all the half-open connections, so it moves the problem to the router; it also has to translate the TCP sequence numbers between the two connections. The \emph{monitor} does not take part in the handshake, so it is lighter and transparent, but the server still receives every SYN: the monitor only frees the slots sooner.
+\end{nota}
+
+
+\subsubsection{SYN cookie}
+
+Currently, the \textit{SYN cookie} is considered the most effective solution against SYN flooding. Proposed by D.~J.~Bernstein, it removes the root of the vulnerability: the fact that the server stores information about a client as soon as it receives a SYN. Instead of keeping the state of the connection, the server sends it to the client. It uses the sequence number of the SYN/ACK to send the client a cookie (a keyed digest), which allows it to recognize the clients that had sent a SYN, without storing anything about them.
+
+This works because the client answers with an ACK that contains \texttt{sequence number + 1}, i.e., \texttt{keyed digest + 1}. The server checks whether it is a valid keyed digest generated by itself. In detail, the initial sequence number of the server is built as follows:
+\begin{itemize}
+	\item let $t$ be a slowly incrementing timestamp; $t \bmod 32$ gives the top 5 bits of the sequence number;
+	\item let $m$ be the \textit{Maximum Segment Size} (MSS) that the server would store in the SYN queue entry; it is encoded in the next 3 bits;
+	\item let $s$ be the result of a cryptographic function computed over the server IP address and port, the client IP address and port, and $t$; $s$ is a 24-bit value and fills the bottom 24 bits.
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.88\linewidth]{images/chapter6/ch6-syn-cookie.png}
+	\caption{The 32-bit SYN cookie and how the server checks it}
+\end{figure}
+
+When it receives the ACK and recovers the cookie, the server:
+\begin{itemize}
+	\item checks $t$ against the current time, to see whether the connection has expired;
+	\item recomputes $s$, to check whether the cookie is valid;
+	\item decodes $m$ from the 3-bit encoding in the cookie, and can then rebuild the SYN queue entry.
+\end{itemize}
+
+\begin{nota}{the limits of SYN cookies}
+The ``cryptographic function'' must use a secret key known only to the server (it is a keyed digest), otherwise anyone could compute valid cookies. Since nothing is stored, the server cannot remember the TCP options sent by the client: the MSS can take only 8 values (3 bits), and options such as window scaling and selective ACK are lost, unless they are encoded elsewhere (Linux, for example, uses the TCP timestamp option for this). For this reason, operating systems use SYN cookies only when the SYN queue is full, i.e., only under attack; in Linux this is the default behaviour (\texttt{net.ipv4.tcp\_syncookies = 1}).
+\end{nota}
+
+
+\subsection{DNS security}
+
+The \textit{Domain Name System} (\textbf{DNS}) is the service that translates names into addresses and vice versa. It is crucial, because users normally reach websites through names rather than IP addresses. DNS works with \textbf{queries}, on port \texttt{53/UDP}, and \textbf{zone transfers} (copies of data between servers), on port \texttt{53/TCP}. DNS \textbf{has no intrinsic security}.
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 62,trim = .5cm 2.5cm 1cm 4cm, clip, width = 0.55\textwidth]{\slides}
+	% original: \includegraphics[width = 0.50\textwidth]{./chapter6/DNS_server.jpg}
+	\includegraphics[width=0.85\linewidth]{images/chapter6/ch6-dns-resolution.png}
+	\caption{DNS name resolution: the local server queries the hierarchy and caches the answers}
+\end{figure}
+
+The DNS is a \textbf{hierarchy of servers}. The starting point is the local DNS server, in the client's network. When a user wants to reach a website, the local DNS server first checks its cache. In case of a \texttt{cache miss}, it queries a root \textit{name server} (\textbf{NS}). Typically, the root NS does not have the answer, because it only manages the top of the tree (the ``.''), so it tells the local server which server to ask next: first the one for \texttt{it.}, then, for example, the one for \texttt{polito.it.}, which gives the answer.
+
+Logically, the query goes down the hierarchy; in practice, as the figure shows, every name server answers the local DNS server, which asks the next one and caches every answer it receives.
+
+\begin{nota}{recursive and iterative}
+The client's resolver sends a \emph{recursive} query: ``give me the final answer''. The local server satisfies it by sending \emph{iterative} queries to the hierarchy, and each server answers either with the result or with a referral (``ask that other server''). Every answer has a TTL (time to live) that says how long it can be cached. The cache is what makes the DNS fast, and it is also what makes the attacks on the local server so effective: a wrong answer in the cache is served to \emph{all} its clients until it expires.
+\end{nota}
+
+\subsubsection{DNS shadow server}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 63,trim = 1cm 2.25cm 2cm 8.5cm, clip, width = \linewidth]{\slides}
+	\includegraphics[width=0.72\linewidth]{images/chapter6/ch6-dns-shadow.png}
+	\caption{Shadow (fake) DNS server: the attacker answers before the real server}
+\end{figure}
+
+One attack is a \textit{shadow (fake) DNS server}:
+\begin{itemize}
+	\item if the attacker can sniff the request sent to the local DNS server, it can send a fake response before the real one: the victim receives a false IP address;
+	\item if the attacker can sniff the request from the local DNS server to the root (or another) server, it can send the fake response to the local DNS server. Then every client of that network that asks for that name receives the fake address from the local DNS.
+\end{itemize}
+Microsoft has implemented a DNS cache in the Windows clients too, which deviates from the general DNS rules. In this case the attack is even more effective, because the cache of the client is not updated frequently.
+
+\subsubsection{DNS cache poisoning}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 64,trim = 1cm 2cm 1cm 9cm, clip, width = \linewidth]{\slides}
+	\includegraphics[width=0.93\linewidth]{images/chapter6/ch6-dns-poisoning-1.png}
+	\caption{DNS cache poisoning with additional records}
+\end{figure}
+
+The DNS uses caching to avoid repeating queries. In this attack, the attacker creates a domain (e.g., \texttt{www.lioy.net}) and sets up its nameserver, which is a rogue (pirate) one. When someone asks for a name of that domain (e.g., the address of \texttt{www.lioy.net}), the pirate nameserver answers with the correct information plus \textbf{additional, wrong data} (e.g., a false address for \texttt{www.bank.it}). \uline{If the victim nameserver is not correctly programmed or configured, it accepts the additional answers too, possibly overwriting the information in its cache}.
+
+The limit of this attack is that the victim must ask for the resolution of a name of the pirate domain. To overcome it, the attacker can use another version of cache poisoning.
+
+\begin{nota}{bailiwick}
+A DNS answer has several sections: the answer itself, the \emph{authority} records (which servers are authoritative) and the \emph{additional} records (e.g., the addresses of those servers, to save a query). Modern resolvers apply a \textbf{bailiwick check}: they accept and cache additional data only if it belongs to the domain that the answering server is responsible for. The nameserver of \texttt{lioy.net} may say something about \texttt{lioy.net}, never about \texttt{bank.it}. This makes the first version of the attack ineffective against correctly implemented servers.
+\end{nota}
+
+\subsubsection{DNS cache poisoning (2nd version)}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 65,trim = 1cm 2cm 1cm 7.5cm, clip, width = \linewidth]{\slides}
+	\includegraphics[width=0.95\linewidth]{images/chapter6/ch6-dns-poisoning-2.png}
+	\caption{DNS cache poisoning, second version: a race between the fake answer and the real one}
+\end{figure}
+
+In this scenario, the attacker uses a pirate DNS client to ask the victim's recursive nameserver for an address resolution. Knowing that the resolution takes some time, the attacker immediately sends the answer itself, with a fake source address, so that it looks as if it came from the authoritative name server.
+
+This attack is much more effective, because the attacker does not need to trick the victim into resolving a name of the pirate's domain: it triggers the query itself.
+
+\begin{nota}{what the attacker has to guess, and the Kaminsky attack}
+To be accepted, the fake answer must arrive before the real one and must match the pending query: same question, the address and port of the real server, the destination port used by the resolver, and the 16-bit \emph{transaction ID} chosen by the resolver. When resolvers used a fixed source port, only the ID had to be guessed (65\,536 values). In 2008 Dan Kaminsky showed how to make this practical: instead of attacking \texttt{www.bank.it} (which, once cached, cannot be attacked again until it expires), the attacker asks for random non-existent names (\texttt{a1.bank.it}, \texttt{a2.bank.it}\ldots), each one a new race, and in the fake answers includes authority records that make the attacker's server responsible for the whole \texttt{bank.it}. The immediate fix was \textbf{source port randomization}: the resolver uses a random UDP source port for each query, adding about 16 bits that the attacker must guess. The real fix is \textbf{DNSSEC} (see below).
+\end{nota}
+
+\subsubsection{(DNS) flash crowd}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 66,trim = 1cm 3.5cm 1cm 5.5cm, clip, width = 0.4\textwidth]{\slides}
+	\includegraphics[width=0.65\linewidth]{images/chapter6/ch6-dns-flash.png}
+	\caption{Flash crowd: a nameserver overwhelmed by queries}
+\end{figure}
+
+The main way to perform a DoS against the DNS is to overwhelm a nameserver with a huge number of queries from many clients. The DNS is a common target of such attacks, because taking down a nameserver makes all its domains unreachable, even if the servers of those domains are working perfectly.
+
+\begin{nota}{defending the DNS from DoS}
+This is why a domain has several authoritative servers (at least two, possibly in different networks), and why the large DNS operators, including the root servers, use \emph{anycast}: the same IP address is announced from many locations, and each query reaches the nearest copy, so the load of an attack is spread over the whole world. The name ``flash crowd'' comes from the legitimate version of the phenomenon: a crowd of users that suddenly visit the same site (e.g., after a news item).
+\end{nota}
+
+\subsubsection{Name-address translation}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 67,trim = .35cm 2.1cm .7cm 3.5cm, clip, width = 0.65\textwidth]{\slides}
+	\includegraphics[width=\linewidth]{images/chapter6/ch6-name-resolution.png}
+	\caption{The name-address translation architecture and its seven attack points}
+\end{figure}
+
+The translation of a name into an address starts in a device with an operating system. Inside the OS, many applications need to resolve names. For this, the OS uses a component called \textbf{name switch}, which decides which service translates a name into an address. For example, the \texttt{/etc/hosts} file is a local data source: if someone manages to add a name-address pair to this file, they can redirect the applications to a fraudulent server.
+
+The name switch also decides the priority between the local file and the external services. The most common external service is reached by the \textbf{resolver}, the component that implements the DNS client and talks with the DNS infrastructure.
+
+If the name is not found locally, the resolver contacts an external service, usually a \textbf{caching server}. The caching server can be recursive, i.e., it performs all the queries by itself, contacting the servers of the hierarchy described above. The hierarchy is divided into zones. Each zone is managed by a \textbf{zone master} (primary name server) and several \textbf{zone slaves} (secondary name servers), which keep a database called \textbf{zone file} with the name-address mappings. The caching server can query either the primary or a secondary server, depending on availability and load.
+
+Normally, the zone master is updated manually by the administrator. However, Microsoft introduced the possibility of \textbf{dynamic updates} directly by the clients: when a node joins a Microsoft network and gets an address, it can tell the DNS master its new IP address. This is a significant risk, because it allows uncontrolled modifications of the DNS data.
+
+The possible attacks on this infrastructure (numbered as in the figure) are:
+\begin{enumerate}
+	\item \textbf{corruption of the local data}: an attacker with access to a client (at the keyboard or through malware) inserts wrong information in its local data, to create a false mapping;
+	\item \textbf{unauthorized configuration of the name switch or of the resolver}: instead of the real name server, the attacker points them to a fake one, which gives wrong answers;
+	\item \textbf{server impersonation}: between the resolver and the server, and between the caching server and the zone servers, someone can pose as the real server, because the DNS has no authentication;
+	\item \textbf{cache poisoning}: wherever there is a cache, it can be poisoned;
+	\item \textbf{corruption of the zone file}: an attacker who penetrates the zone master can corrupt the data in the zone file;
+	\item \textbf{unauthorized dynamic updates}: dynamic updates performed by unauthorized nodes;
+	\item \textbf{server impersonation in the zone transfer}: the master sends a copy of the zone file to the secondary servers, so a fake master could send them a wrong copy.
+\end{enumerate}
+
+Some of these are local attacks (data corruption), others are network attacks, mainly due to the \uline{lack of authentication}.
+
+\begin{nota}{the tools that close these holes}
+Dynamic updates are a standard DNS feature (RFC 2136), not only a Microsoft one; they can be authenticated with \textbf{TSIG} (a shared-key HMAC on DNS messages, RFC 8945) or with GSS-TSIG (Kerberos), as Active Directory does with ``secure dynamic updates''. TSIG is also the usual protection of zone transfers between master and slaves (points 6 and 7). Against points 3 and 4 the answer is \textbf{DNSSEC} (RFC 4033--4035): the records of a zone are digitally signed by the zone owner, and the keys are certified along a chain of trust that starts from the root (signed since 2010). A validating resolver can thus check that an answer is authentic and intact, wherever it came from; DNSSEC gives integrity and authentication, \emph{not} confidentiality. It is standardized and deployed in the root and in most top-level domains, but its adoption by single domains and by resolvers is still partial. Points 1, 2 and 5 are attacks on the systems, not on the protocol: they are fought with the usual system security.
+\end{nota}
+
+\subsubsection{DoT and DoH}
+
+Besides the attacks against the DNS servers, which may give wrong information, the DNS has a \textbf{privacy} problem. Whoever sniffs a query sees which site the user is going to visit. This information can be intercepted \textbf{in transit}, or even \textbf{within the name server}, and used to track the user's activity.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.8\linewidth]{images/chapter6/ch6-dot-doh.png}
+	\caption{Plain DNS, DNS over TLS and DNS over HTTPS}
+\end{figure}
+
+\begin{itemize}
+	\item \textit{DNS over TLS} (\textbf{DoT}): query and response between the client and the name server travel inside a TLS channel, protected from sniffing. However, it is still evident that it is a DNS exchange, and the name server can still track the user's activity.
+	\item \textit{DNS over HTTPS} (\textbf{DoH}): queries and responses are part of a normal HTTPS exchange. To an external observer it looks like the user is visiting a secure web page: it cannot be distinguished from normal HTTPS traffic.
+\end{itemize}
+These protocols are offered, for example, by Cloudflare and Google. They protect against sniffing, but they give no privacy with respect to the server that is contacted.
+
+\begin{nota}{ports, standards, and the other side of DoH}
+DoT is defined in RFC 7858 and uses its own port, \textbf{853/TCP}: a network administrator can easily recognize it, and block it if the policy requires it. DoH is defined in RFC 8484 and uses the normal HTTPS port, \textbf{443/TCP}. The major browsers support it, and some enable it by default with their preferred resolver. The other side of the coin is that DoH also bypasses the company DNS: the filtering, monitoring and internal names that a company implements on its own DNS servers no longer work for the applications that use DoH directly. This is why companies often disable it in the browsers through their management policies. Note also that DoT and DoH protect the channel, not the data: a resolver can still give a wrong answer, which only DNSSEC can detect.
+\end{nota}
+
+
+\subsection{Protection from IP spoofing}
+
+A host cannot be prevented from changing its own address, but the spread of IP spoofing can be limited. Several RFCs give network managers guidance on how to protect their hosts from external impostors and how to protect the rest of the world from impostors inside their network:
+\begin{itemize}
+	\item RFC 2827, ``Network Ingress Filtering: Defeating Denial of Service Attacks which employ IP Source Address Spoofing'';
+	\item RFC 3704, ``Ingress Filtering for Multihomed Networks'';
+	\item RFC 3013, ``Recommended Internet Service Provider Security Services and Procedures''.
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	% original: \includegraphics[page = 70,trim = .7cm 3cm 1cm 5cm, clip, width = 0.55\textwidth]{\slides}
+	\includegraphics[width=0.88\linewidth]{images/chapter6/ch6-spoofing-filters.png}
+	\caption{Filters for IP spoofing protection on a border router}
+\end{figure}
+
+In the figure there are two subnets, \texttt{132.5.1.0/24} and \texttt{132.5.2.0/24}, connected to a border router, which is connected to the Internet.
+\begin{itemize}
+	\item \textbf{Red line (Internet connection)}: the filter on the incoming packets accepts any source address coming from the Internet, \emph{except} the addresses of the internal subnets. A packet that comes from outside with an internal source address is certainly a spoofing attempt.
+	\item \textbf{Blue lines (internal subnets)}: here the filter is more restrictive, and accepts only the packets whose source address belongs to the corresponding subnet. On the line of subnet 1, only sources in subnet 1 are accepted, and the same for subnet 2.
+\end{itemize}
+In essence, filters are configured so that incoming packets are accepted only if their source address is plausible for the line they arrive from: packets with spoofed or unauthorized source addresses are dropped. With these filters, the network is protected against both external and internal impostors. If all the providers applied this simple rule, \textbf{IP spoofing could be avoided globally}.
+
+% original: \includegraphics[page = 71,trim = 1cm 2.5cm 1cm 4cm, clip, width = 0.40\textwidth]{\slides}
+\begin{nota}{an example in Cisco IOS syntax}
+This example was written for these notes. The rules of the figure can be written with one access list per interface, applied to the incoming packets. In a Cisco ACL the mask is a \emph{wildcard} (0 means ``must match'', 255 ``any value''), and every list ends with an implicit \emph{deny all}:
+\begin{verbatim}
+access-list 101 deny   ip 132.5.0.0 0.0.255.255 any
+access-list 101 permit ip any any
+access-list 102 permit ip 132.5.1.0 0.0.0.255 any
+access-list 103 permit ip 132.5.2.0 0.0.0.255 any
+!
+interface serial0
+ ip access-group 101 in
+interface ethernet0
+ ip access-group 102 in
+interface ethernet1
+ ip access-group 103 in
+\end{verbatim}
+List 101 (Internet side) rejects our own addresses and accepts the rest; lists 102 and 103 accept only the subnet's own addresses, and the implicit deny drops everything else. Many routers can do the same automatically with \textbf{uRPF} (\emph{unicast Reverse Path Forwarding}, e.g., \texttt{ip verify unicast source reachable-via rx}): a packet is accepted only if the routing table would use that same interface to reach its source address.
+\end{nota}
+
+\begin{nota}{BCP 38}
+RFC 2827 is also known as \textbf{BCP 38} (Best Current Practice), and RFC 3704 as BCP 84; RFC 3013 is BCP 46. ``Ingress filtering'' is the provider's point of view (filtering what enters its network from the customers); from the point of view of the customer the same filter is \emph{egress filtering}: do not let out packets with source addresses that are not ours. The rule is simple and old (2000), yet not every network applies it: a filter protects the rest of the Internet, not the network that configures it, so the incentive is weak. This is why spoofing-based attacks, like the reflection attacks seen above, are still possible today.
+\end{nota}
+
+
+\section{A prova di coglione}
+\sloppy
+
+\paragraph*{Il capitolo in una frase.} IP e i suoi protocolli di servizio (DHCP, ARP, ICMP, TCP, DNS) non autenticano niente: chiunque stia nel posto giusto può fingersi server, gateway o router e ottenere un DoS o un man in the middle. La risposta generale è proteggere i pacchetti a livello 3 con \textbf{IPsec} (VPN sicure o protezione end-to-end); per i protocolli che IPsec non copre servono difese specifiche (switch intelligenti, SYN cookie, DNSSEC, filtri anti-spoofing).
+
+\paragraph*{In trenta secondi.}
+\begin{itemize}
+    \item \textbf{Livello giusto per la sicurezza}: non esiste. In alto i controlli sono più precisi, in basso fermano prima gli intrusi: si combinano.
+    \item \textbf{DHCP}: nessuna autenticazione, in broadcast. Un server finto fa DoS, MITM (netmask \texttt{/30} e se stesso come gateway) o DNS falso. Difese: DHCP snooping, IP Source Guard.
+    \item \textbf{VPN}: indirizzi privati (sicurezza quasi zero), tunnel IP (protegge il provider, non i clienti), \textbf{tunnel IP sicuro} (MAC + cifratura + numerazione): l'unica VPN sicura, la \textbf{S-VPN}.
+    \item \textbf{IPsec}: AH (integrità e autenticazione, anche dell'header) ed ESP (in più la riservatezza del payload). Si basa sulle \textbf{SA}, monodirezionali, con le regole nello SPD e le SA attive nel SAD. Modo \emph{transport} tra host, modo \emph{tunnel} tra gateway (VPN). Le chiavi le negozia \textbf{IKE}.
+    \item \textbf{Protocolli di servizio}: ICMP falso (DoS, redirect), smurf e fraggle (amplificazione via broadcast), ARP poisoning (MITM in LAN), SYN flooding (tabella delle connessioni piena), attacchi al DNS (server ombra, cache poisoning, flash crowd), IP spoofing (filtri sui router di bordo).
+\end{itemize}
+
+
+\subsection{DHCP in pratica}
+\begin{itemize}
+    \item Il client chiede la configurazione in \textbf{broadcast} (DORA: Discover, Offer, Request, Ack) e accetta la \textbf{prima risposta} che arriva. Basta stare nello stesso dominio di broadcast.
+    \item \textbf{DoS}: configurazione sbagliata.
+    \item \textbf{MITM logico}: netmask \texttt{/30}, cioè due soli indirizzi utili, uno alla vittima e uno all'attaccante come gateway. Per la vittima tutto il mondo è ``fuori'' e passa dall'attaccante, che usa il NAT per vedere anche le risposte.
+    \item \textbf{DNS falso}: l'attaccante si dichiara nameserver e risponde con indirizzi falsi (phishing, pharming).
+    \item \textbf{Difese}: \emph{DHCP snooping} (risposte DHCP accettate solo dalle porte fidate), \emph{IP Source Guard} (passano solo gli IP assegnati dal DHCP vero), RFC 3118 (HMAC-MD5, mai adottato: chiave simmetrica su ogni macchina, e chi la ruba può fare il server).
+\end{itemize}
+
+
+\subsection{Le tre VPN}
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.36\linewidth}p{0.32\linewidth}}
+\hline
+\raggedright \textbf{Tecnica} & \raggedright \textbf{Come funziona} & \raggedright \textbf{Chi protegge} \tabularnewline
+\hline
+\raggedright Indirizzi privati & \raggedright ogni cliente ha un suo blocco di indirizzi, ACL sui router & \raggedright nessuno: basta indovinare gli indirizzi, sniffare o mettere le mani su un router \tabularnewline
+\hline
+\raggedright Tunnel IP & \raggedright R1 incapsula il pacchetto in un altro pacchetto per R2 (IP in IP, MPLS), con ACL ai bordi & \raggedright il provider (il cliente non cambia subnet), non i clienti: chi gestisce un router legge e modifica \tabularnewline
+\hline
+\raggedright Tunnel IP sicuro (S-VPN) & \raggedright prima di incapsulare: MAC, cifratura, numerazione. Il TAP lo gestisce il cliente, il router l'ISP & \raggedright tutti: resta possibile solo il DoS \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+Niente firma digitale nei pacchetti: troppo lenta per la velocità delle reti.
+
+
+\subsection{IPsec in una pagina}
+\begin{itemize}
+    \item \textbf{SA}: connessione logica \textbf{monodirezionale}, quindi per un dialogo ne servono due. \textbf{SPD} = le regole (proteggi, lascia passare, scarta); \textbf{SAD} = le SA attive con algoritmi e chiavi. Lo \textbf{SPI} nel pacchetto dice al ricevente quale SA usare.
+    \item \textbf{In uscita}: SPD $\to$ serve protezione? $\to$ c'è già la SA nel SAD? Se no, la crea IKE $\to$ si applica IPsec $\to$ livello 2.
+    \item \textbf{In ricezione (AH)}: si estrae l'ICV, si \textbf{normalizza} il pacchetto (i campi variabili come il TTL a zero), si ricalcola l'ICV con i parametri trovati tramite lo SPI, si confrontano i due valori. L'autenticazione del mittente è \textbf{implicita}: solo chi ha negoziato quella SA conosce la chiave.
+    \item \textbf{HMAC-SHA1-96}: si tengono solo i primi 96 bit dell'HMAC, perché i produttori di router vogliono header di \textbf{dimensione fissa}. Bastano, perché l'attaccante non può fare tentativi offline.
+    \item \textbf{RFC 4308}: VPN-A (3DES-CBC + HMAC-SHA1-96, per i vecchi sistemi) e VPN-B (AES-128-CBC + AES-XCBC-MAC-96). In ESP si può usare NULL per cifratura \emph{o} autenticazione, mai per entrambe.
+    \item \textbf{IPsec v3}: ESP obbligatorio, AH opzionale; \textbf{ESN} a 64 bit (se ne trasmettono 32); \textbf{AEAD} (AES-GCM, AES-CCM, ChaCha20-Poly1305); \textbf{TFC} (padding per nascondere la dimensione) e \textbf{pacchetti dummy} (next header 59, per nascondere \emph{se} si sta comunicando). Oggi valgono i livelli di RFC 8221: AES-GCM e AES-CBC obbligatori, DES e HMAC-MD5 vietati.
+    \item \textbf{Solo unicast} (tranne il multicast a sorgente singola di v3) e solo per \textbf{gruppi chiusi}, dove le chiavi o i certificati dei partecipanti sono noti: niente e-commerce.
+\end{itemize}
+
+\paragraph*{I due header.}
+\begin{center}
+\small
+\begin{tabular}{p{0.15\linewidth}p{0.36\linewidth}p{0.37\linewidth}}
+\hline
+\raggedright & \raggedright \textbf{AH} (protocollo 51) & \raggedright \textbf{ESP} (protocollo 50) \tabularnewline
+\hline
+\raggedright Servizi & \raggedright integrità, autenticazione, anti-replay & \raggedright gli stessi, più la riservatezza del payload \tabularnewline
+\hline
+\raggedright Header IP & \raggedright autenticato (tranne i campi variabili) & \raggedright non autenticato \tabularnewline
+\hline
+\raggedright NAT & \raggedright incompatibile (cambia gli indirizzi autenticati) & \raggedright passa, incapsulato in UDP (NAT traversal) \tabularnewline
+\hline
+\raggedright In IPsec v3 & \raggedright opzionale & \raggedright obbligatorio \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph*{I due modi.}
+\begin{center}
+\small
+\begin{tabular}{p{0.15\linewidth}p{0.36\linewidth}p{0.37\linewidth}}
+\hline
+\raggedright & \raggedright \textbf{Transport mode} & \raggedright \textbf{Tunnel mode} \tabularnewline
+\hline
+\raggedright Dove & \raggedright tra gli host (end to end) & \raggedright tra i gateway (VPN site-to-site) \tabularnewline
+\hline
+\raggedright Che cosa fa & \raggedright inserisce l'header IPsec tra l'header IP e TCP/UDP & \raggedright incapsula tutto il pacchetto originale in uno nuovo, poi applica IPsec \tabularnewline
+\hline
+\raggedright Pro & \raggedright leggero & \raggedright protegge tutto il pacchetto originale; con ESP nasconde anche l'header originale \tabularnewline
+\hline
+\raggedright Contro & \raggedright i campi variabili dell'header non sono protetti & \raggedright più pesante, pacchetti più grandi \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph*{Anti-replay.} Finestra di dimensione fissa W (almeno 32, consigliato 64). Pacchetto dentro la finestra e non ancora visto: accettato. Dentro e già visto: scartato (duplicato o replay). A sinistra della finestra: non si può verificare (lo standard dice di scartarlo; le slide dicono che con TCP accettarlo è meno rischioso, con UDP no). Più nuovo dell'ultimo: accettato, e la finestra scorre. Non si aspettano i pacchetti mancanti, perché IP non ritrasmette.
+
+
+\subsection{I cinque modi di usare IPsec}
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.27\linewidth}p{0.41\linewidth}}
+\hline
+\raggedright \textbf{Scenario} & \raggedright \textbf{SA} & \raggedright \textbf{In breve} \tabularnewline
+\hline
+\raggedright End-to-end & \raggedright transport, tra i due host & \raggedright rete irrilevante, resta solo il DoS. Ma IPsec su ogni nodo, gestione pesante, IDS di rete ciechi \tabularnewline
+\hline
+\raggedright VPN di base (site-to-site) & \raggedright tunnel, tra i due gateway & \raggedright gestione semplice, traffico interno ispezionabile. Ma la rete interna è considerata fidata e i gateway devono essere potenti \tabularnewline
+\hline
+\raggedright End-to-end + VPN & \raggedright transport tra gli host, dentro un tunnel tra i gateway & \raggedright difesa in profondità: per esempio autenticazione end-to-end e cifratura solo sulla WAN. Gestione massima \tabularnewline
+\hline
+\raggedright Secure gateway & \raggedright tunnel, dall'utente mobile al gateway & \raggedright il dipendente in viaggio entra nella rete aziendale; il gateway lo autentica e lo autorizza \tabularnewline
+\hline
+\raggedright Secure remote access & \raggedright tunnel verso il gateway + transport fino al server & \raggedright il tunnel serve per entrare, la SA end-to-end per proteggere i dati \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+
+\subsection{IKE senza mal di testa}
+\begin{itemize}
+    \item \textbf{ISAKMP} gestisce le SA (negozia, crea, modifica, cancella) ma non dice come scambiare le chiavi. \textbf{OAKLEY} scambia chiavi simmetriche autenticate (Diffie-Hellman). Insieme fanno \textbf{IKE}.
+    \item \textbf{Fase 1}: si crea una SA ISAKMP bidirezionale, che protegge le negoziazioni successive. \emph{Main mode}: 6 messaggi, identità protette. \emph{Aggressive mode}: 3 messaggi, identità in chiaro.
+    \item \textbf{Fase 2}: \emph{quick mode}, 3 messaggi, crea le SA IPsec (si può ripetere). \emph{New group mode}: 2 messaggi, per concordare un nuovo gruppo Diffie-Hellman.
+    \item \textbf{Autenticazione}: firma digitale (non ripudio), cifratura a chiave pubblica (identità protette anche in aggressive mode), cifratura a chiave pubblica rivista (solo 2 operazioni a chiave pubblica), chiave pre-condivisa (l'identità può essere solo l'indirizzo IP: un problema per gli utenti mobili).
+    \item \textbf{Oggi}: IKEv1 è deprecato (RFC 9395, 2023); si usa \textbf{IKEv2}, con 4 messaggi e senza i vari ``mode''.
+    \item \textbf{VPN concentrator}: un apparato hardware dedicato che termina i tunnel IPsec, per tanti utenti remoti o tante sedi.
+\end{itemize}
+
+
+\subsection{Gli attacchi ai protocolli di servizio}
+\begin{center}
+\small
+\begin{tabular}{p{0.16\linewidth}p{0.36\linewidth}p{0.36\linewidth}}
+\hline
+\raggedright \textbf{Attacco} & \raggedright \textbf{Che cosa sfrutta} & \raggedright \textbf{Difesa} \tabularnewline
+\hline
+\raggedright ICMP falsi & \raggedright nessuna autenticazione: unreachable, source quench e time exceeded fanno DoS, redirect fa MITM & \raggedright IPsec non aiuta; monitorare l'ICMP con il gestore della rete \tabularnewline
+\hline
+\raggedright Smurf & \raggedright un ping con mittente falso (la vittima) al broadcast di una rete: tutti rispondono alla vittima (amplificazione) & \raggedright \texttt{no ip directed-broadcast} sul router di bordo; dall'interno si trova e si ferma la macchina \tabularnewline
+\hline
+\raggedright Fraggle & \raggedright la stessa cosa con UDP echo (porta 7) & \raggedright servizio UDP echo disabilitato \tabularnewline
+\hline
+\raggedright ARP poisoning & \raggedright ARP reply non richieste accettate, nessun controllo & \raggedright Dynamic ARP Inspection, voci statiche, \texttt{arpwatch}, cifratura ai livelli superiori \tabularnewline
+\hline
+\raggedright SYN flooding & \raggedright SYN senza ACK finale: tabella delle connessioni semiaperte piena & \raggedright timeout più corto, tabella più grande, SYN interceptor, SYN monitor, \textbf{SYN cookie} \tabularnewline
+\hline
+\raggedright Shadow DNS & \raggedright risposta falsa inviata prima di quella vera & \raggedright DNSSEC \tabularnewline
+\hline
+\raggedright Cache poisoning & \raggedright record aggiuntivi falsi (v1) o gara con risposta falsificata (v2) & \raggedright controllo del bailiwick, porta sorgente casuale, DNSSEC \tabularnewline
+\hline
+\raggedright Flash crowd & \raggedright troppe query a un nameserver: tutti i suoi domini irraggiungibili & \raggedright più server autoritativi, anycast \tabularnewline
+\hline
+\raggedright IP spoofing & \raggedright indirizzi sorgente non autenticati & \raggedright filtri sui router di bordo (RFC 2827, BCP 38), uRPF \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph*{SYN cookie.} Il server non memorizza niente dopo il SYN: lo stato viaggia nel numero di sequenza della SYN/ACK. 5 bit di tempo ($t \bmod 32$), 3 bit per l'MSS, 24 bit di hash con chiave segreta (indirizzi e porte, più $t$). Quando arriva l'ACK con cookie + 1, il server controlla la scadenza, ricalcola l'hash e ricostruisce la voce della coda.
+
+\paragraph*{SYN interceptor e SYN monitor.} L'\emph{interceptor} fa l'handshake al posto del server e glielo passa solo se completato (il server non vede mai i SYN falsi, ma il router tiene lo stato). Il \emph{monitor} guarda e basta, e manda un RST alle richieste non completate (più leggero, ma il server riceve comunque tutti i SYN).
+
+\paragraph*{DNS.} Query su 53/UDP, zone transfer su 53/TCP. Il server locale interroga la gerarchia (root, poi \texttt{it.}, poi \texttt{polito.it.}) e mette in cache tutte le risposte: per questo avvelenare la sua cache colpisce tutti i suoi client. Nell'architettura di risoluzione ci sono 7 punti di attacco: dati locali (\texttt{/etc/hosts}), configurazione di name switch e resolver, impersonazione dei server, cache poisoning, zone file, aggiornamenti dinamici non autorizzati, zone transfer falso.
+
+\paragraph*{DoT e DoH.} Cifrano la query contro chi sniffa. DoT usa la porta 853, quindi si vede che è DNS. DoH usa la 443 e si confonde con il normale HTTPS. Nessuno dei due nasconde le query al resolver, e nessuno dei due garantisce che la risposta sia vera (quello lo fa DNSSEC).
+
+\paragraph*{Filtri anti-spoofing.} Sulla linea verso Internet si accetta tutto \emph{tranne} i propri indirizzi; sulla linea di ogni subnet interna si accettano \emph{solo} gli indirizzi di quella subnet. Se lo facessero tutti i provider, lo spoofing sparirebbe.
+
+
+\subsection{Le coppie che si confondono sempre}
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.2\linewidth}p{0.48\linewidth}}
+\hline
+\raggedright \textbf{Questo\ldots} & \raggedright \textbf{\ldots non è questo} & \raggedright \textbf{La differenza} \tabularnewline
+\hline
+\raggedright AH & \raggedright ESP & \raggedright Solo autenticazione e integrità (anche dell'header IP), contro anche riservatezza del payload (senza l'header IP). \tabularnewline
+\hline
+\raggedright Transport mode & \raggedright Tunnel mode & \raggedright Header IPsec inserito nel pacchetto originale, tra gli host, contro pacchetto originale incapsulato in uno nuovo, tra i gateway. \tabularnewline
+\hline
+\raggedright SPD & \raggedright SAD & \raggedright Le regole (che cosa proteggere), contro le SA attive (con quali chiavi e algoritmi). \tabularnewline
+\hline
+\raggedright SA ISAKMP & \raggedright SA IPsec & \raggedright Bidirezionale, protegge le negoziazioni di IKE (fase 1), contro monodirezionale, protegge il traffico (fase 2). \tabularnewline
+\hline
+\raggedright Main mode & \raggedright Aggressive mode & \raggedright 6 messaggi e identità protette, contro 3 messaggi e identità in chiaro. \tabularnewline
+\hline
+\raggedright Tunnel IP & \raggedright Tunnel IP sicuro & \raggedright Incapsulamento e basta (protegge il provider), contro incapsulamento di un pacchetto già protetto con MAC, cifratura e numerazione (protegge tutti). \tabularnewline
+\hline
+\raggedright TFC & \raggedright Pacchetti dummy & \raggedright Nasconde \emph{quanto} è grande il payload, contro nasconde \emph{se} e \emph{quando} si sta comunicando. \tabularnewline
+\hline
+\raggedright Smurf & \raggedright Fraggle & \raggedright Stesso schema di amplificazione via broadcast, con ICMP echo contro UDP echo. \tabularnewline
+\hline
+\raggedright SYN interceptor & \raggedright SYN monitor & \raggedright Fa l'handshake al posto del server, contro guarda e manda RST alle richieste pendenti. \tabularnewline
+\hline
+\raggedright Cache poisoning v1 & \raggedright Cache poisoning v2 & \raggedright La vittima deve chiedere un nome del dominio pirata (record aggiuntivi falsi), contro l'attaccante provoca da solo la query e vince la gara con una risposta falsificata. \tabularnewline
+\hline
+\raggedright DoT & \raggedright DoH & \raggedright DNS in TLS sulla porta 853 (riconoscibile), contro DNS dentro HTTPS sulla porta 443 (indistinguibile dal web). \tabularnewline
+\hline
+\raggedright DoT/DoH & \raggedright DNSSEC & \raggedright Riservatezza del canale, contro autenticità e integrità dei dati. \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+
+\subsection{Numeri da ricordare}
+\begin{itemize}
+    \item \texttt{/30}: la netmask del MITM via DHCP (due indirizzi utili).
+    \item \textbf{96 bit}: la lunghezza dell'ICV di HMAC-SHA1-96 e di AES-XCBC-MAC-96.
+    \item \textbf{32 / 64}: dimensione minima e consigliata della finestra anti-replay.
+    \item \textbf{64 bit}: l'ESN (32 trasmessi). \textbf{59}: il next header dei pacchetti dummy.
+    \item \textbf{6 / 3 / 3 / 2}: messaggi di main, aggressive, quick e new group mode.
+    \item \textbf{75 s}: timeout tipico delle connessioni semiaperte. \textbf{5 + 3 + 24}: i bit del SYN cookie.
+    \item \textbf{53/UDP} query DNS, \textbf{53/TCP} zone transfer, \textbf{853} DoT, \textbf{443} DoH, \textbf{7} UDP echo (fraggle).
+    \item \textbf{RFC}: 3118 (DHCP autenticato), 4302 (AH), 4303 (ESP), 4308 (VPN-A/B), 8221 (algoritmi attuali), 9395 (IKEv1 deprecato), 6633 (fine del source quench), 2827, 3704, 3013 (anti-spoofing).
+\end{itemize}
+
+
+\subsection{Le frasi da portarsi a casa}
+\begin{itemize}
+    \item Non esiste un livello ottimo per la sicurezza: si combinano.
+    \item DHCP risponde a chi arriva prima, non a chi ha ragione.
+    \item L'unica VPN sicura è quella in cui il cliente tiene le chiavi (S-VPN).
+    \item Il payload si può cifrare, l'header no: i router devono leggerlo.
+    \item Una SA va in una sola direzione: per parlare ne servono due.
+    \item In IPsec il mittente è autenticato dalla SA, non dall'indirizzo IP.
+    \item 96 bit di ICV bastano perché l'attaccante non può provare offline.
+    \item AH non sopporta il NAT; ESP sì, se incapsulato in UDP.
+    \item Contro il replay c'è solo una protezione parziale: IP perde, duplica e riordina.
+    \item IPsec è per gruppi chiusi e unicast.
+    \item ICMP non si può proteggere con IPsec, ma non si deve nemmeno bloccare tutto.
+    \item Il SYN cookie vince perché il server non ricorda niente.
+    \item Chi avvelena la cache del DNS locale inganna tutta la rete.
+    \item DoH nasconde la query a chi sniffa, non al resolver.
+    \item Lo spoofing si ferma al bordo: fuori non entrano i miei indirizzi, dentro non escono quelli degli altri.
+\end{itemize}
+\fussy

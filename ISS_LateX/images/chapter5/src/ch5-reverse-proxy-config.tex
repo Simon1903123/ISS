@@ -1,0 +1,80 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\begin{document}
+\begin{tikzpicture}[smallfw/.style={fw, minimum width=14mm, minimum height=10mm}]
+  % ================= (a) =================
+  \node[zlabel, text=infoc] at (2.8,2.0) {(a) Servers in the DMZ (suggested)};
+  \node[netcloud, minimum width=18mm, minimum height=11mm] (n) at (0,0) {Internet};
+  \node[smallfw] (f) at (2.6,0) {FW};
+  \node[host, text width=15mm] (db) at (5.3,0) {internal\\data (DB)};
+  \begin{scope}[on background layer]
+    \node[zone=intc, fit=(db), inner sep=5pt] (int) {};
+  \end{scope}
+  \node[zlabel, above=1mm of int] {Internal};
+  \node[host, text width=17mm, fill=fwc!5] (rp) at (2.3,-2.3) {reverse\\proxy};
+  \node[host, text width=17mm] (as) at (4.6,-2.3) {application\\servers};
+  \begin{scope}[on background layer]
+    \node[zone=dmzc, fit=(rp)(as), inner sep=5pt] (dmz) {};
+    \draw[link] (n.east) -- (f.west);
+    \draw[link] (f.east) -- (f.east -| int.west);
+    \draw[link] (f.south) -- (f.south |- dmz.north);
+  \end{scope}
+  \node[zlabel, below=1mm of dmz] {DMZ};
+  \draw[flow, infoc] ($(n.east)+(0,2.5mm)$) -- ($(f.west)+(0,2.5mm)$);
+  \draw[flow, infoc] ($(f.south)+(-3mm,0)$) -- ($(rp.north)+(0,0)$);
+  \draw[flow, infoc] (rp.east) -- (as.west);
+  \draw[flow, badc, dashed] (as.north) to[out=90, in=-60] ($(f.south east)+(-1mm,0)$);
+  \draw[flow, badc, dashed] ($(f.east)+(0,-2.5mm)$) -- ($(f.east -| int.west)+(0,-2.5mm)$);
+  \node[note, text=badc, align=left, anchor=west] at (4.6,-1.05) {access to internal\\data crosses the FW};
+  % ================= (b) =================
+  \begin{scope}[xshift=8.6cm]
+  \node[zlabel, text=infoc] at (2.8,2.0) {(b) Servers inside, reached via VPN};
+  \node[netcloud, minimum width=18mm, minimum height=11mm] (n2) at (0,0) {Internet};
+  \node[smallfw] (f2) at (2.6,0) {FW};
+  \node[host, text width=17mm] (as2) at (5.4,0.35) {application\\servers};
+  \node[host, text width=17mm] (db2) at (5.4,-1.0) {internal data};
+  \begin{scope}[on background layer]
+    \node[zone=intc, fit=(as2)(db2), inner sep=5pt] (int2) {};
+  \end{scope}
+  \node[zlabel, above=1mm of int2] {Internal};
+  \node[host, text width=17mm, fill=fwc!5] (rp2) at (2.3,-2.3) {reverse\\proxy};
+  \begin{scope}[on background layer]
+    \node[zone=dmzc, fit=(rp2), inner sep=5pt] (dmz2) {};
+    \draw[link] (n2.east) -- (f2.west);
+    \draw[link] (f2.south) -- (f2.south |- dmz2.north);
+  \end{scope}
+  \node[zlabel, below=1mm of dmz2] {DMZ};
+  \draw[flow, infoc] ($(n2.east)+(0,2.5mm)$) -- ($(f2.west)+(0,2.5mm)$);
+  \draw[link] (f2.east) -- (f2.east -| int2.west);
+  \draw[flow, infoc] (2.35,-0.5) -- (2.35,-1.85);
+  \draw[okc, line width=2.4pt, double=white, double distance=1.2pt, rounded corners=6pt]
+     (2.88,-1.85) -- (2.88,0.35) -- (as2.west);
+  \node[note, text=okc, align=left, anchor=west] at (3.5,-2.45) {VPN through the FW: internal\\servers are reached only\\via the reverse proxy};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

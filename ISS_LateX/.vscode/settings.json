@@ -1,0 +1,13 @@
+{
+    "files.exclude": {
+        "**/.git": true,
+        "**/.svn": true,
+        "**/.hg": true,
+        "**/.jj": true,
+        "**/.DS_Store": true,
+        "**/Thumbs.db": true,
+        "**/c:\\Users\\simon\\Simone_Files\\Lavoro\\Università Magistrale\\ISS\\ISS_LateX\\main.aux": true,
+        "**/c:\\Users\\simon\\Simone_Files\\Lavoro\\Università Magistrale\\ISS\\ISS_LateX\\main.log": true,
+        "**/c:\\Users\\simon\\Simone_Files\\Lavoro\\Università Magistrale\\ISS\\ISS_LateX\\main.gz": true,
+        "**/c:\\Users\\simon\\Simone_Files\\Lavoro\\Università Magistrale\\ISS\\ISS_LateX\\main.out": true    }
+}

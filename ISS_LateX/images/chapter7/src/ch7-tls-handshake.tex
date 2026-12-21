@@ -1,0 +1,52 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}
+  \node[box, minimum width=22mm] (c) at (0,0) {browser};
+  \node[box, minimum width=22mm, fill=extc] (s) at (8,0) {secure web server};
+  \draw[lifeline] (c.south) -- (0,-7.3); \draw[lifeline] (s.south) -- (8,-7.3);
+  \draw[msg] (0,-0.8) -- node[above, note] {\textbf{1} I want a secure channel: here are my algorithms} (8,-0.8);
+  \draw[msg] (8,-1.5) -- node[above, note] {\textbf{2} these are the algorithms we will use} (0,-1.5);
+  \draw[msg] (8,-2.2) -- node[above, note] {\textbf{3} my X.509 certificate (name in it = name in the URL)} (0,-2.2);
+  \draw[msg, infoc] (0,-2.9) -- node[above, note, text=infoc] {\textbf{3bis} pre-master secret, encrypted with the server's public key} (8,-2.9);
+  \node[note, text=infoc, anchor=west, align=left] at (8.2,-2.9) {implicit challenge: only the\\owner of the private key\\can decrypt it};
+  \draw[msg, lc!60, dashed] (8,-3.75) -- node[above, note] {\textbf{4} (optional) send me your certificate} (0,-3.75);
+  \draw[msg, lc!60, dashed] (0,-4.45) -- node[above, note] {\textbf{4bis} my certificate + signature (explicit challenge)} (8,-4.45);
+  \node[note, anchor=east, align=right] at (-0.2,-4.1) {client\\authentication};
+  \node[note] at (4,-5.15) {\textbf{5} both sides derive the same symmetric keys};
+  \draw[okc, line width=6pt, opacity=0.35] (0,-6.2) -- (8,-6.2);
+  \draw[{Stealth[length=2.4mm]}-{Stealth[length=2.4mm]}, thick, okc] (0,-6.2) -- (8,-6.2);
+  \node[note, text=okc, above=1mm] at (4,-6.2) {\textbf{6} secure channel: all data protected};
+\end{tikzpicture}
+\end{document}

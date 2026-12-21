@@ -1,0 +1,51 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}
+  \node[host, draw=badc, thick, fill=badc!8] (att) at (0,1.2) {attacker};
+  \node[router] (r) at (4.0,0) {R};
+  \foreach \i/\x/\y in {1/6.4/1.6,2/8.0/1.6,3/6.4/0.5,4/8.0/0.5,5/6.4/-0.6,6/8.0/-0.6} \node[host, minimum width=12mm, text width=10mm] (h\i) at (\x,\y) {host};
+  \begin{scope}[on background layer]
+    \node[zone=dmzc, fit=(h1)(h6), inner sep=8pt] (refl) {};
+    \draw[link] (r.east) -- (refl.west |- r.east);
+  \end{scope}
+  \node[zlabel, above=1mm of refl] {reflector network 192.168.10.0/24};
+  \node[host, draw=infoc, thick, fill=infoc!10] (vic) at (11.8,0.5) {victim\\(A)};
+  \draw[msg, badc] (att.south) to[out=-90, in=180] (r.west);
+  \node[note, text=badc, align=left, anchor=west] at (1.0,1.45) {\textbf{1} one ICMP echo request\\src = A (spoofed)\\dst = 192.168.10.255};
+  \foreach \y in {1.6,1.05,0.5,-0.05,-0.6} \draw[-{Stealth[length=2mm]}, fwc!80, thick] (refl.east |- 0,\y) to[out=0, in=180] (vic.west);
+  \node[note, text=fwc, align=center] at (10.9,-1.5) {\textbf{2} every host answers with an\\echo reply to A: amplification};
+  \node[note, align=center] at (4.0,-1.45) {defense on the border router:\\\texttt{no ip directed-broadcast}};
+\end{tikzpicture}
+\end{document}

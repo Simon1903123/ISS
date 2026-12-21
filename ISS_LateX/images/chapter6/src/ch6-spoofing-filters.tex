@@ -1,0 +1,48 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}
+  \node[netcloud] (net) at (0,0) {Internet};
+  \node[router, minimum size=13mm] (r) at (4.2,0) {border\\router};
+  \node[box, text width=28mm, fill=intc] (s1) at (9.2,1.3) {subnet 1\\\texttt{132.5.1.0/24}};
+  \node[box, text width=28mm, fill=intc] (s2) at (9.2,-1.3) {subnet 2\\\texttt{132.5.2.0/24}};
+  \draw[badc, line width=1.8pt] (net.east) -- (r.west);
+  \draw[infoc, line width=1.8pt] (r.north east) -- (s1.west);
+  \draw[infoc, line width=1.8pt] (r.south east) -- (s2.west);
+  \node[note, text=badc, align=center, text width=46mm] at (2.0,1.45) {\textbf{inbound from the Internet}: accept any source \textbf{except} \texttt{132.5.0.0/16} (our own addresses)};
+  \node[note, text=infoc, align=left, anchor=west] at (5.0,2.35) {\textbf{from subnet 1}: accept only sources in \texttt{132.5.1.0/24}};
+  \node[note, text=infoc, align=left, anchor=west] at (5.0,-2.35) {\textbf{from subnet 2}: accept only sources in \texttt{132.5.2.0/24}};
+  \node[note, align=center, text width=40mm] at (2.0,-1.5) {external impostors stopped on the red line, internal impostors on the blue ones};
+\end{tikzpicture}
+\end{document}

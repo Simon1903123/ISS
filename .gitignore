@@ -1,0 +1,16 @@
+# Materiale da non pubblicare
+/Theory/
+/Laboratory/
+/All_2025-2026.pdf
+
+# Output della compilazione LaTeX
+/ISS_LateX/build/
+
+# File temporanei di LaTeX (nel caso finiscano fuori da build)
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls

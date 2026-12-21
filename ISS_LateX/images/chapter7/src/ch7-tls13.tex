@@ -1,0 +1,54 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}[m/.style={font=\sffamily\footnotesize, text=lc, anchor=#1}]
+  \node[box, minimum width=20mm] at (0,0) {client};
+  \node[box, minimum width=20mm, fill=extc] at (9,0) {server};
+  \draw[lifeline] (0,-0.4) -- (0,-5.9); \draw[lifeline] (9,-0.4) -- (9,-5.9);
+  \node[m=west] at (0.15,-0.75) {\textbf{ClientHello} + \textbf{key\_share} (client DH value), SNI, ALPN};
+  \draw[msg] (0,-1.05) -- (9,-1.05);
+  \node[m=east] at (8.85,-1.5) {\textbf{ServerHello} + \textbf{key\_share} (server DH value)};
+  \node[m=east, text=okc] at (8.85,-1.9) {\{EncryptedExtensions\}};
+  \node[m=east, text=okc] at (8.85,-2.3) {\{Certificate\}};
+  \node[m=east, text=okc] at (8.85,-2.7) {\{CertificateVerify\}};
+  \node[m=east, text=okc] at (8.85,-3.1) {\{Finished\}};
+  \draw[msg] (9,-3.4) -- (0,-3.4);
+  \node[m=west, text=okc] at (0.15,-3.85) {\{Finished\}};
+  \draw[msg] (0,-4.15) -- (9,-4.15);
+  \draw[okc, line width=6pt, opacity=0.35] (0,-5.1) -- (9,-5.1);
+  \draw[{Stealth[length=2.4mm]}-{Stealth[length=2.4mm]}, thick, okc] (0,-5.1) -- (9,-5.1);
+  \node[note, text=okc, above=1mm] at (4.5,-5.1) {application data};
+  \node[note, anchor=west, align=left] at (9.3,-2.6) {\{\ldots\} = already\\encrypted\\[3pt]one round trip;\\always ephemeral\\(EC)DHE, only AEAD};
+\end{tikzpicture}
+\end{document}

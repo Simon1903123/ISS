@@ -1,0 +1,613 @@
+\chapter{Security of IP networks part 1}
+\raggedbottom % no stretched white space when a figure moves to the next page
+
+\section{Network access}
+The first point regarding the security of IP networks is \emph{controlling who can access the networks}: \textbf{before any traffic of a user is permitted, the user must be authenticated}.
+
+\paragraph{Remote access via dial-up lines}
+In the past, residential users connected a modem to a telephone line (switched network). The modem transformed bits into sound; on the ISP side, equivalent equipment accepted the call and converted it into network packets. These devices are the \textbf{NAS} (\textit{Network Access Server}): the NAS \emph{authenticated the user}, \emph{performed access control}, and then \emph{gave access} to the IP network (the Internet, or a company's internal network accessed from home). Today this is rare, at least in Western countries, although some countries still rely on it.
+
+\paragraph{Network access (modern way)}
+The medium changes with the device (Figure~\ref{fig:ch4-network-access}): a smartphone uses 3G/4G/5G towards a base station, which runs an \textbf{authentication protocol} with the \textbf{AAA server} (Authentication, Authorization and Accounting, see Section~\ref{sec:ch4-aaa}); a laptop uses Wi-Fi towards an access point, which translates from wireless to wired and can verify access; a home gateway gives access via Ethernet and Wi-Fi, only if properly authenticated. The scheme is always the same, in three parts: the \textit{local branch} / \textit{last mile}, the \textit{border element}, and \textit{the core network}.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter4/network_access.png}
+	\caption{Network access: the user talks to an access device at Layer 2, the access device asks a central Authentication Server over IP}
+	\label{fig:ch4-network-access}
+\end{figure}
+
+\section{Authentication of PPP channels}
+When someone connects, Layer 1 (physical) and Layer 2 (data link) are already available, but no IP yet: the authentication happens here, before network transmission is enabled.
+
+On top of Layer 2 usually runs \textbf{PPP} (\textit{Point-to-Point Protocol}), designed to \textbf{encapsulate Layer 3 packets} (e.g., IP) and \textbf{carry them over a point-to-point link}. The link can be physical (an ISDN line, the telephone network) or virtual: from a home gateway with ADSL, \textbf{PPPoE} (PPP over Ethernet) carries the packets to the provider. PPP also travels inside virtualized connections with \textbf{L2TP} (Layer 2 Tunneling Protocol), a complex\footnote{The professor described it as ``horrible''} protocol that carries Layer 2 frames inside UDP/IP, i.e., inside Layer 4, against the normal layering. PPP activation occurs in three steps:
+
+\begin{enumerate}
+	\item \textbf{LCP (Link Control Protocol)}: establishes the ability to transmit data, and negotiates the authentication protocol and algorithm.
+	\item \textbf{Authentication (optional; PAP, CHAP, or EAP)}: performs user authentication.
+	\item \textbf{L3 encapsulation}: via the \textbf{NCP}s (Network Control Protocols), such as IPCP (IP Control Protocol).
+\end{enumerate}
+
+In PPP authentication, the \emph{Peer} is the side that must authenticate (the user's device), and the \emph{Authenticator} is the side that requires the authentication (typically the NAS). \textbf{Beware}: in this chapter ``authenticator'' has three meanings: the PPP side (the NAS), the 802.1X access point or switch (Section~\ref{chap:802.1x}), and a 16-byte field of the RADIUS packet (Section~\ref{chap:radius}).
+
+\subsection{Authentication of a network access}
+Three methods authenticate network access over PPP:
+\begin{itemize}
+	\item \textbf{PAP (Password Authentication Protocol)}: the oldest. Username and password travel \textbf{in clear}: whoever sniffs the channel gets the password.
+	\item \textbf{CHAP (Challenge Handshake Authentication Protocol)}: a symmetric challenge-response based on the password. The password cannot be copied, but the channel is not protected.
+	\item \textbf{EAP (Extensible Authentication Protocol)}: instead of one protocol per mechanism, a generalization: a \textbf{framework} that implements no method itself; the method is external (challenge-response, OTP, TLS, \ldots).
+\end{itemize}
+Nowadays, PAP and CHAP should never be used; EAP is the most widely adopted.
+
+\subsection{LCP Authentication - Protocol Configuration Option}
+LCP negotiates the authentication protocol with an option made of four fields (Figure~\ref{fig:ch4-lcp-option}): \textbf{Type} (8 bit), \textbf{Length} (8 bit, in bytes), \textbf{Authentication Protocol} (16 bit, the protocol identifier) and an optional \textbf{Algorithm} (8 bit), needed only when a protocol supports several algorithms.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.8\linewidth]{images/chapter4/lcp_option.png}
+	\caption{The LCP authentication option and its values for PAP, CHAP and MS-CHAP}
+	\label{fig:ch4-lcp-option}
+\end{figure}
+
+% NOTE: PAP and CHAP sections were added in 2023/24
+\subsection{PAP}
+\textbf{PAP}, or \textit{Password Authentication Protocol}, is defined in RFC-1334 ``PPP Authentication Protocols'' (Oct 1992), which also introduces the first version of CHAP.
+
+\noindent
+\begin{minipage}{0.42\textwidth}
+	\raggedright
+	\paragraph{PAP: 2-way Handshake Protocol}
+	\begin{enumerate}
+		\item The Peer sends \texttt{Authenticate-Request} (code 1): Identifier, Peer-ID and Password, \textbf{in clear}.
+		\item The Authenticator answers \texttt{Authenticate-Response}: code 2 = ACK, code 3 = NAK.
+	\end{enumerate}
+	Authentication happens \textbf{only once}, at channel creation. Sending the password in clear makes PAP \textbf{very dangerous}.
+\end{minipage}%
+\hspace{0.03\textwidth}%
+\begin{minipage}{0.55\textwidth}
+	\centering
+	\includegraphics[width=\linewidth]{images/chapter4/pap_handshake.png}
+\end{minipage}
+
+\vspace{2mm}
+Packet fields: Code (8 bit) + Identifier (8 bit) + Length (16 bit), then Peer-ID Length (8 bit) + Peer-ID (0--255 B) and Passwd-Length (8 bit) + Password (0--255 B); the response carries Msg-Length (8 bit) + Message (0--255 B). The \textbf{Identifier} correlates each response with its request, and helps against replay. Since request or response may be lost, the Authenticator \textbf{MUST} accept repeated \texttt{Authenticate-Request} messages.
+
+\subsection{CHAP}
+\textbf{CHAP}, or \textit{Challenge Handshake Authentication Protocol}, is defined in RFC-1994 (Aug 1996): a symmetric, password-based challenge-response.
+
+\noindent
+\begin{minipage}{0.42\textwidth}
+	\raggedright
+	\paragraph{CHAP: 3-way Handshake Protocol} After the link is established:
+	\begin{enumerate}
+		\item the Authenticator sends a \texttt{Challenge} (code 1): Identifier + a \textbf{nonce};
+		\item the Peer answers \texttt{Response} (code 2) with (1996 version):\\ \texttt{md5(Identifier || pwd ||}\\ \hspace*{1em}\texttt{Challenge-Value)};
+		\item the Authenticator computes the same hash and sends the \texttt{Result}: code 3 Success, 4 Failure (usually closing the connection).
+	\end{enumerate}
+\end{minipage}%
+\hspace{0.03\textwidth}%
+\begin{minipage}{0.55\textwidth}
+	\centering
+	\includegraphics[width=\linewidth]{images/chapter4/chap_handshake.png}
+\end{minipage}
+
+\vspace{2mm}
+\begin{itemize}
+	\item The first challenge is compulsory, at channel creation; the NAS may \textbf{repeat it} later, with a new challenge. The challenge \textbf{MUST} be a nonce.
+	\item Packet fields: Code + Identifier + Length (8 + 8 + 16 bit), then Challenge- or Response-Size (8 bit) + Value (0--255 B).
+	\item The \textbf{Identifier} correlates request and response; if Challenge or Response is lost, the Authenticator \textbf{MUST} resend the Challenge, up to a retry limit.
+	\item Systems supporting both PAP and CHAP must offer \textbf{CHAP first}.
+\end{itemize}
+
+\paragraph{Packet Loss in PPP Implementation}
+Why should packets get lost on a point-to-point link, like a cable? Because PPP may run inside UDP (e.g., L2TP), and neither UDP nor IP guarantees delivery: even an apparently solid point-to-point connection can lose data. A protocol must be designed for every scenario, even unlikely ones.
+
+\subsubsection{MS-CHAP}
+MS-CHAP (Microsoft PPP CHAP Extensions) is Microsoft's version of CHAP\footnote{``The usual approach from Microsoft, in which they take something standard and make it non-standard''.}, supported by other vendors too (e.g., CISCO). LCP selects it with the CHAP algorithm field: \texttt{0x80} for v1, \texttt{0x81} for v2 (Figure~\ref{fig:ch4-lcp-option}).
+\begin{itemize}
+	\item \textbf{MS-CHAPv1}: RFC 2433 (October 1998); discontinued by Microsoft since Windows Vista.
+	\item \textbf{MS-CHAPv2}: RFC 2759 (January 2000); dropped since Windows 11 22H2.
+\end{itemize}
+
+\paragraph{MS-CHAP: Extensions over CHAP} A distinct protocol with its own features: authenticator-controlled password change and authentication retry, and specific failure codes (v1 and v2). MS-CHAPv2 adds \textbf{mutual authentication}: a peer challenge piggybacked on the Response, and an authenticator response in the Success packet. Each side must know the plaintext password or its MD4 hash, which is not compatible with most password storage formats.
+
+\paragraph{MS-CHAPv2: an attack (divide-and-conquer - 2012)} (Figure~\ref{fig:ch4-mschapv2-attack}) The attacker sniffs a known ciphertext-plaintext pair, $R$ and $H$, and looks for the three DES keys $K_{0-6}$, $K_{7-13}$ and $K_{14-20}$. Brute force on the password is impractical, and on the three keys separately it costs $2^{56} + 2^{56} + 2^{56}$. But:
+\begin{enumerate}
+	\item $K$ is the MD4 output: only 16 bytes. The third key $K_{14-20}$ has just two real bytes ($K_{14-15}$) and five zeros: $2^{16}$ operations find it.
+	\item $K_{0-6}$ and $K_{7-13}$ are searched \emph{together}: each candidate key is tested against both $R1$ and $R2$, $2^{56}$ operations.
+\end{enumerate}
+Total effort $\approx 2^{56}$: less than 23 hours with a DES FPGA. MS-CHAPv2 should \textbf{NEVER} be used: officially deprecated, removed in Windows 11 22H2.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.9\linewidth]{images/chapter4/mschapv2_attack.png}
+	\caption{The divide-and-conquer attack on MS-CHAPv2: the third DES key has only two real bytes}
+	\label{fig:ch4-mschapv2-attack}
+\end{figure}
+
+\subsection{EAP}
+\textbf{Idea.} EAP (\textit{Extensible Authentication Protocol}, RFC-3748) is a \textbf{flexible Layer 2 authentication framework}: it is the container, and the method travelling inside it does the real authentication (Figure~\ref{fig:ch4-eap-architecture}). It runs at L2, before accessing the Internet (L3), over PPP and over 802.x networks (802.3 Ethernet, 802.5 Token Ring, 802.11 Wi-Fi). Predefined mechanisms: \textit{MD5-challenge} (symmetric, akin to CHAP), \textit{generic OTP}, \textit{generic token card}; more were added later, such as RFC-2716 ``PPP EAP TLS'' and RFC-3579 ``RADIUS support for EAP''.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.85\linewidth]{images/chapter4/eap_architecture.png}
+	\caption{EAP architecture: the same methods over any Layer 2}
+	\label{fig:ch4-eap-architecture}
+\end{figure}
+
+\paragraph{Its own encapsulation} Without L3, EAP needs its own way to carry usernames, challenges and responses over L2:
+\begin{itemize}
+	\item a \textbf{small L3 protocol} used only by EAP: \textbf{independent of IP} and of the link layer (old PPP, 802.x);
+	\item \textbf{ACK/NAK}, but no windowing (unlike TCP); it assumes packets are not reordered, true on PPP but not over UDP or raw IP;
+	\item \textbf{retransmission}, typically 3 to 5 attempts, after which authentication fails;
+	\item \textbf{no fragmentation}: it depends on the L2 MTU, and methods must handle payloads larger than the minimum EAP MTU.
+\end{itemize}
+Consequences: an \textbf{EAP failure may be a network problem}, not wrong credentials (troubleshooting may need a network specialist). And since EAP assumes \emph{the link is not physically secure}, \textbf{each method must protect itself}. Some methods:
+\begin{itemize}
+	\item \textbf{EAP-TLS} (RFC-5216);
+	\item \textbf{EAP-MD5} (RFC-3748): symmetric challenge-response, only peer authentication, no mutual authentication;
+	\item \textbf{EAP-TTLS}: any method, protected inside a TLS tunnel;
+	\item \textbf{EAP-SRP} (Secure Remote Password); \textbf{GSS-API} (includes Kerberos);
+	\item \textbf{AKA-SIM} (RFC-4186, RFC-4187): the SIM-based system of mobile networks.
+\end{itemize}
+
+\begin{center}
+	\small
+	\begin{tabular}{p{0.12\linewidth}p{0.16\linewidth}p{0.15\linewidth}p{0.22\linewidth}p{0.17\linewidth}}
+	\hline
+	\raggedright \textbf{Method} & \raggedright \textbf{Definition} & \raggedright \textbf{Exchange} & \raggedright \textbf{Proof sent by the Peer} & \raggedright \textbf{Status} \tabularnewline
+	\hline
+	\raggedright PAP & \raggedright RFC-1334 (1992) & \raggedright 2-way, once at channel creation & \raggedright User-id and password in clear & \raggedright Never use \tabularnewline
+	\hline
+	\raggedright CHAP & \raggedright RFC-1994 (1996) & \raggedright 3-way; challenge can be repeated & \raggedright \texttt{md5(Identifier || pwd || Challenge-Value)} & \raggedright Never use: the channel is not protected \tabularnewline
+	\hline
+	\raggedright MS-CHAPv2 & \raggedright RFC 2759 (2000) & \raggedright 3-way, plus peer challenge (mutual) & \raggedright Response computed from the MD4 hash of the password & \raggedright Broken (about $2^{56}$ operations), deprecated \tabularnewline
+	\hline
+	\raggedright EAP & \raggedright RFC-3748 & \raggedright Framework: the method is external & \raggedright Depends on the method & \raggedright The most widely adopted \tabularnewline
+	\hline
+	\end{tabular}
+\end{center}
+
+\section{Authentication for network access}
+\textbf{Idea.} The access device does not decide by itself (Figure~\ref{fig:ch4-network-access}). Modems, access points and ADSL/fiber links terminate at devices of the ISP controlled by a \textbf{NAS}, which receives the clients' requests and asks a \textbf{centralized Authentication Server} (AS) through a protocol on the back-end IP network. It is necessary because an ISP has many points of presence, with many NAS that must share consistent user information. The AS has a database with the credentials and the configuration of each user (from the user's contract), and answers the NAS with the user's status (valid/invalid) plus the configuration the NAS must enforce on the user's traffic.
+
+\paragraph{AAA}\label{sec:ch4-aaa}
+NAS manufacturers claim that security needs three functions, briefly named AAA, which the AS performs, talking with one or more NAS via one or more protocols:
+\begin{itemize}
+	\item \textbf{Authentication}: the entity's identity, based on credentials (e.g., password, OTP);
+	\item \textbf{Authorization}: whether the entity may perform an activity or access resources or services;
+	\item \textbf{Accounting}: tracking the usage of network resources, for audit, capacity analysis or billing.
+\end{itemize}
+
+\paragraph{Network Authentication Protocols} Three protocols between NAS and AS:
+\begin{itemize}
+	\item \textbf{RADIUS}: the de-facto standard and the most used. It can be an authentication system itself or a \emph{proxy towards other authentication systems}.
+	\item \textbf{DIAMETER}: the evolution of RADIUS, focused on roaming among ISPs; more modern, more attentive to security.
+	\item \textbf{TACACS+ (TACACS, XTACACS)}: technically superior, but less accepted because \emph{proprietary}: only Cisco, no public specification.
+\end{itemize}
+
+\subsection{RADIUS}\label{chap:radius}
+RADIUS (\textbf{Remote Authentication Dial-In User Service}) is a legacy protocol, born nearly 30 years ago for dial-in users with modems. It now provides \textbf{authentication, authorization and accounting (AAA)} for \textbf{physical ports} (analog, ISDN, IEEE 802: access control on Ethernet too) and \textbf{virtual ports} (tunnels, wireless access: centralized management of many access points).
+\begin{itemize}
+	\item \textbf{Client-server} between NAS and AS, over UDP: \textbf{port 1812} for authentication, \textbf{1813} for accounting.
+	\item UDP is unreliable, so each packet has a \textit{timeout} and is \textit{retransmitted} up to a maximum number of attempts.
+	\item A main server plus \textit{secondary servers}: performance and resilience (also against DoS).
+	\item Many extensions: RFC-2865 (protocol), 2866 (accounting), 2867/2868 (tunnel accounting and attributes), 2869 (extensions), 3579 (EAP support), 3580 (guidelines for 802.1X, Section~\ref{chap:802.1x}).
+\end{itemize}
+
+\subsubsection{RADIUS proxy}
+In Figure~\ref{fig:ch4-radius-proxy}, two NAS send access requests. For ``barbara'', RADIUS checks its \textit{local RADIUS DB}. For \texttt{alice@WIN.polito.it} (it looks like an email address, but it is not), the suffix says that Alice is not a local user: she belongs to the security domain WIN.polito.it. So \textbf{RADIUS acts as a proxy for the \emph{authentication part}} and forwards the request to the Windows domain controller, while authorization and accounting can stay local. Other domains, such as a UNIX NIS server, work the same way.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.85\linewidth]{images/chapter4/radius_proxy.png}
+	\caption{RADIUS as a proxy: the realm decides who verifies the user}
+	\label{fig:ch4-radius-proxy}
+\end{figure}
+
+\subsubsection{RADIUS security functionalities}
+The threats, and what each one requires:
+\begin{itemize}
+	\item \textbf{Sniffing NAS requests}: a request with a password in clear leads to unauthorized access; even without passwords (e.g., OTP), it reveals the user's actions (privacy). Sniffing the response is harmless: it only says valid or invalid.
+	\item \textbf{Fake AS response}: over UDP the first response wins, so an attacker who answers faster than the real server can block valid users (DoS) or let invalid ones in. Responses must be \textbf{authenticated}.
+	\item \textbf{Changing an AS response} (Y $\rightarrow$ N or N $\rightarrow$ Y): responses need \textbf{authentication and integrity}.
+	\item \textbf{Replay of an AS response}: a generic ``valid'' can be replayed for another user, so a response must be \textbf{tied to its request} (e.g., ``Antonio Lioy, who connected at XX:XX, is valid'').
+	\item \textbf{Password enumeration from a fake NAS}: an attacker on the back-end network asks the server about many passwords. NAS requests must be \textbf{authenticated}.
+	\item \textbf{DoS from a fake NAS}: flooding the server. NAS are configured with a \emph{list of RADIUS servers} and switch to the next one if a response is delayed: resistance grows with the number of secondary servers.
+\end{itemize}
+
+\subsubsection{RADIUS characteristics}
+For \textbf{data protection}, RADIUS uses \textbf{keyed-MD5} (a keyed digest, see Chapter 2) with a \textbf{secret shared between NAS and server}: packets get integrity and authentication, so a fake NAS without the secret is rejected. When a packet contains a password (e.g., the user chose PAP), the password is not truly encrypted but \textbf{masked}, since MD5 is a digest, not a cipher: $\text{password} \oplus \text{md5}(\text{key} || \text{authenticator})$, with the password padded with NULL bytes to a multiple of 128 bits. RADIUS supports PAP, CHAP, token cards and EAP (Cisco provides a free server for CryptoCard; others support SecurID).
+
+\noindent
+\begin{minipage}{0.42\textwidth}
+	\raggedright
+	\textbf{The packet} (Figure on the right): \texttt{Code} (8 bit), \texttt{Identifier} (8 bit), \texttt{Length} (16 bit), \texttt{Authenticator} (128 bit), and a list of attributes in \textbf{TLV} form (type - length - value). With TLV, new attribute types can be added without breaking compatibility: RADIUS is an \textbf{extensible protocol}.
+\end{minipage}%
+\hspace{0.03\textwidth}%
+\begin{minipage}{0.55\textwidth}
+	\centering
+	\includegraphics[width=0.85\linewidth]{images/chapter4/radius_packet.png}
+\end{minipage}
+
+\vspace{2mm}
+RADIUS packet types:
+\begin{itemize}
+	\item \texttt{ACCESS-REQUEST}: the access credentials (e.g., username and password);
+	\item \texttt{ACCESS-REJECT}: access denied (e.g., bad username or password);
+	\item \texttt{ACCESS-CHALLENGE}: more information is needed from the user (PIN, token code, secondary password);
+	\item \texttt{ACCESS-ACCEPT (parameters)}: access granted, with network parameters (IP address, netmask, MTU, host, port, \ldots).
+\end{itemize}
+
+\paragraph{RADIUS - authenticator} Here the \texttt{authenticator} is a \textbf{16-byte field} of the packet. It has a \emph{dual purpose} (Figure~\ref{fig:ch4-radius-authenticator}): it \textbf{authenticates the server reply and protects it from replay}, and it \textbf{masks the password}.
+\begin{itemize}
+	\item In \texttt{ACCESS-REQUEST} it is the \textbf{Request Authenticator}: 16 bytes \textbf{randomly generated} by the NAS.
+	\item In \texttt{ACCESS-ACCEPT / REJECT / CHALLENGE} it is the \textbf{Response Authenticator}, a keyed digest:
+	\[ \texttt{MD5(code || ID || length || RequestAuth || attributes || secret)} \]
+	The secret proves that the reply comes from the real server and is intact; \texttt{RequestAuth} inside the computation \textbf{links the response to that request}, so it cannot be replayed.
+\end{itemize}
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.85\linewidth]{images/chapter4/radius_authenticator.png}
+	\caption{The two uses of the RADIUS Authenticator field}
+	\label{fig:ch4-radius-authenticator}
+\end{figure}
+
+\paragraph{Attributes in RADIUS Packets} Some TLV attributes:
+\begin{itemize}
+	\item \textbf{Type = 1 (User-Name)}: a text \textit{string}, a \textit{network access identifier} (NAI), or a \textit{Distinguished Name} (DN);
+	\item \textbf{Type = 2 (User-Password)}: \( \texttt{password} \oplus \texttt{md5(key || RequestAuth)} \);
+	\item \textbf{Type = 3 (Chap-Password)}: the user's CHAP response (128 bits);
+	\item \textbf{Type = 60 (CHAP-Challenge)}: the challenge from the NAS to the user.
+\end{itemize}
+
+\subparagraph{NAI in RADIUS} The \textit{Network Access Identifier} (\textbf{NAI}) tells whether the request comes from a local user or from another security domain: a username, optionally followed by a realm, \texttt{username[@realm]}. Devices must support NAIs up to \textbf{72 bytes}; the RFC allows only ASCII characters $<$ 128, non-printable ones included. It is the username of the PPP authentication phase, which may differ from the one used by the applications later.
+
+\begin{center}
+\small
+\begin{tabular}{p{0.22\linewidth}p{0.3\linewidth}p{0.36\linewidth}}
+\hline
+\raggedright \textbf{Threat} & \raggedright \textbf{Effect} & \raggedright \textbf{Countermeasure} \tabularnewline
+\hline
+\raggedright Sniffing NAS requests & \raggedright Password (or user's actions) disclosed & \raggedright Password masked as $\text{password} \oplus \text{md5}(\text{key} || \text{RequestAuth})$ \tabularnewline
+\hline
+\raggedright Fake AS response & \raggedright Valid users blocked, invalid ones allowed & \raggedright Response Authenticator: keyed digest with the shared secret \tabularnewline
+\hline
+\raggedright Changing AS response & \raggedright Y $\rightarrow$ N or N $\rightarrow$ Y & \raggedright Authentication and integrity of responses (keyed-MD5) \tabularnewline
+\hline
+\raggedright Replay of AS response & \raggedright A valid response reused for another request & \raggedright RequestAuth inside the Response Authenticator ties the response to the request \tabularnewline
+\hline
+\raggedright Password enumeration from a fake NAS & \raggedright Passwords guessed & \raggedright NAS requests authenticated with the shared secret \tabularnewline
+\hline
+\raggedright DoS from a fake NAS & \raggedright RADIUS server unavailable & \raggedright List of secondary RADIUS servers at the NAS \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph{Example: CHAP with RADIUS} The user does CHAP with the NAS, and RADIUS verifies it (Figure~\ref{fig:ch4-chap-radius}). The key point: \textbf{the NAS does not know the password}, so it cannot verify the response, and works as a \textbf{translator} between the two protocols.
+\begin{enumerate}
+	\item The NAS sends a CHAP \texttt{challenge request}.
+	\item The user types the password; the client sends the \texttt{challenge response}.
+	\item The NAS builds a RADIUS \texttt{Access-Request} with \texttt{CHAP-Username} (from the user), \texttt{CHAP-Challenge} (the challenge it sent) and \texttt{CHAP-Password} (the response).
+	\item The RADIUS server verifies the response and replies \texttt{Access-Accept} with the user's network parameters.
+	\item The NAS translates it into \texttt{CHAP Success}, which enables Layer 3 (e.g., IPCP).
+\end{enumerate}
+RADIUS assumes that everything happens inside the network access infrastructure of a \textbf{single provider}.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.9\linewidth]{images/chapter4/chap_radius.png}
+	\caption{CHAP with RADIUS: the NAS translates between the two protocols}
+	\label{fig:ch4-chap-radius}
+\end{figure}
+
+\subsection{IEEE 802.1X}\label{chap:802.1x}
+\textbf{Idea.} RADIUS (Section~\ref{chap:radius}) and DIAMETER were used to define \texttt{IEEE 802.1X}, a broader architecture called \textbf{Port-Based Network Access Control}: at \textit{Layer 2}, whoever plugs into a port (of a switch or an access point) is authenticated and authorized \emph{before} communicating. Useful in wired networks, \textbf{fundamental in wireless networks}; first implemented by Windows XP and Cisco wireless access points.
+
+802.1X is a framework for \textbf{authentication} and \textbf{key management}, and it does not impose a specific solution. Key management is crucial in wireless networks, where anyone can listen to the radio: it establishes a shared symmetric key to encrypt the traffic and derives session keys for packet authentication (integrity and confidentiality), with standard key-derivation algorithms (e.g., TLS, SRP). Security services are optional: authentication only, or authentication and encryption.
+
+\subsubsection{802.1X - architecture}
+On the left of Figure~\ref{fig:ch4-dot1x-architecture} is the \textbf{semi-public network} (enterprise edge), with the devices that want access: the \textbf{supplicants}. Between edge and core sits the \textbf{authenticator} or \textbf{etherNAS} (an \textit{access point} or a \textit{switch}). The supplicant speaks EAP: \textit{EAP over LAN} (\textbf{EAPOL}) on wired networks, \textit{EAP over Wireless} (\textbf{EAPOW}) on wireless ones. The authenticator decapsulates it and re-encapsulates it in RADIUS: \textit{EAP over RADIUS} (\textbf{EAPOR}) towards the Authentication Server.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.9\linewidth]{images/chapter4/dot1x_architecture.png}
+	\caption{802.1X architecture: supplicant, authenticator (pass-through) and Authentication Server}
+	\label{fig:ch4-dot1x-architecture}
+\end{figure}
+
+\begin{center}
+\small
+\begin{tabular}{p{0.2\linewidth}p{0.3\linewidth}p{0.36\linewidth}}
+\hline
+\raggedright \textbf{Role} & \raggedright \textbf{Device} & \raggedright \textbf{EAP transport} \tabularnewline
+\hline
+\raggedright Supplicant & \raggedright The user's device that wants network access & \raggedright EAPOL (wired) or EAPOW (wireless) \tabularnewline
+\hline
+\raggedright Authenticator (etherNAS) & \raggedright Access point or switch: a pass-through device & \raggedright Translates EAPOL/EAPOW to EAPOR and back \tabularnewline
+\hline
+\raggedright Authentication Server & \raggedright RADIUS server & \raggedright EAPOR \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\subsubsection{802.1X - advantages}
+The real dialogue is \textbf{direct between supplicant and Authentication Server}, at application level. The network card (NIC) and the NAS are \textbf{``pass-through devices''}: they only encapsulate and decapsulate. So a \textbf{new authentication method needs no change} to NICs and NAS: only the supplicant and the RADIUS server implement it, and the architecture survives future authentication techniques. It also integrates with AAA, for accounting.
+
+\subsubsection{802.1X - messages}
+In Figure~\ref{fig:ch4-dot1x-messages} a laptop is connected via Ethernet to a switch whose ports are \textbf{locked by default}; the switch translates EAP to and from RADIUS, keeping an \textit{end-to-end} exchange:
+{\sloppy
+\begin{enumerate}
+	\item the supplicant starts with \texttt{EAPOL-Start};
+	\item the switch asks \texttt{EAP-Request/Identity}, the supplicant answers \texttt{EAP-Response/Identity}, relayed as \texttt{Radius-Access-Request};
+	\item the server sends a challenge, \texttt{Radius-Access-Challenge}, which reaches the supplicant as \texttt{EAP-Request};
+	\item the supplicant answers \texttt{EAP-Response} (credentials), relayed as a new \texttt{Radius-Access-Request};
+	\item the server accepts, \texttt{Radius-Access-Accept}; the switch sends \texttt{EAP-Success} and opens the port: the user can now communicate at Layer 3 and above.
+\end{enumerate}
+}
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.9\linewidth]{images/chapter4/dot1x_messages.png}
+	\caption{802.1X messages: EAP on the left, RADIUS on the right, the switch in between}
+	\label{fig:ch4-dot1x-messages}
+\end{figure}
+
+\paragraph{Eduroam example}
+\textbf{Eduroam} (Figure~\ref{fig:eduroam}) is a worldwide network access control network of universities and research centres, built with \textbf{802.1X plus a RADIUS federation}; at the time of the course, 101 countries were connected and 18 more were under test.
+
+\begin{figure}[!htb]
+	\centering
+	\includegraphics[width=0.85\linewidth]{images/chapter4/eduroam.png}
+	\caption{Eduroam: the visited AS forwards the request through the hierarchy to the Home AS}
+	\label{fig:eduroam}
+\end{figure}
+
+\begin{enumerate}
+	\item The supplicant connects to the access point named \emph{eduroam} of any university; the access point is tied to the local AS, the \textbf{visited AS}.
+	\item The supplicant gives its identifier in NAI syntax (e.g., \texttt{s123456@studenti.polito.it}); from the realm, the visited AS sees that it is not a local user.
+	\item The request climbs the \textbf{Eduroam hierarchy} (national, international, \ldots) down to the RADIUS AS where the supplicant has its credentials (e.g., PoliTO): the \textbf{Home AS}.
+	\item An \textbf{end-to-end virtual secure channel} (e.g., EAP-TTLS) between supplicant and Home AS carries the authentication: only the Home AS sees the credentials.
+	\item The Home AS sends the answer back, and the access point lets the user in.
+\end{enumerate}
+
+\section{A prova di coglione}
+
+\paragraph*{Il capitolo in una frase.} Prima di far passare anche un solo pacchetto IP, la rete deve sapere \emph{chi} si sta collegando: l'autenticazione avviene a livello 2 (PPP con PAP, CHAP o EAP; 802.1X con EAP), e il dispositivo di accesso, che le password non le conosce, gira la domanda a un server centrale AAA, quasi sempre \textbf{RADIUS}.
+
+\paragraph*{In trenta secondi.}
+\begin{itemize}
+    \item \textbf{Accesso alla rete}: dal vecchio modem al 5G, al Wi-Fi, al router di casa, prima del traffico c'è sempre un'autenticazione. Chi la chiede è il \textbf{NAS} (Network Access Server), che si trova al bordo della rete.
+    \item \textbf{PPP} porta i pacchetti IP su un collegamento punto-punto e si attiva in tre fasi: LCP (link e negoziazione), autenticazione, NCP (incapsulamento IP).
+    \item \textbf{I metodi su PPP}: PAP (password in chiaro), CHAP (challenge-response con MD5), MS-CHAPv2 (rotto nel 2012): \textbf{mai}. Oggi si usa \textbf{EAP}, un framework che trasporta un metodo esterno (TLS, TTLS, SIM\ldots).
+    \item \textbf{AAA}: Authentication, Authorization, Accounting. Il NAS li delega a un server centrale con un protocollo: RADIUS (lo standard di fatto), DIAMETER (la sua evoluzione), TACACS+ (Cisco, proprietario).
+    \item \textbf{RADIUS}: UDP 1812 e 1813, segreto condiviso tra NAS e server, risposte autenticate e legate alla richiesta con un keyed-MD5, password solo mascherate; può fare da proxy verso altri domini.
+    \item \textbf{802.1X}: autenticazione per porta (switch o access point), con EAP dal dispositivo al server RADIUS; switch e AP fanno solo da passacarte. In più gestisce le chiavi, indispensabili nel wireless. Esempio: \textbf{Eduroam}.
+\end{itemize}
+
+
+\subsection{Il quadro: chi parla con chi}
+Tutto il capitolo è questa catena: l'utente parla con il dispositivo di accesso \emph{a livello 2} (non ha ancora IP), il dispositivo di accesso parla con il server \emph{su IP}, e il server sa chi è valido.
+\begin{center}
+\small
+\begin{tabular}{p{0.16\linewidth}p{0.24\linewidth}p{0.24\linewidth}p{0.24\linewidth}}
+\hline
+\raggedright & \raggedright \textbf{Utente} & \raggedright \textbf{Dispositivo di accesso} & \raggedright \textbf{Server} \tabularnewline
+\hline
+\raggedright Con PPP & \raggedright \emph{Peer} & \raggedright NAS (il PPP \emph{Authenticator}) & \raggedright Authentication Server (RADIUS) \tabularnewline
+\hline
+\raggedright Con 802.1X & \raggedright \emph{Supplicant} & \raggedright \emph{Authenticator} o etherNAS (access point, switch) & \raggedright Authentication Server (RADIUS) \tabularnewline
+\hline
+\raggedright Protocollo & \multicolumn{2}{p{0.5\linewidth}}{\raggedright PAP, CHAP o EAP su PPP; EAPOL (cablato) o EAPOW (wireless)} & \raggedright RADIUS (con EAP: EAPOR) \tabularnewline
+\hline
+\raggedright Che cosa fa & \raggedright dimostra chi è & \raggedright traduce tra i due protocolli; non conosce le password & \raggedright decide e restituisce i parametri di rete \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph*{Attenzione ai nomi.} ``Authenticator'' nel capitolo significa \textbf{tre cose diverse}: in PPP è il lato che \emph{chiede} l'autenticazione (il NAS); in 802.1X è l'access point o lo switch; in RADIUS è un \emph{campo} di 16 byte del pacchetto. E ``AS'' qui è l'Authentication Server della rete, non quello di Kerberos.
+
+
+\subsection{Accesso alla rete e PPP}
+\paragraph*{Ieri e oggi.} Una volta ci si collegava con un modem sulla linea telefonica; dall'altra parte il \textbf{NAS} accettava la chiamata, \emph{autenticava} l'utente, faceva il \emph{controllo di accesso} e gli \emph{dava accesso} alla rete IP (Internet o la rete aziendale). Oggi lo smartphone si collega alla stazione base (3G, 4G, 5G), che verifica l'utente con un server AAA; il laptop a un access point Wi-Fi; la casa a un home gateway. Cambia il mezzo, non lo schema: ultimo miglio, elemento di bordo, rete core, e sempre l'autenticazione prima del traffico.
+
+\paragraph*{PPP.} Il \textbf{Point-to-Point Protocol} incapsula i pacchetti di livello 3 e li porta su un collegamento punto-punto, fisico (ISDN, linea telefonica) o virtuale (\textbf{PPPoE} tra il router ADSL e il provider). Esiste anche \textbf{L2TP}, che mette trame di livello 2 dentro UDP/IP: contro natura, ma succede. Si attiva in tre fasi:
+\begin{enumerate}
+    \item \textbf{LCP} (Link Control Protocol): apre il collegamento e negozia il protocollo di autenticazione;
+    \item \textbf{autenticazione} (opzionale): PAP, CHAP o EAP;
+    \item \textbf{NCP} (Network Control Protocol, per esempio IPCP): incapsulamento del livello 3.
+\end{enumerate}
+In LCP l'opzione di autenticazione è il tipo 3: PAP ha protocollo \texttt{0xC023}; CHAP \texttt{0xC223} con algoritmo 5 (MD5); per MS-CHAP l'algoritmo è \texttt{0x80} (v1) o \texttt{0x81} (v2).
+
+
+\subsection{I metodi di autenticazione su PPP}
+\begin{center}
+\small
+\begin{tabular}{p{0.12\linewidth}p{0.15\linewidth}p{0.36\linewidth}p{0.25\linewidth}}
+\hline
+\raggedright \textbf{Metodo} & \raggedright \textbf{Definizione} & \raggedright \textbf{Come funziona} & \raggedright \textbf{Verdetto} \tabularnewline
+\hline
+\raggedright PAP & \raggedright RFC 1334 (1992) & \raggedright 2 messaggi, solo all'apertura del canale: user-id e password \textbf{in chiaro} & \raggedright mai: chi ascolta prende la password \tabularnewline
+\hline
+\raggedright CHAP & \raggedright RFC 1994 (1996) & \raggedright 3 messaggi: sfida (un nonce), risposta $md5(Identifier \parallel pwd \parallel challenge)$, esito; la sfida si può ripetere durante la sessione & \raggedright mai: la password non si copia, ma il canale resta scoperto \tabularnewline
+\hline
+\raggedright MS-CHAPv2 & \raggedright RFC 2759 (2000) & \raggedright come CHAP, con autenticazione \textbf{mutua} e cambio password; basato sull'hash MD4 della password & \raggedright rotto (circa $2^{56}$ operazioni), tolto da Windows 11 22H2 \tabularnewline
+\hline
+\raggedright EAP & \raggedright RFC 3748 & \raggedright un \textbf{framework}: il metodo vero è esterno & \raggedright il più usato oggi \tabularnewline
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph*{PAP e CHAP nei dettagli che contano.}
+\begin{itemize}
+    \item In entrambi c'è un \textbf{Identifier}, che lega una risposta alla sua richiesta e aiuta contro il replay.
+    \item Si devono gestire i messaggi persi: in PAP l'authenticator accetta richieste ripetute, in CHAP rimanda la sfida fino a un numero massimo di tentativi. Perché si perdono pacchetti su un ``punto-punto''? Perché PPP può viaggiare dentro UDP, che non garantisce niente. Un protocollo va progettato per tutti i casi, anche quelli strani.
+    \item Chi supporta PAP e CHAP deve proporre CHAP per primo.
+\end{itemize}
+
+\paragraph*{L'attacco a MS-CHAPv2} (2012). La chiave $K$ è l'hash MD4 della password, quindi 16 byte, e viene divisa in tre chiavi DES da 7 byte. Ma $3 \times 7 = 21$: la terza chiave ha solo 2 byte veri e 5 di zeri, quindi si trova con $2^{16}$ tentativi. Le altre due si cercano \emph{insieme}, provando ogni chiave candidata contro entrambe le parti note della risposta: circa $2^{56}$ operazioni in tutto, meno di 23 ore con un FPGA per DES. Morale: \textbf{mai più MS-CHAPv2}.
+
+\paragraph*{EAP: un framework, non un metodo.} EAP fornisce il contenitore; chi autentica davvero è il metodo che ci viaggia dentro.
+\begin{itemize}
+    \item \textbf{Metodi}: EAP-MD5 (challenge-response simmetrico, solo il peer si autentica, niente mutua), EAP-TLS, \textbf{EAP-TTLS} (qualsiasi metodo protetto dentro un tunnel TLS), EAP-SRP, GSS-API (Kerberos), AKA-SIM (reti mobili), OTP e token card.
+    \item \textbf{Il suo mini livello 3}: lavora prima che ci sia IP, quindi ha un trasporto suo, indipendente da IP e dal livello 2 (PPP, Ethernet, Wi-Fi). Ha ACK e NAK ma niente finestra, ritrasmette (di solito 3--5 volte), \textbf{non frammenta} (dipende dall'MTU) e dà per scontato che i pacchetti arrivino in ordine: vero su PPP, non su UDP.
+    \item \textbf{Due conseguenze}: un fallimento EAP può essere un problema di rete, non di credenziali; e siccome EAP considera il collegamento insicuro, ogni metodo deve proteggersi da solo.
+\end{itemize}
+
+
+\subsection{L'architettura AAA}
+\paragraph*{Perché un server centrale.} Un provider ha tantissimi punti di accesso, ognuno con il suo NAS, che devono avere le stesse informazioni sugli utenti. Il NAS quindi non decide: chiede a un \textbf{Authentication Server} centrale, che ha il database con credenziali e configurazione di ogni utente (secondo il contratto) e risponde ``valido'' o ``non valido'', più la configurazione che il NAS deve applicare.
+
+\paragraph*{Le tre A.} \textbf{Authentication} (chi sei, in base alle credenziali), \textbf{Authorization} (che cosa puoi fare o usare), \textbf{Accounting} (traccia dell'uso delle risorse, per audit, dimensionamento e fatturazione).
+
+\paragraph*{I tre protocolli tra NAS e server.}
+\begin{itemize}
+    \item \textbf{RADIUS}: lo standard di fatto, il più usato; può anche fare da proxy verso altri sistemi di autenticazione.
+    \item \textbf{DIAMETER}: l'evoluzione di RADIUS, pensata per il roaming tra provider diversi e più attenta alla sicurezza.
+    \item \textbf{TACACS+}: tecnicamente migliore, ma proprietario (solo Cisco, nessuna specifica pubblica), quindi poco adottato.
+\end{itemize}
+
+
+\subsection{RADIUS}
+\paragraph*{Che cos'è.} \emph{Remote Authentication Dial-In User Service}: nato quasi 30 anni fa per i modem, oggi fa AAA per porte fisiche (anche Ethernet) e virtuali (tunnel, access point). È un protocollo client-server tra NAS e server, su \textbf{UDP}: porta \textbf{1812} per l'autenticazione, \textbf{1813} per l'accounting. Siccome UDP non garantisce la consegna, ogni pacchetto ha un timeout e viene ritrasmesso fino a un massimo. Si usano più server secondari, per prestazioni e resistenza (anche ai DoS). Molte estensioni: RFC 2865 (protocollo), 2866 (accounting), 3579 (EAP), 3580 (802.1X).
+
+\paragraph*{Il proxy.} Se arriva una richiesta per \texttt{alice@WIN.polito.it}, il suffisso dice che Alice non è un utente locale ma appartiene a un altro dominio: RADIUS inoltra \emph{la sola autenticazione} a quel dominio (un domain controller Windows, un server NIS), mentre autorizzazione e accounting li può tenere lui. Quel formato è il \textbf{NAI} (Network Access Identifier): \texttt{username@realm}, fino a 72 byte.
+
+\paragraph*{Il pacchetto.} \texttt{Code}, \texttt{Identifier}, \texttt{Length}, \texttt{Authenticator} (16 byte) e una lista di attributi in forma \textbf{TLV} (tipo, lunghezza, valore): si possono aggiungere attributi nuovi senza rompere la compatibilità. I tipi: \texttt{ACCESS-REQUEST} (le credenziali), \texttt{ACCESS-REJECT}, \texttt{ACCESS-CHALLENGE} (serve un'altra informazione: PIN, token code\ldots), \texttt{ACCESS-ACCEPT} (con i parametri di rete: indirizzo IP, netmask, MTU\ldots). Attributi da ricordare: 1 User-Name, 2 User-Password, 3 CHAP-Password, 60 CHAP-Challenge.
+
+\paragraph*{Il campo Authenticator, il cuore della sicurezza.} Ha due compiti.
+\begin{itemize}
+    \item \textbf{Request Authenticator} (nella richiesta): 16 byte \textbf{casuali} generati dal NAS.
+    \item \textbf{Response Authenticator} (nella risposta): un keyed digest, $MD5(code \parallel ID \parallel length \parallel RequestAuth \parallel attributes \parallel secret)$. Il segreto condiviso prova che la risposta viene dal vero server ed è integra; il \textbf{RequestAuth} dentro il calcolo la lega a \emph{quella} richiesta, quindi non si può riusare (niente replay).
+    \item \textbf{Mascheramento della password}: se nella richiesta c'è una password (per esempio con PAP), viaggia come $password \oplus md5(key \parallel RequestAuth)$, con padding a multipli di 128 bit. È un \emph{mascheramento} con un digest, \textbf{non una vera cifratura}.
+\end{itemize}
+
+\paragraph*{Le minacce e le difese.}
+\begin{center}
+	\small
+	\begin{tabular}{p{0.3\linewidth}p{0.58\linewidth}}
+		\hline
+		\raggedright \textbf{Minaccia} & \raggedright \textbf{Difesa} \tabularnewline
+		\hline
+		\raggedright Sniffing delle richieste del NAS (password, o almeno le azioni dell'utente) & \raggedright password mascherata con $md5(key \parallel RequestAuth)$ \tabularnewline
+		\hline
+		\raggedright Risposta falsa più veloce di quella vera (via UDP vince la prima) & \raggedright Response Authenticator calcolato con il segreto condiviso \tabularnewline
+		\hline
+		\raggedright Risposta modificata (da sì a no o da no a sì) & \raggedright autenticazione e integrità della risposta (keyed-MD5) \tabularnewline
+		\hline
+		\raggedright Replay di una risposta vecchia & \raggedright il RequestAuth dentro il Response Authenticator lega risposta e richiesta \tabularnewline
+		\hline
+		\raggedright Falso NAS che enumera le password & \raggedright richieste autenticate con il segreto condiviso: un NAS senza segreto viene ignorato \tabularnewline
+		\hline
+		\raggedright Falso NAS che inonda il server (DoS) & \raggedright il NAS ha una lista di server secondari e passa al successivo se uno non risponde \tabularnewline
+		\hline
+		\end{tabular}
+	\end{center}
+
+	\paragraph*{CHAP più RADIUS: il NAS come traduttore.} L'utente fa CHAP con il NAS, ma il NAS \textbf{non conosce la password} e non può verificare la risposta. Allora mette in un \texttt{Access-Request} lo username, la sfida che ha mandato (CHAP-Challenge) e la risposta ricevuta (CHAP-Password); il server RADIUS verifica e risponde \texttt{Access-Accept} con i parametri di rete; il NAS lo traduce in \texttt{CHAP Success}, e parte il livello 3 (IPCP). RADIUS presuppone che tutto stia dentro un solo provider.
+
+
+	\subsection{IEEE 802.1X}
+	\paragraph*{Che cos'è.} \textbf{Port-Based Network Access Control}: costruito su EAP e RADIUS, autentica a livello 2 chi si attacca a una porta prima di farlo comunicare. Utile nelle reti cablate, \textbf{fondamentale nel wireless}. È un framework sia di \textbf{autenticazione} sia di \textbf{gestione delle chiavi}: via radio chiunque ascolta, quindi serve stabilire una chiave simmetrica e derivarne chiavi di sessione per cifrare e proteggere l'integrità dei pacchetti. I servizi sono a scelta: solo autenticazione, o autenticazione e cifratura.
+
+	\paragraph*{I ruoli.} Il \textbf{supplicant} (il dispositivo dell'utente) parla EAP con l'\textbf{authenticator} (access point o switch, detto anche etherNAS) usando \textbf{EAPOL} (cablato) o \textbf{EAPOW} (wireless); l'authenticator lo reincapsula in RADIUS (\textbf{EAPOR}) verso l'\textbf{Authentication Server}.
+
+	\paragraph*{Il vantaggio.} Il dialogo vero è \textbf{diretto tra supplicant e server}: la scheda di rete e l'access point o lo switch sono solo \emph{pass-through}, incapsulano e decapsulano. Per introdurre un nuovo metodo di autenticazione basta aggiornare il supplicant e il server, senza toccare i dispositivi di rete; e tutto si integra con l'accounting AAA.
+
+	\paragraph*{La sequenza} (le porte dello switch sono chiuse finché l'autenticazione non riesce):
+	\begin{enumerate}
+		\item il supplicant manda \texttt{EAPOL-Start};
+		\item lo switch chiede l'identità (\texttt{EAP-Request/Identity}), il supplicant la dà, lo switch la inoltra come \texttt{Radius-Access-Request};
+		\item il server manda una sfida (\texttt{Radius-Access-Challenge}), che arriva al supplicant come \texttt{EAP-Request};
+		\item il supplicant risponde con le credenziali (\texttt{EAP-Response}), che tornano al server in un nuovo \texttt{Radius-Access-Request};
+		\item il server accetta (\texttt{Radius-Access-Accept}), lo switch manda \texttt{EAP-Success} e apre la porta: da qui si va a livello 3.
+	\end{enumerate}
+
+	\paragraph*{Eduroam: 802.1X più una federazione RADIUS.} La rete Wi-Fi delle università di tutto il mondo (101 paesi, più 18 in prova). Lo studente si collega all'access point \emph{eduroam} di un'università qualsiasi e si presenta con un NAI (\texttt{s123456@studenti.polito.it}). Il server RADIUS locale (\textbf{visited AS}) vede dal realm che non è un suo utente e inoltra la richiesta su per la gerarchia (nazionale, internazionale) fino al server dell'università di provenienza (\textbf{home AS}). Tra il supplicant e l'home AS si apre un canale sicuro end-to-end (per esempio EAP-TTLS), quindi le credenziali le vede solo casa tua; l'home AS risponde, e l'access point fa entrare l'utente.
+
+
+	\subsection{I numeri da sapere}
+	\begin{center}
+	\small
+	\begin{tabular}{p{0.32\linewidth}p{0.56\linewidth}}
+	\hline
+	\raggedright \textbf{Che cosa} & \raggedright \textbf{Numero} \tabularnewline
+	\hline
+	\raggedright Porte RADIUS & \raggedright UDP \textbf{1812} autenticazione, \textbf{1813} accounting \tabularnewline
+	\hline
+	\raggedright Campo Authenticator RADIUS & \raggedright 16 byte (128 bit) \tabularnewline
+	\hline
+	\raggedright NAI & \raggedright \texttt{username@realm}, fino a 72 byte \tabularnewline
+	\hline
+	\raggedright Attributi RADIUS & \raggedright 1 User-Name, 2 User-Password, 3 CHAP-Password, 60 CHAP-Challenge \tabularnewline
+	\hline
+	\raggedright LCP, opzione di autenticazione & \raggedright tipo 3; PAP \texttt{0xC023}; CHAP \texttt{0xC223} con algoritmo 5 (MD5); MS-CHAP \texttt{0x80} (v1), \texttt{0x81} (v2) \tabularnewline
+	\hline
+	\raggedright RFC dei metodi & \raggedright PAP 1334 (1992), CHAP 1994 (1996), MS-CHAPv1 2433 (1998), MS-CHAPv2 2759 (2000), EAP 3748, EAP-TLS 5216 \tabularnewline
+	\hline
+	\raggedright RFC di RADIUS & \raggedright 2865 protocollo, 2866 accounting, 3579 EAP, 3580 802.1X \tabularnewline
+	\hline
+	\raggedright Ritrasmissioni EAP & \raggedright di solito 3--5 tentativi \tabularnewline
+	\hline
+	\raggedright Attacco a MS-CHAPv2 & \raggedright $2^{16}$ per la terza chiave, poi circa $2^{56}$: meno di 23 ore con un FPGA \tabularnewline
+	\hline
+	\raggedright MS-CHAP rimosso & \raggedright v1 da Windows Vista, v2 da Windows 11 22H2 \tabularnewline
+	\hline
+	\raggedright Eduroam & \raggedright 101 paesi collegati, 18 in prova \tabularnewline
+	\hline
+	\end{tabular}
+	\end{center}
+
+
+	\subsection{Le coppie che si confondono sempre}
+	\begin{center}
+	\small
+	\begin{tabular}{p{0.2\linewidth}p{0.2\linewidth}p{0.48\linewidth}}
+	\hline
+	\raggedright \textbf{Questo\ldots} & \raggedright \textbf{\ldots non è questo} & \raggedright \textbf{La differenza} \tabularnewline
+	\hline
+	\raggedright PAP & \raggedright CHAP & \raggedright Password in chiaro, contro challenge-response: la password non viaggia, ma il canale resta scoperto. \tabularnewline
+	\hline
+	\raggedright CHAP & \raggedright MS-CHAPv2 & \raggedright Solo il peer si autentica, contro autenticazione mutua; ma MS-CHAPv2 è rotto. \tabularnewline
+	\hline
+	\raggedright CHAP, PAP & \raggedright EAP & \raggedright Protocolli con un metodo fisso, contro un framework che trasporta il metodo che vuoi. \tabularnewline
+	\hline
+	\raggedright EAP-MD5 & \raggedright EAP-TTLS & \raggedright Challenge-response semplice e non mutuo, contro qualsiasi metodo protetto dentro un tunnel TLS. \tabularnewline
+	\hline
+	\raggedright PPP Authenticator & \raggedright RADIUS Authenticator & \raggedright Il lato che chiede l'autenticazione (il NAS), contro un campo di 16 byte del pacchetto RADIUS. E in 802.1X l'authenticator è l'access point o lo switch. \tabularnewline
+	\hline
+	\raggedright Request Authenticator & \raggedright Response Authenticator & \raggedright 16 byte casuali del NAS, contro un keyed-MD5 del server che include il primo. \tabularnewline
+	\hline
+	\raggedright Mascherare & \raggedright Cifrare & \raggedright RADIUS mette la password in XOR con un MD5: è offuscamento, non cifratura. \tabularnewline
+	\hline
+	\raggedright NAS & \raggedright Authentication Server & \raggedright Il NAS sta al bordo e traduce, senza conoscere le password; il server sta al centro e decide. \tabularnewline
+	\hline
+	\raggedright RADIUS & \raggedright DIAMETER & \raggedright Lo standard di fatto, pensato per un solo provider, contro l'evoluzione pensata per il roaming e più attenta alla sicurezza. \tabularnewline
+	\hline
+	\raggedright RADIUS & \raggedright TACACS+ & \raggedright Standard aperto e diffuso, contro soluzione Cisco tecnicamente migliore ma proprietaria. \tabularnewline
+	\hline
+	\raggedright EAPOL, EAPOW & \raggedright EAPOR & \raggedright EAP tra dispositivo e access point o switch (cablato, wireless), contro EAP dentro RADIUS verso il server. \tabularnewline
+	\hline
+	\raggedright Visited AS & \raggedright Home AS & \raggedright Il server dell'università dove sei, che inoltra; contro quello dell'università dove sei iscritto, che ti autentica. \tabularnewline
+	\hline
+	\raggedright Porta 1812 & \raggedright Porta 1813 & \raggedright Autenticazione, contro accounting. \tabularnewline
+	\hline
+	\end{tabular}
+\end{center}
+
+
+\subsection{Le frasi da portarsi a casa}
+\begin{itemize}
+    \item Prima si autentica a livello 2, poi si fa passare il traffico IP.
+    \item PAP e CHAP mai; MS-CHAPv2 è rotto; EAP è il quadro giusto.
+    \item EAP non autentica nessuno: trasporta il metodo che autentica.
+    \item Un fallimento EAP può essere solo un problema di rete.
+    \item Il NAS non conosce le password: traduce verso il server AAA.
+    \item Una risposta RADIUS vale solo se è legata alla sua richiesta: è il compito del Request Authenticator.
+    \item In RADIUS la password è mascherata, non cifrata.
+    \item Con UDP vince la risposta più veloce: per questo le risposte vanno autenticate.
+    \item In 802.1X access point e switch fanno da passacarte: i metodi nuovi si aggiungono senza toccarli.
+    \item Nel wireless non basta autenticare: servono anche le chiavi.
+    \item Eduroam: ovunque tu sia, ti autentica casa tua.
+\end{itemize}

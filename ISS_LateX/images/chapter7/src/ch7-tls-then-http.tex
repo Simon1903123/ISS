@@ -1,0 +1,49 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}[ph/.style={fld, minimum height=7mm, anchor=west, font=\sffamily\scriptsize}]
+  \node[zlabel, anchor=west] at (0,0.75) {(a) TLS then HTTP (https://, port 443)};
+  \node[ph, minimum width=18mm, fill=lc!10] at (0,0) {TCP open};
+  \node[ph, minimum width=28mm, fill=infoc!18] at (1.8,0) {TLS handshake};
+  \node[ph, minimum width=62mm, fill=okc!25] at (4.6,0) {HTTP requests and responses (all protected)};
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, lc] (1.8,-0.5) -- (10.8,-0.5) node[midway, below=1.5mm, note] {firewall: port 443 = protected traffic; IDS: sees nothing of the content};
+  \node[zlabel, anchor=west] at (0,-1.75) {(b) HTTP then TLS (RFC 2817, port 80)};
+  \node[ph, minimum width=18mm, fill=lc!10] at (0,-2.5) {TCP open};
+  \node[ph, minimum width=30mm, fill=badc!12, text=badc] at (1.8,-2.5) {HTTP in clear\\Upgrade: TLS/1.0};
+  \node[ph, minimum width=24mm, fill=infoc!18] at (4.8,-2.5) {TLS handshake};
+  \node[ph, minimum width=36mm, fill=okc!25] at (7.2,-2.5) {HTTP (protected)};
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, lc] (1.8,-3.0) -- (4.8,-3.0) node[midway, below=1.5mm, note, align=center] {IDS can inspect\\the first part};
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, lc] (4.8,-3.0) -- (10.8,-3.0) node[midway, below=1.5mm, note, align=center] {the application decides when to switch;\\the firewall cannot tell from the port};
+\end{tikzpicture}
+\end{document}
