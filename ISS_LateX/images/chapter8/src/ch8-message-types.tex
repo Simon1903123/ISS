@@ -1,0 +1,48 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}[p/.style={fld, font=\sffamily\footnotesize, minimum width=30mm, minimum height=7mm}, k/.style={draw=#1, thick, rounded corners=3pt, fill=#1!10}]
+  \foreach \x/\t in {0/clear-signed,4.0/signed,8.0/encrypted (enveloped),12.0/signed and enveloped} \node[zlabel] at (\x,1.0) {\t};
+  \node[p, fill=white] at (0,0.1) {message in clear}; \node[p, fill=okc!18, draw=okc] at (0,-0.75) {signature (b64)};
+  \begin{scope}[on background layer]
+    \draw[k=infoc] (2.4,0.6) rectangle (5.6,-1.6); \draw[k=badc] (6.4,0.6) rectangle (9.6,-1.6); \draw[k=badc] (10.4,0.6) rectangle (13.6,-1.6);
+  \end{scope}
+  \node[p, fill=white] at (4,0.1) {message}; \node[p, fill=okc!18, draw=okc] at (4,-0.6) {signature}; \node[note, text=infoc] at (4,-1.25) {all in base64};
+  \node[p, fill=lc!75, text=white] at (8,0.1) {encrypted message}; \node[p, fill=dmzc] at (8,-0.6) {encrypted key}; \node[note, text=badc] at (8,-1.25) {all in base64};
+  \node[p, fill=lc!75, text=white] at (12,0.1) {encrypted (msg + sig)}; \node[p, fill=dmzc] at (12,-0.6) {encrypted key}; \node[note, text=badc] at (12,-1.25) {all in base64};
+  \node[base, anchor=east, font=\sffamily\footnotesize] at (-1.7,-2.2) {who can \textbf{read} it}; \node[base, anchor=east, font=\sffamily\footnotesize] at (-1.7,-2.9) {who can \textbf{verify} it};
+  \node[note, text=okc] at (0,-2.2) {anybody}; \node[note] at (4,-2.2) {secure MUA}; \node[note, text=badc] at (8,-2.2) {secure MUA + key}; \node[note, text=badc] at (12,-2.2) {secure MUA + key};
+  \node[note] at (0,-2.9) {secure MUA}; \node[note] at (4,-2.9) {secure MUA}; \node[note] at (8,-2.9) {(no signature)}; \node[note, text=badc] at (12,-2.9) {secure MUA + key};
+\end{tikzpicture}
+\end{document}

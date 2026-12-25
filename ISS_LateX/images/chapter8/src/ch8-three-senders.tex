@@ -1,0 +1,54 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}[t/.style={font=\ttfamily\footnotesize, text=lc, anchor=west}]
+  \begin{scope}[on background layer]
+    \draw[draw=lc, thick, fill=dmzc, rounded corners=3pt] (0,0) rectangle (13.2,-5.2);
+    \draw[draw=lc, thick, fill=white, rounded corners=2pt] (0.6,-1.75) rectangle (12.6,-4.9);
+  \end{scope}
+  \node[zlabel, anchor=west] at (0.2,-0.35) {the envelope: SMTP commands (seen by the MTAs)};
+  \node[t] at (0.5,-0.85) {MAIL FROM:<bounces@gmail.com>};
+  \node[t] at (0.5,-1.3) {RCPT TO:<franz@duke.colorado.edu>};
+  \node[note, anchor=west, text=infoc] at (7.6,-0.85) {where errors are returned};
+  \node[note, anchor=west, text=infoc] at (7.6,-1.3) {the real destination};
+  \node[zlabel, anchor=west] at (0.8,-2.1) {the letter: RFC-822 header (seen by the user)};
+  \node[t] at (1.0,-2.7) {From: antonio.lioy@polito.it};
+  \node[t] at (1.0,-3.25) {Sender: antonio.lioy@gmail.com};
+  \node[t] at (1.0,-3.8) {To: franz@duke.colorado.edu};
+  \node[t, text=lc!50] at (1.0,-4.4) {Hello Francesco, \ldots};
+  \node[note, anchor=west, text=infoc] at (7.6,-2.7) {\textbf{logical} sender (the author)};
+  \node[note, anchor=west, text=infoc] at (7.6,-3.25) {\textbf{operational} sender (who submitted)};
+  \node[note, text=badc] at (6.6,-5.6) {in basic SMTP nobody checks any of them, nor that they agree};
+\end{tikzpicture}
+\end{document}

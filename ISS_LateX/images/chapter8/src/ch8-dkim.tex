@@ -1,0 +1,54 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}
+  \begin{scope}[on background layer]
+    \draw[zone=intc] (-1.8,-1.55) rectangle (5.1,1.7);
+    \draw[zone=extc] (9.6,-1.0) rectangle (15.0,1.7);
+  \end{scope}
+  \node[zlabel] at (1.65,1.35) {polito.it}; \node[zlabel] at (12.3,1.35) {receiving domain};
+  \node[host] (u) at (-0.3,0) {MUA};
+  \node[host, text width=24mm] (m) at (3.3,0) {MSA or\\outgoing MTA};
+  \node[host, text width=22mm] (r) at (11.3,0) {incoming\\MTA};
+  \node[host, minimum width=11mm, fill=dmzc] (ms) at (14.1,0) {MS};
+  \node[box, text width=40mm, fill=decc] (d) at (7.3,-3.0) {\textbf{DNS of polito.it}\\{\scriptsize\ttfamily sel.\_domainkey.polito.it}\\public key (TXT)};
+  \draw[flow] (u) -- (m);
+  \node[note] at (1.65,-1.05) {\textbf{1} authenticates the user,\\signs with the private key of the domain};
+  \draw[flow, okc] (m) -- node[above, note, text=okc, align=center] {message +\\\texttt{DKIM-Signature}} node[below, note] {\textbf{2}} (r);
+  \draw[flow, infoc] (r.south) |- node[pos=0.75, above, note, text=infoc] {\textbf{3} get the key} (d.east);
+  \draw[flow, dashed] (1.65,-1.55) |- node[pos=0.75, above, note] {public key, published once} (d.west);
+  \draw[flow, okc] (r) -- node[below, note, text=okc] {\textbf{4}} (ms);
+  \node[note, anchor=north west, align=left] at (11.6,-1.25) {\textbf{4} signature valid: deliver;\\~~~missing or wrong: suspect};
+\end{tikzpicture}
+\end{document}

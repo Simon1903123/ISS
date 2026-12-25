@@ -1,0 +1,46 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}[f/.style={fld, font=\sffamily\footnotesize, minimum height=9mm}]
+  \node[f, fill=lc!75, text=white, minimum width=46mm, anchor=west] (m) at (0,0) {$\{\,$message$\,\}\;K_M$~~(AES)};
+  \node[f, fill=intc, minimum width=22mm, anchor=west] (a) at (m.east) {$\{K_M\}PK_{Alice}$};
+  \node[f, fill=dmzc, minimum width=22mm, anchor=west] (b) at (a.east) {$\{K_M\}PK_{Bob}$};
+  \node[f, fill=decc, minimum width=22mm, anchor=west] (c) at (b.east) {$\{K_M\}PK_{Carol}$};
+  \draw[decorate, decoration={brace, amplitude=5pt}, thick, lc] ($(m.north west)+(0,0.1)$) -- ($(m.north east)+(0,0.1)$) node[midway, above=2mm, note] {encrypted \textbf{once}, whatever the size};
+  \draw[decorate, decoration={brace, amplitude=5pt}, thick, lc] ($(a.north west)+(0,0.1)$) -- ($(c.north east)+(0,0.1)$) node[midway, above=2mm, note] {one small block for \textbf{each} receiver};
+  \node[host] (bob) at ($(b.south)+(0,-1.6)$) {Bob};
+  \draw[flow] (b.south) -- node[right, note] {\textbf{1} opens with $SK_{Bob}$, gets $K_M$} (bob.north);
+  \draw[flow] (bob.west) -| node[pos=0.25, above, note] {\textbf{2} decrypts with $K_M$} (m.south);
+\end{tikzpicture}
+\end{document}

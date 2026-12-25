@@ -1,0 +1,45 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}
+  \node[host, text width=22mm, fill=intc] (u) at (0,0) {MUA};
+  \node[host, text width=26mm, fill=dmzc] (m) at (11,0) {post office\\(MS, mailboxes)};
+  \draw[okc, line width=8pt, opacity=0.25] (u) -- (m);
+  \draw[flow, infoc, {Stealth[length=2.6mm]}-{Stealth[length=2.6mm]}] (u) -- (m);
+  \draw[flow] ($(u.north)+(0,0.05)$) |- node[pos=0.75, above, note] {\textbf{1} user authentication: nobody else may read my mailbox} (10.4,1.35) -- (10.4,0.5);
+  \draw[flow] ($(m.south)+(0,-0.05)$) |- node[pos=0.75, below, note] {\textbf{2} server authentication: no fake server giving me false mail} (0.6,-1.35) -- (0.6,-0.45);
+  \node[note, text=okc] at (5.4,0.42) {\textbf{3} confidentiality and integrity in transit};
+  \node[note, anchor=west, align=left] at (12.7,0) {\textbf{4} confidentiality\\and integrity\\on the server};
+\end{tikzpicture}
+\end{document}

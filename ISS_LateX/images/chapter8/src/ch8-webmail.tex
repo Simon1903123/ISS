@@ -1,0 +1,53 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}
+  \begin{scope}[on background layer]
+    \draw[zone=decc] (3.2,-1.15) rectangle (9.3,1.35);
+  \end{scope}
+  \node[zlabel] at (6.25,1.05) {web server (of the provider)};
+  \node[host, fill=intc] (br) at (0,0) {web browser\\or app};
+  \node[host] (h) at (4.6,0) {HTTP\\engine};
+  \node[host] (v) at (7.8,0) {virtual\\MUA};
+  \node[host, text width=24mm] (msa) at (12.2,1.5) {mail server\\(MSA)};
+  \node[host, text width=24mm, fill=dmzc] (ms) at (12.2,-1.5) {post office\\(MS)};
+  \draw[flow, {Stealth[length=2.6mm]}-{Stealth[length=2.6mm]}] (br) -- node[above, note] {HTTP(S)} node[below, note] {HTML} (h);
+  \draw[flow, {Stealth[length=2.6mm]}-{Stealth[length=2.6mm]}] (h) -- (v);
+  \draw[flow, okc] (v.north east) -- node[above, sloped, note, text=okc, pos=0.65] {SMTP} (msa.west);
+  \draw[flow, infoc] (ms.west) -- node[above, sloped, note, text=infoc, pos=0.38] {POP/IMAP} (v.south east);
+  \draw[flow, okc] (msa.east) -- node[above, note, text=okc] {SMTP} ++(1.7,0) node[right, base] {\ldots};
+  \draw[flow, okc] ($(ms.east)+(1.7,0)$) node[right, base] {\ldots} -- node[above, note, text=okc] {SMTP} (ms.east);
+  \node[note, text=badc] at (4.9,-1.55) {the mail is stored and handled by the provider, who can read it};
+\end{tikzpicture}
+\end{document}

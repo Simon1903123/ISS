@@ -1,0 +1,54 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}
+  \node[host] (a) at (0,0) {MUA};
+  \node[host] (b) at (3.4,0) {MSA};
+  \node[host, draw=badc, fill=badc!10] (c) at (6.8,0) {MTA};
+  \node[host, draw=badc, fill=badc!10] (d) at (10.2,0) {MTA};
+  \node[host, draw=badc, fill=dmzc] (e) at (13.6,0) {MS};
+  \draw[okc, line width=5pt, opacity=0.35] (a) -- (b); \draw[flow, okc] (a) -- node[above=1mm, note, text=okc] {TLS} (b);
+  \draw[flow] (b) -- node[above=1mm, note] {TLS?} (c);
+  \draw[flow, badc, dashed] (c) -- node[above=1mm, note, text=badc] {clear?} (d);
+  \draw[flow] (d) -- node[above=1mm, note] {TLS?} (e);
+  \foreach \n in {b,c,d,e} \draw[lc!60] (\n.south) -- ++(0,-0.35);
+  \node[note] at (3.4,-0.95) {in clear}; 
+  \node[note, text=badc] at (6.8,-0.95) {in clear}; \node[note, text=badc] at (10.2,-0.95) {in clear};
+  \node[note, text=badc] at (13.6,-0.95) {in clear};
+  \node[note, text=badc] at (8.5,-1.6) {unknown managers, up to about three days in the queue};
+  \node[note, text=badc, align=center] at (13.6,-1.65) {the administrator\\can read mailboxes};
+  \draw[{Stealth[length=2.6mm]}-{Stealth[length=2.6mm]}, very thick, infoc] (0,-2.5) -- (13.6,-2.5);
+  \node[note, text=infoc] at (6.8,-2.85) {what is needed: protection of the \textbf{message}, from sender to receiver (S/MIME, PGP)};
+\end{tikzpicture}
+\end{document}

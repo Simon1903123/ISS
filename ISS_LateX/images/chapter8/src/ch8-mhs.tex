@@ -1,0 +1,63 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}[r/.style={flow, okc}, b/.style={flow, dashed, infoc}]
+  \node[zlabel] at (1.1,4.3) {sender's domain};
+  \node[zlabel] at (12.3,4.3) {receiver's domain};
+  \begin{scope}[on background layer]
+    \draw[zone=intc] (-1.5,-1.0) rectangle (3.7,4.0);
+    \draw[zone=extc] (9.7,-1.0) rectangle (14.9,4.0);
+  \end{scope}
+  \node[host] (mua1) at (2.2,-0.2) {MUA};
+  \node[host] (msa1) at (2.2,1.7) {MSA};
+  \node[host] (mta1) at (2.2,3.2) {MTA};
+  \node[host, minimum width=11mm, fill=dmzc] (ms1) at (-0.6,1.5) {MS};
+  \node[netcloud] (c) at (6.7,2.5) {MTA chain\\{\scriptsize (0, 1, \ldots, 10 hops)}};
+  \node[host] (mua2) at (11.2,-0.2) {MUA};
+  \node[host] (msa2) at (11.2,1.7) {MSA};
+  \node[host] (mta2) at (11.2,3.2) {MTA};
+  \node[host, minimum width=11mm, fill=dmzc] (ms2) at (14.0,1.5) {MS};
+  \draw[r] (mua1) -- node[left, note, text=okc] {\textbf{1} submit} (msa1);
+  \draw[r] (msa1.east) -- node[below, note, text=okc] {\textbf{2}} (c.west);
+  \draw[r] (c.10) -- node[above, note, text=okc] {\textbf{3}} (mta2.west);
+  \draw[r] (mta2.east) -| node[above, pos=0.25, note, text=okc] {\textbf{4} deposit} (ms2.north);
+  \draw[r] (ms2.south) |- node[below, pos=0.75, note, text=okc] {\textbf{5} read} (mua2.east);
+  \draw[b] (mua2) -- (msa2);
+  \draw[b] (msa2.west) -- (c.east);
+  \draw[b] (c.170) -- (mta1.east);
+  \draw[b] (mta1.west) -| (ms1.north);
+  \draw[b] (ms1.south) |- (mua1.west);
+  \node[note, align=left, anchor=north west] at (-1.5,-1.25) {\textcolor{okc}{\textbf{solid}}: the message \quad \textcolor{infoc}{\textbf{dashed}}: the reply, which uses the other MSA and possibly another chain};
+\end{tikzpicture}
+\end{document}

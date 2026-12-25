@@ -1,0 +1,51 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}[q/.style={box, fill=extc, text width=36mm, minimum height=11mm}]
+  \node[box, minimum width=34mm] (m) at (0,0) {message with\\\texttt{From: x@bank.it}};
+  \node[q] (k) at (5.6,1.15) {\textbf{DKIM} valid, and\\signed by \texttt{bank.it}?};
+  \node[q] (s) at (5.6,-1.15) {\textbf{SPF} valid, and\\\texttt{MAIL FROM} in \texttt{bank.it}?};
+  \node[box, fill=okc!15, draw=okc] (ok) at (10.9,1.15) {\textbf{DMARC pass}\\normal delivery};
+  \node[box, fill=badc!12, draw=badc] (ko) at (10.9,-1.15) {\textbf{DMARC fail}\\read the policy};
+  \draw[flow] (m.east) -- (k.west); \draw[flow] (m.east) -- (s.west);
+  \draw[flow, okc] (k.east) -- node[above, note, text=okc] {yes} (ok.west);
+  \draw[flow, okc] (s.north east) -- node[pos=0.35, below, sloped, note, text=okc] {or yes} (ok.south west);
+  \draw[flow, badc] (s.east) -- node[below, note, text=badc] {both no} (ko.west);
+  \node[box, font=\sffamily\footnotesize, anchor=west, text width=33mm] (p1) at (13.6,0.35) {\texttt{p=none}: deliver, report};
+  \node[box, font=\sffamily\footnotesize, anchor=west, text width=33mm] (p2) at (13.6,-0.95) {\texttt{p=quarantine}: put aside (spam folder)};
+  \node[box, font=\sffamily\footnotesize, anchor=west, text width=33mm] (p3) at (13.6,-2.3) {\texttt{p=reject}: refuse};
+  \foreach \p in {p1,p2,p3} \draw[flow] (ko.east) -- (\p.west);
+  \draw[flow, dashed, infoc] (ko.south) |- node[pos=0.72, below, note, text=infoc] {reports to the domain owner (\texttt{rua=}), who can fix the configuration} (0,-2.75) -- (m.south);
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,44 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}[seg/.style={fld, font=\sffamily\footnotesize, minimum height=8mm, anchor=west}]
+  \node[zlabel, anchor=west] at (0,1.0) {(a) same port, STARTTLS / STLS (e.g., 143, 110, 587)};
+  \node[seg, minimum width=16mm, fill=lc!10] (a) at (0,0.2) {TCP}; \node[seg, minimum width=34mm, fill=badc!12, draw=badc] (b) at (a.east) {application, in clear}; \node[seg, minimum width=22mm, fill=okc!25, draw=okc] (c) at (b.east) {TLS setup}; \node[seg, minimum width=52mm, fill=okc!12, draw=okc] (d) at (c.east) {application restarts, protected};
+  \node[note, text=badc, anchor=north] at (b.south) {an attacker can delete the offer};
+  \node[zlabel, anchor=west] at (0,-1.7) {(b) separate port, implicit TLS (993, 995, 465)};
+  \node[seg, minimum width=16mm, fill=lc!10] (e) at (0,-2.5) {TCP}; \node[seg, minimum width=22mm, fill=okc!25, draw=okc] (f) at (e.east) {TLS setup}; \node[seg, minimum width=86mm, fill=okc!12, draw=okc] (g) at (f.east) {application, protected from the first byte};
+  \node[note, text=okc, anchor=north] at (f.south) {client certificate possible here}; \node[note, text=okc, anchor=north west] at ($(g.south west)+(3.5,0)$) {a packet filter recognizes it from the port};
+  \draw[flow, lc!60] (0,-3.6) -- (12.4,-3.6) node[right, note] {time};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,47 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}[c/.style={font=\ttfamily\footnotesize, text=infoc, anchor=west}, s/.style={font=\ttfamily\footnotesize, text=lc, anchor=east}]
+  \node[box, minimum width=30mm] at (0,0) {client\\{\footnotesize leonardo.polito.it}};
+  \node[box, minimum width=30mm, fill=extc] at (9.5,0) {server (port 25)\\{\footnotesize duke.colorado.edu}};
+  \draw[lifeline] (0,-0.6) -- (0,-11.3); \draw[lifeline] (9.5,-0.6) -- (9.5,-11.3);
+  \foreach \y/\t in {-1.1/220 duke.colorado.edu \ldots, -2.5/250 Hello leonardo.polito.it \ldots{} Nice to meet you!, -3.9/250 cat \ldots{} Sender ok, -5.3/250 franz \ldots{} Recipient ok, -6.7/{354 Enter mail, end with "." on a line by itself}, -9.5/250 Ok, -10.9/221 duke.colorado.edu closing connection} {
+    \node[s] at (9.35,\y) {\t}; \draw[msg] (9.5,\y-0.25) -- (0,\y-0.25); }
+  \foreach \y/\t in {-1.8/HELO leonardo.polito.it, -3.2/MAIL FROM: cat, -4.6/RCPT TO: franz, -6.0/DATA, -10.2/QUIT} {
+    \node[c] at (0.15,\y) {\t}; \draw[msg, infoc] (0,\y-0.25) -- (9.5,\y-0.25); }
+  \node[box, fill=intc, draw=okc, align=left, font=\ttfamily\footnotesize, anchor=north west, minimum width=88mm] at (0.3,-7.2) {From: cat@athena.polito.it (Antonio Lioy)\\To: franz@duke.colorado.edu~~~Subject: vacation\\{\sffamily\itshape (empty line)}\\Hello Francesco, \ldots\\.};
+  \draw[decorate, decoration={brace, amplitude=5pt}, thick, lc] (9.8,-3.0) -- (9.8,-5.5) node[midway, right=2.5mm, note, align=left] {\textbf{envelope}};
+  \draw[decorate, decoration={brace, amplitude=5pt}, thick, okc] (9.8,-7.2) -- (9.8,-8.95) node[midway, right=2.5mm, note, align=left, text=okc] {\textbf{message}\\{(free text:}\\nobody checks it)}; 
+\end{tikzpicture}
+\end{document}

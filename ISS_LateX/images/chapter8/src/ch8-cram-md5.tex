@@ -1,0 +1,48 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.symbols,calc,fit,backgrounds,decorations.pathreplacing,matrix}
+\definecolor{lc}{HTML}{2C3E50}
+\definecolor{extc}{HTML}{E3EAF4}
+\definecolor{intc}{HTML}{E3F1E3}
+\definecolor{dmzc}{HTML}{FCE8DC}
+\definecolor{decc}{HTML}{F3E5F5}
+\definecolor{fwc}{HTML}{C0392B}
+\definecolor{okc}{HTML}{1E8449}
+\definecolor{badc}{HTML}{C0392B}
+\definecolor{infoc}{HTML}{2471A3}
+\tikzset{
+  base/.style={font=\sffamily\small, align=center, text=lc},
+  box/.style={base, draw=lc, rounded corners=2pt, fill=white, minimum height=7mm, inner sep=3pt},
+  host/.style={box, minimum width=17mm},
+  fw/.style={box, draw=fwc, fill=fwc!12, thick},
+  router/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=11mm, inner sep=1pt},
+  zone/.style={draw=#1!55!black, fill=#1, rounded corners=6pt, inner sep=7pt},
+  netcloud/.style={base, cloud, cloud puffs=11, aspect=1.9, draw=lc, fill=extc, minimum width=25mm, minimum height=14mm},
+  link/.style={draw=lc, thick},
+  flow/.style={-{Stealth[length=2.6mm]}, thick},
+  zlabel/.style={font=\sffamily\footnotesize\bfseries, text=lc},
+  note/.style={font=\sffamily\footnotesize, text=lc!85, align=center},
+  badge/.style={font=\sffamily\scriptsize\bfseries, circle, draw=infoc, fill=infoc!15, text=infoc, inner sep=1pt, minimum size=6mm},
+}
+\tikzset{
+  fld/.style={draw=lc, font=\sffamily\scriptsize, text=lc, minimum height=7mm, inner sep=1pt, align=center},
+  msg/.style={-{Stealth[length=2.4mm]}, thick},
+  lifeline/.style={draw=lc!50, dashed},
+  numc/.style={circle, fill=lc, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.2mm},
+}
+\begin{document}
+\begin{tikzpicture}[c/.style={font=\ttfamily\footnotesize, text=infoc, anchor=west}, s/.style={font=\ttfamily\footnotesize, text=lc, anchor=east}]
+  \node[box, minimum width=34mm] at (0,0) {client\\{\footnotesize knows \emph{pwd}}};
+  \node[box, minimum width=34mm, fill=extc] at (10.5,0) {MSA\\{\footnotesize knows \emph{pwd} of each user}};
+  \draw[lifeline] (0,-0.6) -- (0,-6.8); \draw[lifeline] (10.5,-0.6) -- (10.5,-6.8);
+  \node[c] at (0.1,-1.1) {AUTH CRAM-MD5}; \draw[msg, infoc] (0,-1.35) -- (10.5,-1.35);
+  \node[s] at (10.4,-1.85) {334 PDY5LjIwMTIwMTAzMjAxMDU4MDdAeC5wb2xpdG8uaXQ+}; \draw[msg] (10.5,-2.1) -- (0,-2.1);
+  \node[box, fill=dmzc, font=\sffamily\footnotesize] (n) at (6.0,-2.75) {nonce = \texttt{<69.2012010320105807@x.polito.it>}};
+  \node[note, anchor=north] at (6.0,-3.05) {random . timestamp @ server name: never repeated};
+  \node[box, fill=intc, draw=okc, font=\sffamily\footnotesize, anchor=west] at (0.25,-4.0) {response = \texttt{lioy} \textvisiblespace{} HMAC-MD5\,(\,pwd, nonce\,)$_{\mathrm{hex}}$};
+  \node[c, font=\ttfamily\scriptsize] at (0.1,-4.75) {bGlveSA1MGUxNjJiZDc5NGZjNDNjZmM1Zjk1MzQ1NDI3MjA5Nw==}; \draw[msg, infoc] (0,-5.0) -- (10.5,-5.0);
+  \node[box, fill=intc, draw=okc, font=\sffamily\footnotesize, anchor=east] at (10.25,-5.6) {computes the same HMAC and compares};
+  \node[s] at (10.4,-6.25) {235 Authentication successful}; \draw[msg, okc] (10.5,-6.5) -- (0,-6.5);
+\end{tikzpicture}
+\end{document}
