@@ -3,6 +3,9 @@
 /Laboratory/
 /All_2025-2026.pdf
 
+# Impostazioni dell'editor
+.vscode/
+
 # Output della compilazione LaTeX
 /ISS_LateX/build/
 
