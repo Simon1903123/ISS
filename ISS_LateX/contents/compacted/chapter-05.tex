@@ -1,0 +1,128 @@
+\begingroup
+\input{contents/compacted/style}
+\chapter{Firewall}
+\emph{In this and in the following chapters the mark} {\color{cpN}$\triangleright$} \emph{introduces explanations that the original notes add beyond the lecture slides.}
+
+\section{What a firewall is}
+Literally a ``wall to protect against fire propagation'': the brick wall required between wooden houses. It stops an attack from propagating between networks with \key{different security levels}. \ext{Definition: a system (hardware, software or both) at the boundary between networks with different security levels, which enforces an access control policy on the traffic that crosses it. It does not make the networks secure, it only controls what crosses the boundary.}
+\begin{ctab}{Q{0.12}Q{0.4}Q{0.44}}
+ & \textbf{Ingress firewall} & \textbf{Egress firewall}\\\midrule\endhead
+Filters & incoming connections, opened from the untrusted network & outgoing connections, opened by internal users\\
+Purpose & select the public services offered & check the personnel: sites visited, confidential documents sent out, dangerous downloads\\
+Problem & an incoming connection may belong to an exchange started inside (active FTP) & encrypted traffic\\
+\end{ctab}
+The direction is that of who opens the connection. Easy for \key{channel-based} services (TCP: the first packet is the SYN), hard for \key{message-based} ones (ICMP, UDP): every datagram is independent, so the rules are typically bidirectional.
+
+\ext{Active FTP: the client opens the control connection to port 21 and with \texttt{PORT} announces an address and a port p; the server opens the data connection from its port 20 to p, an incoming connection for the client's firewall. Blocking it breaks FTP, allowing all high ports opens a hole. In passive FTP (\texttt{PASV}) the client opens both connections.}
+
+\paragraph{Key terms.} \emph{Security (authorization) policy}: the decisions on which traffic is allowed; the rules implement it. \emph{ACL (Access Control List)}: ordered rules, the first match decides, the last is the default. \emph{Stateless / stateful}: each packet alone / in the context of its connection (state table). \emph{Proxy (gateway)}: ends the client's connection and opens another one to the server. \emph{Transparent}: no client configuration. \emph{Bastion host}: hardened, exposed by design, minimal software, no useless accounts, audits, logs. \emph{DMZ (De-Militarized Zone)}: network separated from both internal and external ones, for what must be reachable from outside; if it falls, the attacker is still outside. \emph{NAT / masquerading}: rewriting internal addresses. \emph{SPOF}: Single Point Of Failure. \emph{Defense in depth}: independent lines in sequence.
+
+\section{Design}
+The higher the protection, the fewer the functionalities: every solution is a compromise.
+\paragraph{Three commandments} (Cheswick and Bellovin, \emph{Firewalls and Internet Security}, 1994):
+\begin{enumerate}[label=\Roman*.]
+\item \key{The firewall is the only contact point} between internal and external network. A PC with a 4G modem or an unauthorized access point bypasses everything.
+\item \key{Only ``authorized'' traffic can traverse it}: a precise list of protocols, ports and external nodes is needed, or the firewall is too strict or too permissive.
+\item \key{The firewall must itself be a highly secure system}: no web or database server on it, because more software means more bugs.
+\end{enumerate}
+\begin{ctab}{Q{0.15}Q{0.38}Q{0.43}}
+ & \textbf{Whitelisting (default deny), recommended} & \textbf{Blacklisting (default allow)}\\\midrule\endhead
+Principle & all that is not explicitly permitted is forbidden & all that is not explicitly forbidden is permitted\\
+Security & higher; the last ACL rule is ``deny everything'' & lower: a hole stays open until somebody adds a rule\\
+Management & harder, users complain & easier\\
+\end{ctab}
+\paragraph{Components.} \key{Screening router (choke)}: filters at network level. \key{Bastion host}: secure and audited system, first line, expected to be attacked. \key{Application gateway (proxy)}: relays an application with access control. \key{Dual-homed gateway}: two network cards with routing disabled, only the software forwards.
+
+\section{Firewall technologies}
+They differ in \emph{controls performed}, \emph{performance}, \emph{protection of the firewall's own operating system}, and in \emph{keeping or breaking the client-server model}. The higher the layer, the more accurate and the slower.
+\begin{ctab}{Q{0.155}Q{0.26}Q{0.25}Q{0.265}}
+\textbf{Technology} & \textbf{How it works} & \textbf{Pros} & \textbf{Cons}\\\midrule\endhead
+\key{Static packet filter} (L3, L4 headers) & on routers; checks IP and, if available, TCP/UDP header; forward or discard in minimum time & independent of applications, scalable, fast, cheap (routers, operating systems) & approximate, easy to fool (IP spoofing, fragments); dynamic ports (FTP); complex rules; no user authentication\\
+\key{Stateful (dynamic) packet filter} & \emph{state table} of open connections; reads commands such as FTP \texttt{PORT} and opens only that port for that connection & faster (known connections are not re-checked, SMP); nearly all filters today (\texttt{nftables}/\texttt{iptables}) & still only L3 and L4\\
+\key{Cut-off proxy} & circuit proxy only during the TCP handshake (possibly user authentication), then behaves as a stateful filter & faster than a full proxy & after set-up, protection of a packet filter\\
+\key{Stateful inspection} (Check Point) & stateful filter that also inspects part of the application data, without being a proxy & knows the protocols, keeps the client-server model & partial controls\\
+\key{Circuit-level gateway} (L4) & generic proxy that creates a transport circuit, copies segments or datagrams, does not understand the payload & no attacks on the TCP handshake nor with IP fragments (it re-assembles); optional client authentication & does not see the content; authentication requires changing the application\\
+\key{Application-level gateway} (L7) & one proxy per application, inspects the payload and the commands & top security (e.g. buffer overflow), simple and fine rules (allow \texttt{GET}, forbid \texttt{PUT}), user authentication, address masking & client to be configured, new applications wait for their proxy, one process per connection in user mode, slow (SMP helps)\\
+\end{ctab}
+\ext{Why a static filter is approximate: to admit the replies of HTTPS browsing it needs the rule ``allow TCP from any port 443 to the internal network with flag ACK'', and an attacker can forge packets with source port 443 and ACK. With a state table the rule becomes ``allow packets of known connections''.}
+\begin{ctab}{Q{0.03}Q{0.08}Q{0.08}Q{0.19}Q{0.09}Q{0.19}Q{0.1}Q{0.08}}
+\textbf{\#} & \textbf{Action} & \textbf{Proto} & \textbf{Source} & \textbf{S. port} & \textbf{Destination} & \textbf{D. port} & \textbf{Flags}\\\midrule\endhead
+1 & allow & TCP & 192.168.1.0/24 & $>$1023 & any & 443 & \\
+2 & allow & TCP & any & 443 & 192.168.1.0/24 & $>$1023 & ACK\\
+3 & allow & TCP & any & $>$1023 & 203.0.113.10 & 443 & \\
+4 & allow & TCP & 203.0.113.10 & 443 & any & $>$1023 & ACK\\
+5 & deny & any & any & any & any & any & \\
+\end{ctab}
+{\footnotesize Example ACL (whitelisting): internal clients browse HTTPS (1, 2), a public HTTPS server is published (3, 4).\par}
+
+\paragraph{Breaking the client-server model} (gateways): the server talks only to the proxy, the client can be authenticated, but there is no transparency and the firewall, which ends all connections, becomes a target. TLS hides the payload unless the proxy terminates it. Variants of the application gateway: \key{transparent proxy} (client not configured, the firewall reroutes packets and extracts the destination); \key{strong application proxy} (checks semantics, not just syntax: only some commands and data are forwarded, e.g. only \texttt{GET} and \texttt{POST}), the only correct configuration according to Prof.\ Lioy.
+
+\paragraph{SOCKS} is the well-known circuit gateway. \ext{Version 5, RFC 1928, TCP port 1080, optional username/password (RFC 1929): the client asks it to open TCP connections or relay UDP; the application must be ``socksified''.}
+
+\subsection{Forward proxy, reverse proxy, WAF}
+\cfig[0.55]{images/chapter5/ch5-forward-reverse-proxy.png}{Forward proxy (egress) and reverse proxy (ingress).}
+\begin{itemize}
+\item \key{HTTP forward proxy} (egress; e.g. Squid): front-end for the internal clients. ACLs, shared cache, authentication and authorization of users, allowed sites, transfer direction, data types.
+\item \key{HTTP reverse proxy} (ingress): front-end for the real servers. ACLs (rarely, on a public server), content inspection, and: \emph{obfuscation} of the real server; \emph{SSL/TLS accelerator} (endpoint of the channel, possibly with HSM; the back-end is unprotected, but the content can be inspected); \emph{load balancer}; \emph{web accelerator} (cache of static content); \emph{compression}; \emph{spoon feeding} (takes the whole dynamic page and feeds slow clients, freeing the server).
+\end{itemize}
+Configurations: (a) proxy \key{and} application servers in the DMZ (\key{suggested}: an attack stays confined, but access to internal data crosses the firewall); (b) proxy in the DMZ and a VPN to the servers in the internal network, reachable only through the proxy.
+
+\key{WAF (Web Application Firewall)}: module in a forward or reverse proxy that checks HTTP commands, headers and content of requests and responses. The most known is \key{ModSecurity}, open source, for Apache and NGINX; OWASP (Open Worldwide Application Security Project) wrote its \key{Core Rule Set (CRS)} against the most frequent attacks. \ext{SQL injection, cross-site scripting (XSS), local and remote file inclusion, remote code execution. OWASP maintains ModSecurity itself since January 2024; Trustwave ended its support in July 2024.}
+
+\section{Architectures}
+\cfig[1]{images/compacted/c05-architectures.png}{The five architectures and their lines of defence.}
+\begin{ctab}{Q{0.155}Q{0.31}Q{0.225}Q{0.245}}
+\textbf{Architecture} & \textbf{Structure} & \textbf{Pros} & \textbf{Cons}\\\midrule\endhead
+\key{Packet filter} & only the screening router & simple, cheap, no proxy, no change to applications & trivial controls, insecure; router = SPOF\\
+\key{Dual-homed gateway} & packet filter, then a gateway with two cards: \emph{all} traffic is checked twice & easy, little hardware; defense in depth; masks internal addresses without NAT & inflexible: useless double checks (e.g. incoming mail), overhead, bottleneck\\
+\key{Screened host} & the router lets in only traffic for the bastion and out only traffic from it, except directly enabled services & flexible & router = SPOF; two configurations to keep consistent; only what crosses the bastion is masked (or NAT)\\
+\key{Screened subnet} & \emph{exterior} and \emph{interior} router with the DMZ in between: gateway and public servers (web, remote access) & double line even for direct traffic, three through the bastion & most expensive and complex; the routers should come from different vendors, or share the same bug\\
+\key{Three-legged firewall} (screened subnet v2) & one box with three cards: external, internal, DMZ & same functions, cheap, one interface to manage; very common. ``Four/five-legged'': more DMZs or internal legs & SPOF; the complexity of the node invites errors\\
+\end{ctab}
+
+\section{Local and personal firewall}
+The network firewall cannot inspect HTTPS, so the filter moves where the traffic is in clear: \key{local firewall} on the server, \key{personal firewall} on the client. It protects one node, is typically a packet filter, but can also \key{limit the processes} that open channels (act as client) or answer requests (act as server). It limits malware, trojans and configuration mistakes (services installed by default). \key{Its management must be separated from system management}, or who installs a service also opens the firewall. \ext{Examples: Windows Defender Firewall, macOS application firewall, nftables/iptables.}
+
+\section{Beyond the firewall}
+A firewall is 100\% effective only on the \key{blocked} channels: the allowed ones are holes in the wall and need VPN, IDS (``semantic'' firewall) and application-level security.
+
+\subsection{IDS (Intrusion Detection System)}
+It identifies actors that use a system without authorization, and possibly authorized ones that violate their privileges. Hypothesis: \key{the behaviour of unauthorized users differs from that of authorized ones}. A product usually has both parts:
+\begin{itemize}
+\item \key{Passive} \ext{(misuse or signature-based)}: visible signs of an attack; cryptographic checksums of files that must not change (Tripwire), pattern matching with attack signatures. Finds known attacks.
+\item \key{Active} \ext{(anomaly-based)}: \emph{learning} (statistics of the normal behaviour), \emph{monitoring}, \emph{reaction} when a threshold is exceeded. Finds unknown attacks, but some are missed and there are false alarms: a human must analyse them.
+\end{itemize}
+\ext{Some texts use passive/active for ``only alarms / also reacts''. False positive: alarm without attack. False negative: attack without alarm. As FAR and FRR in biometrics, the threshold trades one for the other.}
+
+\key{HIDS} (host-based): logs of OS, services and applications, internal monitoring tools (Tripwire, Wazuh, OSSEC). \key{NIDS} (network-based): network traffic (Snort, Suricata).
+
+\paragraph{NIDS components.} \key{Sensor} (host or network): looks for suspect patterns in traffic and logs, generates events, may react (ACL change, TCP reset). \key{Director}: coordinates the sensors, manages the security database (statistics, signatures). \key{IDS message system}: secure (authentication, integrity) and reliable communication, better on a separate network, otherwise VLAN or VPN.
+\cfig[0.62]{images/chapter5/ch5-nids-architecture.png}{NIDS around a three-legged firewall.}
+\emph{Placement}: internal network, host sensors on critical hosts (database, application servers) and net sensors for what passed the firewall and for internal users; DMZ, a host sensor on every server; external interface, a net sensor for statistics on the attempts (``the firewall blocks 98\% of the attacks'').
+
+\subsection{IPS, NGFW, UTM}
+\begin{itemize}
+\item \key{IPS (Intrusion Prevention System)} = IDS + distributed dynamic firewall: automatic and fast reaction (blocks a kind of traffic, isolates a node). Risk: a wrong decision blocks innocent traffic. It is a technology, not a product; integrated with the IDS it is called \key{IDPS}.
+\item \key{NGFW (Next-Generation Firewall)}: identifies the \key{application whatever port it uses} (e.g. non-HTTPS traffic on 443/TCP, invisible to a packet filter), if possible decrypting and re-encrypting. With captive portal, 802.1X, Kerberos, Active Directory, LDAP it allows \key{per-user} and \key{per-application} policies; it also filters on known vulnerabilities, threats and malware. \ext{Decryption is a MITM: certificates generated on the fly and signed by a company CA installed on every client. It breaks end-to-end security, raises privacy and legal issues, fails with pinned certificates.}
+\item \key{UTM (Unified Threat Management)}, or security appliance: several products in one device (firewall, VPN, anti-malware, content inspection, IDPS), for simpler and cheaper management. \ext{An NGFW is a smarter firewall, a UTM is a bundle, typical of small companies, and a SPOF.}
+\end{itemize}
+
+\subsection{Honey pot and honey net}
+An easily attackable machine in a \key{decoy DMZ}, to attract attackers, study their behaviour and collect malware (as antimalware vendors do). It can also be \key{internal}: a fake salary server reveals who tries to change salaries. \ext{A honey net is a whole network of them. Low-interaction: emulated services, cheap, safe, easy to recognize. High-interaction: real systems. It must be isolated, with limited outgoing traffic, or it becomes a launch pad. Nobody legitimate contacts it, so its alarms are very reliable.}
+
+\section{Key distinctions}
+\begin{ctab}{Q{0.31}Q{0.65}}
+\textbf{Pair} & \textbf{Difference}\\\midrule\endhead
+Ingress / egress & who opens the connection, not where data flow\\
+Default deny / default allow & only what is listed passes / everything passes except what is listed\\
+Static / stateful filter & no memory, trusts the ACK flag / knows the open connections\\
+Circuit / application gateway & does not understand the payload / understands commands and data\\
+Forward / reverse proxy & represents the clients / represents the servers\\
+Screened host / screened subnet & one filter / two filters with a DMZ\\
+Screened subnet / three-legged & several devices / one box, SPOF\\
+Network / personal firewall & protects a network / one node, knows the processes\\
+Firewall / IDS / IPS & filters by rules / detects and alarms / detects and blocks\\
+Passive / active IDS & signatures of known attacks / deviation from normal behaviour\\
+False positive / false negative & innocent flagged / attack missed\\
+\end{ctab}
+\endgroup

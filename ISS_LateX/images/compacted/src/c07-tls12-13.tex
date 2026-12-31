@@ -1,0 +1,34 @@
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[m/.style={font=\sffamily\footnotesize, fill=white, inner sep=1.5pt, align=center}, en/.style={m, fill=okc!16, rounded corners=1pt},
+  R/.style={flow, -{Stealth[length=2.4mm]}}, G/.style={flow, draw=okc, line width=1.3pt, -{Stealth[length=2.4mm]}}]
+ \begin{scope}
+  \node[font=\sffamily\bfseries] at (4,1.1) {TLS 1.2, full handshake};
+  \node[box, fill=extc, minimum width=18mm] (c) at (0,0.3) {client}; \node[box, fill=intc, minimum width=18mm] (s) at (8,0.3) {server};
+  \draw[lifeline] (0,-0.1)--(0,-9.6); \draw[lifeline] (8,-0.1)--(8,-9.6);
+  \draw[R] (0,-0.7) -- node[m]{ClientHello: version, random, cipher suites\\SNI, ALPN, session-id} (8,-1.0);
+  \draw[R] (8,-1.9) -- node[m]{ServerHello: version, random, suite} (0,-2.2);
+  \draw[R] (8,-2.7) -- node[m]{Certificate} (0,-3.0);
+  \draw[R] (8,-3.5) -- node[m]{ServerKeyExchange (signed DH, only if ephemeral)} (0,-3.8);
+  \draw[R] (8,-4.3) -- node[m]{CertificateRequest (optional), ServerHelloDone} (0,-4.6);
+  \draw[R] (0,-5.1) -- node[m]{Certificate, CertificateVerify (optional)} (8,-5.4);
+  \draw[R] (0,-5.9) -- node[m]{ClientKeyExchange: pre-master secret or DH value} (8,-6.2);
+  \draw[G] (0,-6.8) -- node[en]{ChangeCipherSpec, Finished} (8,-7.1);
+  \draw[G] (8,-7.6) -- node[en]{ChangeCipherSpec, Finished} (0,-7.9);
+  \draw[G, {Stealth[length=2.4mm]}-{Stealth[length=2.4mm]}] (0,-8.8) -- node[en]{application data} (8,-8.8);
+ \end{scope}
+ \begin{scope}[xshift=11cm]
+  \node[font=\sffamily\bfseries] at (4,1.1) {TLS 1.3};
+  \node[box, fill=extc, minimum width=18mm] (c) at (0,0.3) {client}; \node[box, fill=intc, minimum width=18mm] (s) at (8,0.3) {server};
+  \draw[lifeline] (0,-0.1)--(0,-9.6); \draw[lifeline] (8,-0.1)--(8,-9.6);
+  \draw[R] (0,-0.7) -- node[m]{ClientHello: supported versions, random, suites\\SNI, ALPN, \textbf{DH value (key share)}} (8,-1.0);
+  \draw[R] (8,-1.9) -- node[m]{ServerHello: suite, random, \textbf{DH value}} (0,-2.2);
+  \draw[G] (8,-2.7) -- node[en]{EncryptedExtensions, CertificateRequest (optional)} (0,-3.0);
+  \draw[G] (8,-3.5) -- node[en]{Certificate, CertificateVerify (signature)} (0,-3.8);
+  \draw[G] (8,-4.3) -- node[en]{Finished} (0,-4.6);
+  \draw[G] (0,-5.1) -- node[en]{Certificate, CertificateVerify (optional), Finished} (8,-5.4);
+  \draw[G, {Stealth[length=2.4mm]}-{Stealth[length=2.4mm]}] (0,-6.3) -- node[en]{application data} (8,-6.3);
+  \node[base, draw=infoc, fill=infoc!7, align=left, font=\sffamily\footnotesize, inner sep=6pt] at (4,-8.15) {one round trip instead of two\\always ephemeral (EC)DHE: PFS guaranteed\\only AEAD, no compression, no static RSA\\certificate already encrypted};
+ \end{scope}
+\end{tikzpicture}
+\end{document}

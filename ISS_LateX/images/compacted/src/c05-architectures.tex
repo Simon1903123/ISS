@@ -1,0 +1,50 @@
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[n/.style={base, draw=lc, fill=extc, ellipse, minimum width=16mm, minimum height=8mm, inner sep=0pt, font=\sffamily\footnotesize},
+  p/.style={base, draw=fwc, fill=fwc!12, thick, circle, minimum size=8.5mm, inner sep=0pt, font=\sffamily\footnotesize},
+  g/.style={fw, font=\sffamily\footnotesize, minimum height=9mm, inner sep=2pt}, i/.style={box, fill=intc, font=\sffamily\footnotesize, minimum width=15mm, minimum height=9mm},
+  d/.style={box, fill=dmzc, font=\sffamily\footnotesize, minimum width=16mm, minimum height=8mm}, ti/.style={zlabel, anchor=west, align=left}, li/.style={note, anchor=west, align=left, text width=38mm},
+  f1/.style={flow, okc}, f2/.style={flow, infoc, dashed}]
+ % 1
+ \begin{scope}
+  \node[ti] at (-0.9,1.0) {1. Packet filter};
+  \node[n] (a) at (0,0) {Internet}; \node[p] (b) at (2.1,0) {PF}; \node[i] (c) at (4.3,0) {internal};
+  \draw[f1] (a)--(b); \draw[f1] (b)--(c);
+  \node[note] at (2.2,-0.95) {1 line (L3, L4)};
+ \end{scope}
+ % 2
+ \begin{scope}[xshift=7.1cm]
+  \node[ti] at (-0.9,1.0) {2. Dual-homed gateway};
+  \node[n] (a) at (0,0) {Internet}; \node[p] (b) at (1.9,0) {PF}; \node[g] (gw) at (4.05,0) {gateway\\{\scriptsize no routing}}; \node[i] (c) at (6.5,0) {internal};
+  \draw[f1] (a)--(b); \draw[f1] (b)--(gw); \draw[f1] (gw)--(c);
+  \node[note] at (3.3,-0.95) {2 lines, for all traffic, always};
+ \end{scope}
+ % 3
+ \begin{scope}[xshift=16.1cm]
+  \node[ti] at (-0.9,1.0) {3. Screened host};
+  \node[n] (a) at (0,0) {Internet}; \node[p] (b) at (1.9,0) {PF}; \node[g] (gw) at (3.9,-1.35) {bastion}; \node[i, minimum height=20mm] (c) at (6.0,-0.45) {internal};
+  \draw[f1] (a)--(b); \draw[f2] (b.east)--(b.east -| c.west); \draw[f1] (b)|-(gw); \draw[f1] (gw)--(gw -| c.west);
+  \node[note, text=infoc] at (3.7,0.28) {direct: 1 line};
+  \node[note, text=okc] at (0.45,-1.35) {via bastion:\\2 lines};
+ \end{scope}
+ % 4
+ \begin{scope}[yshift=-3.4cm]
+  \node[ti] at (-0.9,1.0) {4. Screened subnet};
+  \node[n] (a) at (0,0) {Internet}; \node[p] (b) at (1.9,0) {PF1}; \node[p] (b2) at (7.0,0) {PF2}; \node[i] (c) at (9.2,0) {internal};
+  \node[g] (gw) at (3.55,-1.35) {gateway}; \node[d, draw=lc] (ps) at (5.45,-1.35) {public\\servers};
+  \begin{scope}[on background layer]\node[zone=dmzc, fill=dmzc!60, fit=(gw)(ps), inner sep=5pt] (z) {};\end{scope}
+  \node[zlabel] at (4.5,-2.35) {DMZ};
+  \draw[f1] (a)--(b); \draw[f2] (b)--node[above,note,text=infoc]{direct: 2 lines}(b2); \draw[f1] (b2)--(c);
+  \draw[f1] (b.south east) -- (gw.north west); \draw[f1] (gw.north east) -- (b2.south west);
+  \node[note, text=okc, anchor=west] at (7.3,-1.35) {via gateway: 3 lines\\(PF1, PF2 from\\different vendors)};
+ \end{scope}
+ % 5
+ \begin{scope}[xshift=13.7cm, yshift=-3.4cm]
+  \node[ti] at (-0.9,1.0) {5. Three-legged firewall};
+  \node[n] (a) at (0,0) {Internet}; \node[g, minimum width=26mm] (b) at (3.4,0) {PF + gateway\\modules in one box}; \node[i] (c) at (7.0,0) {internal};
+  \node[d] (dm) at (3.4,-1.6) {DMZ: public servers};
+  \draw[f1] (a)--node[above,note]{leg 1}(b); \draw[f1] (b)--node[above,note]{leg 2}(c); \draw[f1] (b)--node[right,note]{leg 3}(dm);
+  \node[note, text=badc, anchor=west] at (5.5,-1.3) {cheap, simple to manage,\\but a single point of failure};
+ \end{scope}
+\end{tikzpicture}
+\end{document}

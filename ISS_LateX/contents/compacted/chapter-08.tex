@@ -1,0 +1,264 @@
+\begingroup
+\input{contents/compacted/style}
+\chapter{E-mail security}
+
+E-mail was designed without any security: anybody can write a false sender, every server on the path can read and change the messages. Three problems: \key{unwanted mail} (spam, fake senders), \key{the protocols} (SMTP to send, POP and IMAP to read), \key{the messages} (S/MIME).
+
+\section{How e-mail works}
+\key{MHS} (Message Handling System), the chain of clients and servers:
+\begin{ctab}{Q{0.3}Q{0.66}}
+\textbf{Element} & \textbf{Role}\\\midrule\endhead
+\key{MUA} (Message User Agent) & application of the user; it can only submit the mail to its MSA\\
+\key{MSA} (Message Submission Agent) & accepts the mail from the users (organization, provider, third party such as Google)\\
+\key{MTA} (Message Transfer Agent) & receives and forwards to the next element; sometimes one, sometimes ten. The last one, of the receiver's infrastructure, is the \key{incoming MTA}\\
+\key{MS} (Message Store) & server with the mailboxes: the mail is \key{never delivered directly to the receiver}, who may be offline\\
+\end{ctab}
+The reply uses the MSA of the other user, and possibly other MTAs.
+\emph{Client-server}: the MUA (Thunderbird, Outlook) is configured with the MSA (``outgoing mail server'') and the MS (``post office''). \key{SMTP is push}, \key{POP and IMAP are pull}, since the device may be off. \emph{Webmail}: a \key{virtual MUA} on a web server, seen with a browser or an app; same protocols, but the mail is stored and handled on a server that is not yours, and the provider can read it: if it is free, the price is you.
+\cfig[1]{images/compacted/c08-mail-map.png}{The path of a message, the protection of each step (channel), the protection of the message, and the anti-spam techniques.}
+\begin{ctab}{Q{0.36}Q{0.24}Q{0.13}Q{0.22}}
+\textbf{Protocol} & \textbf{Use} & \textbf{Port} & \textbf{Over TLS}\\\midrule\endhead
+SMTP (Simple Mail Transfer Protocol) & MTA to MTA & 25/tcp & 25 with STARTTLS\\
+SMTP submission & MUA to MSA & 587/tcp & 465, or 587 with STARTTLS\\
+POP (Post Office Protocol) & MUA from MS & 110/tcp & 995, or 110 with STLS\\
+IMAP (Internet Message Access Protocol) & MUA from MS & 143/tcp & 993, or 143 with STARTTLS\\
+\end{ctab}
+\ext{Current RFCs: 5322 (format; before 822 and 2822), 5321 (SMTP; before 821 and 2821), 6409 (submission), 2045--2049 (MIME), 1939 (POP3), 3501 and 9051 (IMAP4rev1, rev2). POP downloads and normally deletes the messages; IMAP keeps them on the server, with folders and flags, for several devices.}
+
+\subsection{Message format: ``RFC-822'' and MIME}
+\key{RFC-822}: pure text body. \key{MIME} is layered on top and translates everything into text, usually \key{base64} (3 bytes become 4 characters, +33\%).
+\begin{itemize}
+\item \key{Only US-ASCII on 7 bits}: the 8th bit was once parity, and any MTA may set it to zero.
+\item \key{Lines end with \texttt{<CR><LF>}}, because each system has its own convention (Windows CR LF, Linux LF, old Apple CR).
+\item \key{Header}: one keyword at the beginning of each line; a line starting with a space continues the previous one. \key{Body}: after an \key{empty line} (only CR LF).
+\end{itemize}
+\begin{ctab}{Q{0.28}Q{0.68}}
+\textbf{Header} & \textbf{Meaning}\\\midrule\endhead
+\texttt{From:} / \texttt{Sender:} & \key{logical} sender (author) / \key{operational} sender (who submitted: the user identified by the MSA, e.g. a Gmail account that sends for a \texttt{polito.it} address); omitted if equal\\
+\texttt{To:}, \texttt{CC:}, \texttt{Bcc:} & destination, copy, hidden copy \ext{(only in the envelope, removed from the message)}\\
+\texttt{Subject:}, \texttt{Date:}, \texttt{Organization:} & subject, date and hour of sending, organization of the sender\\
+\texttt{Received:} & one line for each MTA, \key{a sort of traceroute}. \ext{Only the lines of your own servers (top) are reliable, those below may be forged}\\
+\texttt{Message-Id:}, \texttt{Return-Receipt-To:} & identifier, address for the return receipt\\
+\end{ctab}
+\ext{The \key{envelope} is what SMTP uses (\texttt{MAIL FROM}, \texttt{RCPT TO}). The \emph{envelope sender} is a third sender: it receives the errors and ends up in \texttt{Return-Path}. The three may legitimately differ (newsletters, mailing lists); MUAs show only \texttt{From}.}
+
+\subsection{SMTP by hand}
+A text protocol: \texttt{telnet duke.colorado.edu 25}.
+{\footnotesize\begin{verbatim}
+S: 220 duke.colorado.edu ...           C: HELO leonardo.polito.it
+S: 250 Hello leonardo.polito.it ...    C: MAIL FROM: cat          (envelope)
+S: 250 cat ... Sender ok               C: RCPT TO: franz          (envelope)
+S: 250 franz ... Recipient ok          C: DATA
+S: 354 Enter mail, end with "." ...    C: From: ... To: ... Subject: ...
+                                          (empty line) body
+                                          .
+S: 250 Ok                              C: QUIT        S: 221 (closing)
+\end{verbatim}}
+Commands have four characters. Codes: \key{2xx} positive, \key{3xx} positive intermediate (go on), \key{4xx} temporary error (try later), \key{5xx} permanent error. After \texttt{RCPT TO} the mailbox is checked; a line with only a dot ends the message, and the server checks the format and takes charge of it. \key{Nothing the client writes is authenticated}: a fake mail (\texttt{From: rector@polito.it}) is very easy.
+
+\subsection{Problems in securing e-mail}
+\begin{itemize}
+\item \key{Connectionless, store-and-forward}: no direct channel between sender and receiver, the message is stored at each hop (MX records may add servers), up to \key{three days} before an error message. \ext{RFC 5321 recommends at least 4--5 days.}
+\item \key{MTAs are not trusted}: nobody knows who manages them. The manager of the \key{MS} can read all the mailboxes.
+\item \key{Mailing lists}: the sender does not know the members, so has no keys to encrypt.
+\item \key{Compatibility} with what is installed: if security is too complex, users will not use it.
+\item \key{Concurrent solutions}: Internet mail had PEM and MOSS, now S/MIME (leading) and PGP; OSI mail has X.400.
+\end{itemize}
+
+\section{Spam}
+Also \key{UBE} (Unsolicited Bulk Email) or \key{UCE} (Unsolicited Commercial E-mail): advertisements or attacks (malware, phishing). Nearly 50\% of the traffic, about 80\% in the 2010s \ext{(Kaspersky, 2025: 44.99\%)}. Heavy load on servers and channels, annoyance for users. From a Monty Python sketch about canned meat; the opposite is \key{ham}.
+\paragraph{Strategies of the spammers.}
+\begin{itemize}
+\item \key{Hide the real sender} behind a valid one, sometimes the receiver itself.
+\item \key{Special MTAs}: open mail relays; zombies or botnets; variable or ``phantom'' IP addresses (never assigned, used for a few hours).
+\item \key{Obfuscate the content}: deliberate mistakes (\texttt{Vi@gr@}); an image instead of text; \emph{Bayesian poisoning} (a page of a book, e.g. Hamlet, to distort the word statistics); fake error messages, sometimes not filtered.
+\end{itemize}
+\paragraph{Open mail relay.} The relay of a domain is MSA for the outgoing mail and incoming MTA for the incoming one. It is \key{open} if it accepts mail that is neither from nor to its users (outside to outside).
+
+\paragraph{At the MSA: only authorized users.} Identify them by IP address (problems: mobile nodes, spoofing, malware on valid nodes), by \texttt{From} (easily faked), or, best, by \key{SMTP authentication}.
+
+\subsection{At the incoming MTA}
+\begin{ctab}{Q{0.17}Q{0.51}Q{0.28}}
+\textbf{Technique} & \textbf{How} & \textbf{Limits}\\\midrule\endhead
+\key{DNSBL} (DNS-based BlackList, RFC 5782) & checks the connecting MTA A.B.C.D: \texttt{nslookup -q=A D.C.B.A.\allowbreak dnsbl.antispam.net}. \texttt{NXDOMAIN}: not a known spammer; \texttt{127.0.0.X}: listed, X = reason, a \texttt{TXT} record may say more. \ext{Bytes reversed because in DNS names the general part is on the right} & spammer MTAs have a short life, delay before they are listed\\
+\key{URI DNSBL} & looks up the URIs in the body; the list comes from honeypots and \emph{spamtraps} (addresses published only to receive spam) & only spam with links\\
+\key{Greylisting} & temporary error (4xx) to an unknown MTA; accepted if the same MTA comes back after $T$ (e.g. 5 minutes): spammers have no time & ham delayed too; server must keep the history of contacts\\
+\key{Nolisting} & ``poor man's greylisting'': three \key{MX} records (Mail eXchanger; the smallest number first), primary and tertiary do not answer, the secondary is real. Spammers try only the first or only the last & ham delayed; \ext{both fail against spammers who retry, and hurt urgent mail (OTP codes)}\\
+\end{ctab}
+Lists: MAPS RBL (Realtime Blackhole List), Spamhaus SBL (Spamhaus Block List), SORBS (Spam and Open Relay Blocking System; \ext{closed in June 2024}), APEWS (Anonymous Postmaster Early Warning System). \ext{Spamhaus also has XBL (infected machines) and PBL (home users).} \key{It is hard to be removed from a list}: configure your MSA or outgoing MTA correctly, activate and read \texttt{abuse@domain} (RFC 2142).
+
+\subsection{DKIM, SPF, DMARC: authenticating the domain}
+\cfig[1]{images/compacted/c08-spf-dkim-dmarc.png}{What SPF, DKIM and DMARC look at in the same message.}
+\begin{ctab}{Q{0.14}Q{0.28}Q{0.26}Q{0.27}}
+ & \textbf{DKIM} (DomainKeys Identified Mail) & \textbf{SPF} (Sender Policy Framework) & \textbf{DMARC} (Domain-based Message Authentication, Reporting and Conformance)\\\midrule\endhead
+Question & signed by the domain, and intact? & from an allowed MTA? & is the visible sender authentic, and if not, what to do?\\
+In the DNS & public key (no PKI) & list of the outgoing MTAs & policy, address for reports\\
+Integrity & yes, partial & no & only if DKIM passes\\
+Weak point & messages modified in transit & messages forwarded by others & indirect mail: relays, mailing lists\\
+RFC & \ext{6376} & 4408, \ext{now 7208} & \ext{7489, now 9989 (May 2026)}\\
+\end{ctab}
+\paragraph{DKIM.} \key{Digital signature by the MSA or outgoing MTA, not by the user}, on some headers and part of the body, verified with the key in the DNS: the domain guarantees sender identity and partial integrity. Used by Gmail, Yahoo. Discards fake senders, so it helps against spam and phishing.
+\ext{\texttt{DKIM-Signature: v=1; a=rsa-sha256; d=polito.it; s=sel; h=from:to:subject:date; bh=\ldots; b=\ldots}; key in the TXT record of \texttt{sel.\_domainkey.polito.it} (the selector allows several keys). It certifies the domain, not the person; a missing signature proves nothing by itself; DNSSEC would protect the key.}
+
+\paragraph{SPF.} The domain declares its outgoing MTAs in a TXT record; mail from an address outside the list is fake.
+{\footnotesize\begin{verbatim}
+polito.it        "v=spf1 ptr ~all"                   any node of the Politecnico
+gmail.com        "v=spf1 redirect=_spf.google.com"   go to another name
+_spf.google.com  "v=spf1 ip4:216.239.32.0/19 ip4:64.233.160.0/19 ... ?all"
+\end{verbatim}}
+\ext{Read left to right, the first match decides. \texttt{ptr}: reverse name in the domain (now discouraged). Everybody else: \texttt{-all} fail, \texttt{\~{}all} softfail (accept, suspicious), \texttt{?all} neutral. SPF checks the \key{envelope sender}, not the \texttt{From}: a phisher passes with their own domain.}
+
+\paragraph{DMARC.} On top of both; used by PayPal, Yahoo!, Gmail. Senders (organizations) \key{opt in} with a \key{policy} in the DNS and increase the authenticated mail; receivers send \key{feedback}, so that gaps are closed, and block unauthenticated mail. Policy: \key{quarantine} (separate mailbox) or \key{block}. \key{Either DKIM or SPF must pass}, and they compensate each other, but a pass of one of them is \key{not always a DMARC pass}.
+\ext{The verified domain must be \key{aligned} with that of the \texttt{From}: identical (\emph{strict}) or same organization (\emph{relaxed}, \texttt{mail.bank.it} and \texttt{bank.it}). Record of \texttt{\_dmarc.bank.it}: \texttt{v=DMARC1; p=quarantine; rua=mailto:dmarc@bank.it}, with \texttt{p} = \texttt{none} (only reports, first step), \texttt{quarantine}, \texttt{reject}.}
+
+\cfig[0.92]{images/chapter8/ch8-mailing-list.png}{A genuine message that fails DMARC because of a mailing list.}
+
+\key{BOD 18-01} (Binding Operational Directive, October 2017) makes it compulsory for the US federal bodies: no SSL-2, SSL-3, 3DES, RC4; STARTTLS, SPF, DMARC; HTTPS only, with HSTS. \ext{Gmail and Yahoo require SPF, DKIM, DMARC from bulk senders since February 2024 (more than 5,000 messages per day for Gmail), Outlook.com since May 2025.}
+
+\section{SMTP security}
+\subsection{ESMTP and SMTP-Auth}
+\key{ESMTP} (Extended SMTP, RFC 1869, then 2821): same protocol and channel; the client starts with \texttt{EHLO hostname} instead of \texttt{HELO}, the server answers with its extensions, one per line.
+\key{SMTP-Auth} (RFC 4954) authenticates the client before accepting messages (typically at the MSA), with the command \texttt{AUTH} and options of \texttt{MAIL FROM}: (1) after \texttt{EHLO} the server lists the mechanisms, (2) the client chooses, (3) the protocol runs, (4) if it fails, the channel is closed. Unknown method: \texttt{504 Unrecognized authentication type}.
+\begin{ctab}{Q{0.17}Q{0.52}Q{0.27}}
+\textbf{Method} & \textbf{How} & \textbf{Security}\\\midrule\endhead
+\key{LOGIN} & user and password in two messages, base64 (\texttt{334} go on, \texttt{235} authenticated) & in clear: base64 is not encryption\\
+\key{PLAIN} (RFC 2595) & one message: \texttt{base64([authorize\_id] \textbackslash 0 authentication\_id \textbackslash 0 pwd)} & same as LOGIN, just faster\\
+\key{CRAM-MD5} (RFC 2195) & \texttt{challenge = base64(nonce)}, \texttt{response = base64(usr SP hmac-md5(pwd, nonce))}, HMAC in lowercase hex & symmetric challenge-response\\
+\key{DIGEST-MD5} (RFC 2831) & as the digest of HTTP/1.1 & obsolete since 2011 (RFC 6331), replaced by SCRAM\\
+\end{ctab}
+\ext{Try them (the CRAM nonce is random number, timestamp, server name; user \texttt{lioy}, password \texttt{antonio}):}
+{\footnotesize\begin{verbatim}
+echo bGlveQ== | base64 -d                                    -> lioy
+printf '<69.2012010320105807@x.polito.it>' | openssl dgst -md5 -hmac antonio
+\end{verbatim}}
+\paragraph{Analysis of CRAM-MD5.} \emph{Pros}: client authentication; no replay (challenge = random + timestamp + FQDN of the server); resistant to sniffing (hash not invertible). \emph{Cons}: no server authentication (acceptable over TLS); password in clear on the server, unless the intermediate steps of the HMAC ($K'\oplus opad$, $K'\oplus ipad$) are stored; dictionary attack if the password file is copied; \key{MITM} that takes over the channel \emph{after} CRAM, a general problem of peer authentication on unprotected channels.
+\ext{What is really stored is the MD5 state after that block: the password cannot be computed, but who steals it can authenticate. \key{SCRAM} (RFC 5802, 7677 for SHA-256) stores salted values that are not enough to authenticate, and also authenticates the server.}
+
+\subsection{STARTTLS (RFC 2487)}
+Option of the \texttt{EHLO} answer and command that starts TLS \key{inside the SMTP channel already open}.
+\begin{enumerate}
+\item \texttt{EHLO}; the server offers \texttt{STARTTLS}; the client sends it; TLS negotiation.
+\item If successful, \key{the protocol state is reset}: new \texttt{EHLO}, possibly other extensions (e.g. PLAIN only inside TLS).
+\item If the security level is insufficient, the \emph{client} sends \texttt{QUIT}; the \emph{server} cannot close, so it answers every command with \key{554} (refused due to low security).
+\end{enumerate}
+\cfigs{0.48}{images/chapter8/ch8-starttls.png}{STARTTLS: from a channel in clear to a protected one.}{0.48}{images/chapter8/ch8-cram-mitm.png}{Channel takeover after a correct authentication.}
+It protects the step MUA--MSA. Between MTAs it is possible, but \key{there is no guarantee} for all the hops: better to \key{protect the message itself}.
+\ext{Now RFC 3207. Between MTAs TLS is \emph{opportunistic}, often without checking the certificate: an active attacker removes the offer (STARTTLS stripping). \key{MTA-STS} (RFC 8461, policy over HTTPS) and \key{DANE} (RFC 7672, certificate fingerprint in the DNS with DNSSEC) make TLS mandatory. The message is still readable in each MTA.}
+
+\section{Secure e-mail messages}
+Desired: \key{integrity} (changes are detected, no direct communication needed), \key{authentication} (from the signature, not from \texttt{From}), \key{non-repudiation}, optional \key{confidentiality}, in transit \key{and in the mailbox}.
+\begin{ctab}{Q{0.21}Q{0.41}Q{0.34}}
+\textbf{Type} & \textbf{Content} & \textbf{Who can use it}\\\midrule\endhead
+\key{Clear-signed} & msg in clear + signature (attachment or inside) & everybody reads, a secure MUA verifies. For unknown receivers\\
+\key{Signed} & [msg + signature] encoded (base64, uuencode) & only a secure MUA (or by hand) reads and verifies\\
+\key{Encrypted / enveloped} & [encrypted msg + encrypted key] encoded & only a secure MUA with the keys\\
+\key{Signed and enveloped} & both & as above\\
+\end{ctab}
+\cfig[0.95]{images/chapter8/ch8-creation.png}{The four steps to create a secure message.}
+\paragraph{Creation, in this order:}
+\begin{enumerate}
+\item \key{Canonical form}: independent of OS, host, network. \ext{Otherwise a different line ending breaks the signature.}
+\item \key{MIC} (Message Integrity Code): integrity and authentication, typically a signature $msg+\{h(msg)\}SK_{sender}$.
+\item \key{Encryption} with a one-time symmetric \key{message key} $K_M$: $\{msg\}K_M+\{K_M\}PK_{receiver1}+\{K_M\}PK_{receiver2}+\ldots$ With several receivers the message is encrypted \key{only once}, the key once for each.
+\item \key{Encoding}, against changes by the MTAs: base64 (uuencode, binhex are old).
+\end{enumerate}
+\paragraph{Families of formats.} Internet: PEM, MOSS, \key{S/MIME}. ``Underground'': \key{PGP} and its MIME version. US Department of Defense and some bodies of the European Commission: X.400 (X.421 multimedia). \ext{PGP (Pretty Good Privacy; OpenPGP, RFC 9580) does the same operations, but keys are signed by the users themselves (\key{web of trust}) instead of by CAs with X.509.}
+
+\subsection{MIME (Multipurpose Internet Mail Extensions)}
+\begin{itemize}
+\item \key{Encodings} for non-USA alphabets, long lines, binary data. Without them ``è'' (\texttt{0xE8}) becomes ``h'' (\texttt{0x68}) when an MTA clears the 8th bit. \ext{Lines: at most 998 characters, encoded ones broken at 76. \emph{Quoted-printable} for text with few special characters: \texttt{caff=C3=A8}.}
+\item \key{Multipart}: distinct parts of different types (the ``attachments'').
+\item \key{Recursive}: a part can be a multipart object. \key{Useful for security}: a whole MIME message inside another that signs or encrypts it.
+\end{itemize}
+Secure MIME (MOSS, S/MIME; X.509 certificates). \emph{Signed}: the signature is the last part, as it covers all the others. \emph{Encrypted}: a MIME message in an encrypted envelope, itself MIME. \emph{Both}: the signed message in the envelope.
+
+
+\cfigs{0.47}{images/chapter8/ch8-multi-recipient.png}{One encrypted message for several receivers.}{0.49}{images/chapter8/ch8-smime-containers.png}{Signed, signed and encrypted, encrypted.}
+
+\key{RFC 1847}: \texttt{Content-Type: multipart/signed; protocol="TYPE/STYPE"; micalg="\ldots"; boundary="\ldots"}. \texttt{protocol} = format of the signature, \texttt{micalg} = hash algorithm, \texttt{boundary} = separator of the parts. The first $N-1$ parts are protected, the last is the signature. \ext{Formally exactly two: with attachments, the first is a \texttt{multipart/mixed}.}
+{\footnotesize\begin{verbatim}
+Content-Type: multipart/signed; protocol="application/pkcs7-signature";
+   micalg=sha-256; boundary="-----aaaaa"
+
+-------aaaaa
+Content-Type: text/plain                                  part 1: readable by all
+(empty line)
+Hello!
+-------aaaaa
+Content-Type: application/pkcs7-signature; name="smime.p7s"
+Content-Transfer-Encoding: base64                         part 2: the signature
+(empty line)
+MIIN2QasDDSdwe/625dBxgdhdsf76rHfrJe65a4f...
+-------aaaaa--                                            end of the message
+\end{verbatim}}
+
+\section{S/MIME (Secure MIME)}
+Initially promoted by RSA.
+\begin{ctab}{Q{0.17}Q{0.79}}
+\textbf{Version} & \textbf{RFCs}\\\midrule\endhead
+v2 (RSA, \emph{informational}) & 2311 message specification, 2312 certificate handling, 2313 PKCS-1 (RSA encryption v1.5), 2314 PKCS-10 (certification request v1.5), 2315 PKCS-7 (cryptographic message syntax v1.5)\\
+v3 (Internet community, \emph{proposed standard}) & June 1999; v3.1 July 2004; v3.2 January 2010: 2633 message, 2632 certificates, 2634 Enhanced Security Services\\
+v4 (April 2019) & 8551 message, 8550 certificates\\
+\end{ctab}
+\key{Based on}: \key{PKCS-7} (v2), evolved into \key{CMS} (Cryptographic Message Syntax, since v3), format of signed and encrypted messages; \key{PKCS-10}, certificate requests; \key{X.509}, certificates.
+\begin{ctab}{Q{0.16}Q{0.36}Q{0.21}Q{0.22}}
+\textbf{v4.0} & \textbf{MUST} & \textbf{MUST-- (old)} & \textbf{SHOULD}\\\midrule\endhead
+Signature & ECDSA P-256 + SHA-256; EdDSA 25519 & RSA + SHA-256 & RSASSA-PSS + SHA-256\\
+Key exchange & ECDH P-256; ECDH X25519 + HKDF-256 & RSA encryption & RSAES-OAEP (SHOULD+)\\
+Confidentiality & AES-128-GCM, AES-256-GCM & AES-128-CBC & ChaCha20-Poly1305 (SHOULD+)\\
+\texttt{micalg} & SHA-256, SHA-512 & & \\
+\end{ctab}
+\key{MUST--}: mandatory today, expected to be downgraded; \key{SHOULD+}: expected to become mandatory. Direction: elliptic curves instead of RSA, PSS and OAEP, authenticated encryption instead of CBC. \ext{\key{EFAIL} (2018): CBC messages can be modified without decrypting them, so that the MUA loads a remote image whose address contains the clear text. GCM rejects them (\texttt{authEnvelopedData}); also disable remote content.}
+
+\subsection{MIME types and constructions}
+\begin{ctab}{Q{0.27}Q{0.69}}
+\textbf{Type} & \textbf{Use}\\\midrule\endhead
+\texttt{application/pkcs7-mime} (\key{\texttt{.p7m}}, base64) & encrypted (\texttt{envelopedData}); signed \key{only for S/MIME users} (\texttt{signedData}); only a certificate (``degenerate'' \texttt{signedData}), to send one's own\\
+\texttt{multipart/signed} (signature in \key{\texttt{.p7s}}, base64) & clear-signed, \key{also for users without S/MIME}\\
+\texttt{application/pkcs10} & certification request to a CA, base64\\
+\end{ctab}
+\begin{ctab}{Q{0.33}Q{0.63}}
+\textbf{Message} (\texttt{msg} = RFC-822 body) & \textbf{Construction}\\\midrule\endhead
+Encrypted & \texttt{B64(P7\_enveloped(msg))}\\
+Signed, only S/MIME users & \texttt{B64(P7\_signed(msg))}\\
+Signed, generic users & \texttt{MIME(msg) + B64(P7\_signed\_detached(msg))}, \emph{detached} = only the signature\\
+Signed and encrypted & \texttt{B64(P7\_enveloped(P7\_signed(msg)))} or \texttt{B64(P7\_signed(P7\_enveloped(msg)))}\\
+\end{ctab}
+\ext{Order: sign first is usual (the signature covers what the author read, the signer is hidden); encrypt first lets a gateway check without the private key, but shows the signer, and the signature can be replaced. \emph{Triple wrapping} (RFC 2634): sign, encrypt, sign again.}
+
+\key{The header is not protected}: \texttt{Subject}, \texttt{From}, \texttt{To}, \texttt{Date} remain visible even if the message is encrypted: nothing confidential in the subject. \ext{RFC 9788 (2025): the message with its headers goes inside the protected part, generic values outside; the addresses must stay visible.}
+
+\paragraph{Naming.} Address in the message and identity in the certificate must be linked, to \key{select the certificate} (when encrypting) and to \key{verify the sender's address}. v2: \texttt{Email=} or \texttt{E=} in the DN (Distinguished Name), or \texttt{subjectAltName} with rfc822 encoding; v3: \key{\texttt{subjectAltName} mandatory}. If they do not match, the signature is correct but somebody else's.
+
+\section{Reading the mail: POP and IMAP}
+Needed: user authentication, server authentication (a fake server could deliver false mail), confidentiality and integrity, on the server and in transit. No single solution covers all.
+\begin{itemize}
+\item \key{POP-2} (RFC 937), \key{POP-3} (RFC 1939): password in clear. \key{APOP}: symmetric challenge-response \ext{(challenge in the banner, e.g. \texttt{<7831.84549@pop.polito.it>}, answer = MD5 of it with the password; obsolete)}. \key{K-POP}: mutual authentication with Kerberos tickets.
+\item \key{IMAP}: user and password in clear, but also OTP, Kerberos, GSS-API.
+\end{itemize}
+In practice \key{both run over TLS} (POP3S, IMAPS). \ext{Large providers use OAuth 2.0 tokens for the login.}
+POP-3 by hand (\texttt{telnet pop.polito.it 110}): answers \texttt{+OK} / \texttt{-ERR}; \texttt{USER lioy}, \texttt{PASS antonio} (in clear; then the mailbox is \key{locked} against simultaneous accesses), \texttt{STAT} (\texttt{+OK 2 320}: 2 messages, 320 bytes), \texttt{RETR}, \texttt{DELE}, \texttt{QUIT}.
+
+\paragraph{TLS for POP and IMAP (RFC 2595).} First the channel is opened, then security is negotiated: \key{\texttt{STARTTLS}} for IMAP and ACAP, \key{\texttt{STLS}} for POP3. Client and server must allow being configured to \key{reject plain user and password}; the client \key{MUST compare} the identity in the certificate with that of the server.
+
+\paragraph{Separate ports for TLS?} The IETF discouraged them:
+\emph{(1)} different URLs (http, https); \emph{(2)} wrong ``secure / insecure'' model (SSL with a 40-bit key? no TLS but SASL?); \emph{(3)} ``use TLS if available'' is hard, a second connection is needed; \emph{(4)} they double the ports.
+Advantages: \emph{(1)} simple to filter on a packet filter; \emph{(2)} TLS client authentication happens before the application protocol, so the application is not exposed and weak passwords are replaced.
+\ext{RFC 8314 (2018, Cleartext Considered Obsolete) reversed the advice: implicit TLS on 993, 995, 465 between users and servers, because ``if available'' is what STARTTLS stripping exploits.}
+
+\section{Key distinctions}
+\begin{ctab}{Q{0.31}Q{0.65}}
+\textbf{Pair} & \textbf{Difference}\\\midrule\endhead
+MSA / MTA & accepts from its own users (587) / forwards between servers (25)\\
+Mail relay / open relay & only from or to its users / for anybody\\
+Greylisting / nolisting & temporary error with memory / false MX records, no memory\\
+DKIM / S/MIME signature & by the server, for the domain / by the user, for the person (non-repudiation)\\
+SPF pass / DMARC pass & some domain is fine / the domain of the \texttt{From} is fine\\
+STARTTLS / implicit TLS & same port, starts in clear / dedicated port, protected from the first byte\\
+STARTTLS / S/MIME & one hop / up to the receiver\\
+Clear-signed / signed & readable by all / only with S/MIME\\
+\texttt{.p7m} / \texttt{.p7s} & whole container / only the detached signature\\
+PKCS-7 / PKCS-10 & signed and encrypted messages / certificate request\\
+S/MIME / PGP & X.509 and CAs / users who vouch for each other\\
+\end{ctab}
+\endgroup

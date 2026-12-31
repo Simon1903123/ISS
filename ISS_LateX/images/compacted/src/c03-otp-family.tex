@@ -1,0 +1,30 @@
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[r/.style={fld, text width=39mm, minimum height=11mm, font=\sffamily\footnotesize}, l/.style={note, anchor=east, align=right, text width=21mm}]
+\node[fld, text width=39mm, minimum height=8mm, font=\sffamily\small\bfseries, fill=dmzc] at (0.00,0) {S/KEY: hash chain};
+\node[fld, text width=39mm, minimum height=8mm, font=\sffamily\small\bfseries, fill=extc] at (4.05,0) {TOTP: time};
+\node[fld, text width=39mm, minimum height=8mm, font=\sffamily\small\bfseries, fill=intc] at (8.10,0) {EOTP: event};
+\node[fld, text width=39mm, minimum height=8mm, font=\sffamily\small\bfseries, fill=decc] at (12.15,0) {Out-of-band OTP};
+\node[l] at (-2.15,-0.95) {\textbf{password}};
+\node[r] at (0.00,-0.95) {$P_{N-1}$ \ldots\ $P_1$, asked backwards;\\$h(X)$ = last one used};
+\node[r] at (4.05,-0.95) {$h(t, S_{ID})$\\timeslots of 30--60 s};
+\node[r] at (8.10,-0.95) {$h(C, S_{ID})$\\counter at each press};
+\node[r] at (12.15,-0.95) {random value\\sent by SMS or push};
+\node[l] at (-2.15,-2.05) {\textbf{verifier stores}};
+\node[r] at (0.00,-2.05) {only the last password used:\\its theft is harmless};
+\node[r] at (4.05,-2.05) {the secret of each user:\\sensitive database};
+\node[r] at (8.10,-2.05) {secret and counter\\of each user};
+\node[r] at (12.15,-2.05) {reusable password\\and phone number};
+\node[l] at (-2.15,-3.15) {\textbf{tolerance}};
+\node[r] at (0.00,-3.15) {none: one step back\\along the chain};
+\node[r] at (4.05,-3.15) {slots $t{-}1$, $t$, $t{+}1$};
+\node[r] at (8.10,-3.15) {window of at most 10\\counters, then resync};
+\node[r] at (12.15,-3.15) {only the OTP just sent};
+\node[l] at (-2.15,-4.25) {\textbf{weak points}};
+\node[r, text=badc] at (0.00,-4.25) {list to provision;\\passwords run out};
+\node[r, text=badc] at (4.05,-4.25) {clock drift; one authN per\\slot; fake time (NTP)};
+\node[r, text=badc] at (8.10,-4.25) {pre-computation by who\\holds the device; lost sync};
+\node[r, text=badc] at (12.15,-4.25) {SMS and SS7 are weak;\\use push over TLS};
+\node[box, draw=badc, fill=badc!10, minimum width=161mm] at (6.07,-5.45) {all of them: safe against sniffing and replay, \textbf{not} against MITM: the verifier must be authenticated};
+\end{tikzpicture}
+\end{document}

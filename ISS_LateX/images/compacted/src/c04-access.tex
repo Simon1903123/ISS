@@ -1,0 +1,28 @@
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[b/.style={box, text width=41mm, minimum height=16mm}, st/.style={fld, text width=43mm, minimum height=6.4mm, font=\sffamily\footnotesize}, t/.style={-{Stealth[length=2.6mm]}, thick}]
+ \node[b, fill=extc] (s) at (0,0) {\textbf{User's device}\\{\footnotesize peer (PPP),\\supplicant (802.1X)}};
+ \node[b, fill=dmzc] (a) at (7.6,0) {\textbf{Access device}\\{\footnotesize NAS, switch, access point, base station: knows no password}};
+ \node[b, fill=intc] (r) at (15.2,0) {\textbf{Authentication Server}\\{\footnotesize RADIUS server: knows\\credentials and contracts}};
+ \draw[{Stealth[length=2.6mm]}-{Stealth[length=2.6mm]}, thick] (s)--node[above,note]{Layer 2, no IP yet}(a);
+ \draw[{Stealth[length=2.6mm]}-{Stealth[length=2.6mm]}, thick] (a)--node[above,note]{over IP}(r);
+ % stacks
+ \node[st, fill=decc] at (3.8,-1.75) {method (TLS, TTLS, SIM\ldots)};
+ \node[st, fill=white] at (3.8,-2.4) {EAP};
+ \node[st, fill=white] at (3.8,-3.05) {EAPOL / EAPOW / PPP};
+ \node[st, fill=extc] at (3.8,-3.7) {Ethernet, Wi-Fi, point-to-point};
+ \node[st, fill=decc] at (11.4,-1.75) {same method, untouched};
+ \node[st, fill=white] at (11.4,-2.4) {EAP};
+ \node[st, fill=white] at (11.4,-3.05) {RADIUS (EAPOR), shared secret};
+ \node[st, fill=extc] at (11.4,-3.7) {UDP 1812 / 1813, IP};
+ \draw[flow, dashed, infoc, {Stealth[length=2.6mm]}-{Stealth[length=2.6mm]}] (s.south) |- node[pos=0.77,above,note,text=infoc]{} (1.45,-1.75);
+ \draw[flow, dashed, infoc, {Stealth[length=2.6mm]}-{Stealth[length=2.6mm]}] (r.south) |- (13.75,-1.75);
+ \draw[dashed, infoc, thick] (6.13,-1.75) -- (9.07,-1.75);
+ \node[note, text=infoc] at (7.6,-2.4) {end-to-end dialogue:\\the access device only\\re-encapsulates};
+ % messages
+ \foreach \i/\x/\y/\d/\m in {1/0/-4.8/1/EAPOL-Start, 2/0/-5.4/-1/Request-Identity, 3/0/-6.0/1/Response-Identity, 6/0/-6.6/-1/EAP-Request (challenge), 7/0/-7.2/1/EAP-Response (credentials), 10/0/-7.8/-1/EAP-Success: port opened}{
+   \ifnum\d>0 \draw[t] (0.3,\y)--node[above=-1pt,note]{\i. \m}(7.3,\y); \else \draw[t] (7.3,\y)--node[above=-1pt,note]{\i. \m}(0.3,\y); \fi}
+ \foreach \i/\y/\d/\m in {4/-6.0/1/Radius-Access-Request, 5/-6.6/-1/Radius-Access-Challenge, 8/-7.2/1/Radius-Access-Request, 9/-7.8/-1/Radius-Access-Accept}{
+   \ifnum\d>0 \draw[t] (7.9,\y)--node[above=-1pt,note]{\i. \m}(14.9,\y); \else \draw[t] (14.9,\y)--node[above=-1pt,note]{\i. \m}(7.9,\y); \fi}
+\end{tikzpicture}
+\end{document}

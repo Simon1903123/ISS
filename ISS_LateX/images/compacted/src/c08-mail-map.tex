@@ -1,0 +1,21 @@
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[n/.style={host, minimum width=19mm, minimum height=9mm}, p/.style={font=\sffamily\footnotesize\bfseries, text=lc}, t/.style={note, text=infoc}, rowl/.style={zlabel, anchor=east, align=right}]
+ \node[n] (a) at (0,0) {MUA}; \node[n, fill=intc] (b) at (4.1,0) {MSA}; \node[n, fill=extc] (c) at (8.2,0) {MTA\,\ldots}; \node[n, fill=intc] (d) at (12.3,0) {incoming\\MTA}; \node[n, fill=intc] (e) at (15.2,0) {MS}; \node[n] (f) at (19.3,0) {MUA};
+ \node[note] at (0,0.8) {sender}; \node[note] at (19.3,0.8) {receiver};
+ \draw[flow] (a)-- node[p, above]{SMTP 587} (b); \draw[flow] (b)-- node[p, above]{SMTP 25} (c); \draw[flow] (c)-- node[p, above]{SMTP 25} (d); \draw[flow] (d)--(e); \draw[flow] (f)-- node[p, above]{POP 110} node[p, below]{IMAP 143} (e);
+ \node[rowl] at (-1.3,0) {path};
+ % channel
+ \node[rowl] at (-1.3,-1.6) {channel\\security};
+ \draw[infoc, line width=5pt, opacity=.45] (0,-1.35)--(4.0,-1.35); \draw[infoc, line width=5pt, opacity=.45, dash pattern=on 6pt off 4pt] (4.2,-1.35)--(8.1,-1.35); \draw[infoc, line width=5pt, opacity=.45, dash pattern=on 6pt off 4pt] (8.3,-1.35)--(12.2,-1.35); \draw[infoc, line width=5pt, opacity=.45] (15.3,-1.35)--(19.3,-1.35);
+ \node[t] at (2.05,-1.95) {TLS (465 or STARTTLS)\\+ SMTP-Auth}; \node[t] at (8.2,-1.95) {STARTTLS, opportunistic: no guarantee\\(MTA-STS, DANE)}; \node[t] at (17.3,-1.95) {TLS (995, 993, STLS)\\+ user authentication};
+ % message
+ \node[rowl] at (-1.3,-3.2) {message\\security};
+ \draw[okc, line width=5pt, opacity=.55] (0,-3.05)--(19.3,-3.05); \node[note, text=okc, fill=white, inner sep=2pt] at (9.65,-3.5) {S/MIME or PGP: end to end, also inside the MTAs and in the mailbox (but not the headers)};
+ % antispam
+ \node[rowl] at (-1.3,-4.75) {anti-spam};
+ \node[box, fill=intc, font=\sffamily\footnotesize, text width=55mm, align=center] (o) at (4.1,-4.75) {no open relay, authenticated users,\\DKIM signature,\\SPF and DMARC records in the DNS};
+ \node[box, fill=intc, font=\sffamily\footnotesize, text width=66mm, align=center] (i) at (13.7,-4.75) {who connects? DNSBL \quad links? URI DNSBL\\in a hurry? greylisting, nolisting\\authentic domain? SPF, DKIM, DMARC};
+ \begin{scope}[on background layer]\draw[link, dashed, lc!40] (b.south)--(o.north); \draw[link, dashed, lc!40] (d.south)--(d.south|-i.north);\end{scope}
+\end{tikzpicture}
+\end{document}

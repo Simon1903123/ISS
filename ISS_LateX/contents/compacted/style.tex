@@ -1,0 +1,71 @@
+% ---------------------------------------------------------------------------
+%  Style of the compacted notes (loaded by every contents/compacted/chapter-XX)
+%  Every chapter is wrapped in \begingroup ... \endgroup, so nothing defined
+%  here changes the original chapters. No extra package is needed.
+% ---------------------------------------------------------------------------
+\makeatletter
+% --- no blank pages before a chapter, tighter lists and floats -------------
+\@openrightfalse
+\setlist{nosep,leftmargin=*,topsep=1pt,partopsep=0pt}
+\setlist[enumerate]{label=\arabic*.}
+\setlength{\parskip}{2pt plus 1pt}
+\setlength{\parindent}{0pt}
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{5pt plus 2pt minus 2pt}
+\setlength{\abovedisplayskip}{3pt plus 2pt}
+\setlength{\belowdisplayskip}{3pt plus 2pt}
+\setlength{\abovedisplayshortskip}{1pt plus 1pt}
+\setlength{\belowdisplayshortskip}{2pt plus 1pt}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.85}
+\captionsetup{font=footnotesize,labelfont=bf,skip=3pt}
+% --- page breaks -----------------------------------------------------------
+% \cpneed{len}: start a new page if less than len is left (no lonely headers)
+\newcommand{\cpneed}[1]{\par\ifdim\pagegoal=\maxdimen\else\penalty-100
+  \dimen@\pagegoal\advance\dimen@-\pagetotal
+  \ifdim\dimen@>\z@\ifdim\dimen@<#1\vfil\break\fi\fi\fi}
+% --- compact headings ------------------------------------------------------
+\definecolor{cpA}{HTML}{1F4E79}
+\definecolor{cpG}{HTML}{1E8449}
+\definecolor{cpR}{HTML}{B03A2E}
+\definecolor{cpN}{HTML}{41515F}
+\def\@makechapterhead#1{%
+  \vspace*{-6pt}{\parindent\z@\raggedright\normalfont
+  {\color{cpA}\Large\bfseries \@chapapp\space\thechapter\quad #1\par}%
+  \nobreak\vskip 2pt{\color{cpA}\hrule height 0.8pt}\vskip 8pt}}
+\renewcommand\section{\cpneed{8\baselineskip}\@startsection{section}{1}{\z@}%
+  {-9pt plus -3pt minus -2pt}{3pt plus 1pt}{\normalfont\large\bfseries\color{cpA}\raggedright}}
+\renewcommand\subsection{\if@nobreak\else\cpneed{6\baselineskip}\fi\@startsection{subsection}{2}{\z@}%
+  {-6pt plus -2pt minus -1pt}{2pt plus 1pt}{\normalfont\normalsize\bfseries}}
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}%
+  {3pt plus 1pt minus 1pt}{-0.6em}{\normalfont\normalsize\bfseries}}
+% --- tables: small, ragged, can break across pages -------------------------
+\newcolumntype{Q}[1]{>{\raggedright\arraybackslash}p{#1\linewidth}}
+\setlength{\LTpre}{4pt plus 1pt}
+\setlength{\LTpost}{4pt plus 1pt}
+\newenvironment{ctab}[1]{\if@nobreak\else\cpneed{6\baselineskip}\fi\begingroup\footnotesize
+  \setlength{\tabcolsep}{3.5pt}\setlength{\extrarowheight}{1.6pt}%
+  \begin{longtable}{@{}#1@{}}\toprule}{\bottomrule\end{longtable}\endgroup}
+% --- figures ---------------------------------------------------------------
+% \cfig[width]{file}{caption}
+\newcommand{\cfig}[3][0.8]{\begin{figure}[!htb]\centering
+  \includegraphics[width=#1\linewidth]{#2}\caption{#3}\end{figure}}
+% \cfigs{width}{file}{caption}{width}{file}{caption}
+\newcommand{\cfigs}[6]{\begin{figure}[!htb]\centering
+  \begin{minipage}[t]{#1\linewidth}\centering\vspace{0pt}%
+    \includegraphics[width=\linewidth]{#2}\caption{#3}\end{minipage}\hfill
+  \begin{minipage}[t]{#4\linewidth}\centering\vspace{0pt}%
+    \includegraphics[width=\linewidth]{#5}\caption{#6}\end{minipage}\end{figure}}
+% --- text helpers ----------------------------------------------------------
+% \mech{goal}{how}{stops}{does not stop}: the four facts about a mechanism
+\newcommand{\mechl}[2]{{\color{#1}\textbf{#2}}\enspace}
+\newcommand{\mech}[4]{\par\mechl{cpA}{Goal}#1 \mechl{cpA}{How}#2
+  \mechl{cpG}{Stops}#3 \mechl{cpR}{Does not stop}#4\par}
+% \ext{...}: explanation that the original notes add beyond the slides
+\newcommand{\ext}[1]{\leavevmode{\color{cpN}$\triangleright$\,\itshape #1}}
+\newcommand{\key}[1]{\textbf{#1}}
+\makeatother

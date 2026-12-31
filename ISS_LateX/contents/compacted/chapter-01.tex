@@ -1,0 +1,263 @@
+\begingroup
+\input{contents/compacted/style}
+\chapter{Introduction to the security of ICT systems}
+
+\section{Why security matters and why it is hard}
+Every activity relies on computer systems, and two facts make security essential: a successful attack causes \key{big damage} (economic losses even when the goal is not money), and systems are \key{easily accessible} (no physical access to the target is needed).
+
+\begin{ctab}{Q{0.2}Q{0.76}}
+\textbf{Consequence} & \textbf{Meaning}\\\midrule\endhead
+Financial loss & direct (access to bank credentials) or indirect (the news of the attack lowers the stock value)\\
+Recovery costs & return to normal operation and improve the system against new attacks\\
+Productivity losses & business processes halted or delayed\\
+Business disruption & customers move to other suppliers if the company looks vulnerable\\
+\end{ctab}
+
+Innovation rests on two pillars, \key{communication from anywhere} (networks) and \key{personal and mobile devices}. Both also make systems easier to reach and attack, so they are no longer sufficient alone: every new product needs a security system.
+
+\paragraph{Four reasons why the ICT scenario is complex.}
+\begin{enumerate}
+\item \key{Many connected devices}: PCs, tablets, smartphones, TVs, fridges, cars.
+\item \key{Data-only networks}: analog phone networks have disappeared, so almost everything is exposed, on wired networks as well as on wireless ones.
+\item \key{Distributed services}: outsourcing, hosting and cloud. Computers are no longer confined inside the company, which must trust its service providers.
+\item \key{Complex software}: layers, frameworks and several programming languages increase errors and vulnerabilities.
+\end{enumerate}
+\key{First engineering axiom}: ``The more complex a system is, the harder it is to ensure its correctness.'' The number of bugs grows more than proportionally with the lines of code, so complexity favours the attacker, who finds unforeseen attack paths. Hence the \key{KISS} rule: \emph{Keep It Simple, Stupid}.
+
+\paragraph{Security is a process, not a product} (Bruce Schneier, Crypto-Gram, May 2000). Security flaws are inevitable, yet people keep trusting the next product, upgrade or patch to be finally secure. Products give some protection, but doing business in an insecure world requires processes that recognise the inherent insecurity of products and reduce the risk of exposure whatever products or patches are in use.
+
+\cpneed{18\baselineskip}\section{Security properties}
+\subsection{C.I.A. and its two extensions}
+\begin{ctab}{Q{0.165}Q{0.345}Q{0.235}Q{0.18}}
+\textbf{Property} & \textbf{Two related concepts} & \textbf{Requirement} & \textbf{Loss}\\\midrule\endhead
+\key{Confidentiality} & \emph{Data confidentiality}: no disclosure to unauthorized individuals. \emph{Privacy}: individuals control which information about them is collected and stored, by whom, and to whom it is disclosed & Authorized restrictions on access and disclosure, including personal privacy and proprietary information & Unauthorized disclosure\\
+\key{Integrity} & \emph{Data integrity}: information (stored or in packets) and programs change only in a specified, authorized manner. \emph{System integrity}: the system performs its function unimpaired, free from deliberate or inadvertent manipulation & Guard against improper modification or destruction, including non-repudiation and authenticity & Unauthorized modification or destruction\\
+\key{Availability} & Systems work promptly and service is not denied to authorized users & Timely and reliable access to and use of information & Disruption of access or use\\
+\end{ctab}
+C.I.A. is not enough, so two properties are often added:
+\begin{itemize}
+\item \key{Authenticity}: being genuine, verifiable and trusted; confidence in the validity of a transmission, a message or its originator. Users are who they say they are and every input comes from a trusted source.
+\item \key{Accountability} (traceability): the actions of an entity can be traced uniquely to it. It supports non-repudiation, deterrence, fault isolation, intrusion detection and prevention, after-action recovery and legal action.
+\end{itemize}
+
+\subsection{Authentication and authorization}
+Two entities are \key{peers} if they implement the same protocol on different systems (e.g. two TCP modules). \key{Authentication} (authN) proves the identity of a peer, typically with a password, so that nobody performs a \emph{masquerade} (pretending to be another entity) or an unauthorized \emph{replay} of a previous connection.
+\begin{ctab}{Q{0.16}Q{0.24}Q{0.26}Q{0.27}}
+\textbf{Type} & \textbf{Who proves its identity} & \textbf{Threat countered} & \textbf{Example}\\\midrule\endhead
+Simple peer & one party, usually the user & masquerade, replay & login with a password\\
+Mutual peer & both parties & also a fake server & a copy of the bank's page made to steal credentials\\
+Data origin & the data, not a peer & forged data (mail and files are usually not authenticated) & a mail ``signed'' by the director asking for a salary increase\\
+\end{ctab}
+\key{Authorization} (authZ, access control) decides what an already authenticated actor may do. Barbara is correctly authenticated and asks to ``open the garage where Alice's car is parked'': she is who she claims to be, but the car is not hers, so the request must be refused.
+
+\subsection{Integrity: modification, cancellation, replay}
+Integrity means being able to \key{detect} that data were changed, not preventing the change: network managers can always read and modify traffic.
+\begin{itemize}
+\item \key{Modification}: the content is altered. Encryption hides the content but does not reveal changes.
+\item \key{Cancellation (filtering)}: harder to detect, because the receiver gets nothing and has no hint that a message (e.g. a payment) was expected.
+\item \key{Replay}: a recorded message is sent again. Each copy is identical to the original, so authentication and integrity checks pass; developers easily overlook it. Detecting it requires numbering the packets.
+\end{itemize}
+
+\subsection{Privacy}
+\begin{itemize}
+\item \key{Of communication}: no third party understands the exchange, even if it intercepts the data.
+\item \key{Of data}: data stay inaccessible even to someone who can physically reach the place where they are stored.
+\item \key{Of actions}: companies and law enforcement (anti-terrorism laws) may monitor the sites visited. In Italy telephone and Internet \emph{traffic data} (who communicated with whom and when, not the content) are kept for up to 6 years for investigations on serious crimes.
+\item \key{Of location}: known to whoever manages the network.
+\end{itemize}
+
+\subsection{Non-repudiation}
+A formal proof, \key{admissible in a court of law}, that gives undeniable evidence of who created some data: neither sender nor receiver can deny a message. It requires \key{authentication and integrity}. It also shows the difference with \key{identification}: a password can be stolen, so authentication does not tell who really acted, while with Touch ID only the legitimate user can perform the operation. It is tied to \key{voluntary procedures}: operations performed automatically on behalf of the user rarely give non-repudiation.
+
+An \key{electronic signature} must answer six questions: \emph{syntax} (is that your signature?), \emph{semantics} (did you understand what you signed? what cannot be understood, such as small print, has no legal value), \emph{will} (did you sign voluntarily?), \emph{identification} (was it really you?), \emph{time} (when?), \emph{place} (where?). It is only a set of bits, meaningful if their position and format are known: this is why specifications exist.
+
+\subsection{Availability}
+An \key{availability service} protects a system against denial of service. It depends on proper management and control of the resources, and therefore on access control and the other security services.
+
+\section{Risk analysis and management}
+\cfig[0.98]{images/compacted/c01-risk-chain.png}{From the service to the countermeasures: risk estimation, risk management and audit.}
+\paragraph{Estimation.} Start from the \key{service} to protect, then:
+\begin{enumerate}
+\item find the \key{assets} that provide it: \emph{ICT resources} (computers, disks, networks), \emph{data} (the intangible information, not the disks), \emph{location} (a protected room), \emph{human resources} (people with knowledge that must not be shared);
+\item find the \key{vulnerabilities} of each asset;
+\item find the \key{threats}, given how the assets are really used: a disk can always be broken with a hammer, but in a room nobody can enter this is not a real threat;
+\item for each threat evaluate \key{impact} (a destroyed disk is a disaster if it holds the only copy, irrelevant if there are many copies) and \key{probability}. Together they give the \key{risk}.
+\end{enumerate}
+\begin{ctab}{Q{0.18}Q{0.5}Q{0.26}}
+\textbf{Term} & \textbf{Definition} & \textbf{Example (disk)}\\\midrule\endhead
+Asset & goods used to provide the service & the disk\\
+Vulnerability & weakness of an asset & it can be broken with a hammer\\
+Threat & deliberate action or accidental event that can cause the loss of a security property by exploiting a vulnerability & it is left in an open place\\
+Attack & threat occurrence, deliberate action & someone smashes it\\
+(Negative) event & threat occurrence, accidental & it breaks by accident\\
+\end{ctab}
+
+\paragraph{Management.} Time and budget are limited, so risks are prioritized with a \key{risk assessment matrix} (\key{heat map}): impact from 1 negligible, 2 low, 3 moderate, 4 significant, to 5 catastrophic; probability from 1 improbable, 2 remote, 3 occasional, 4 probable, to 5 frequent; the product goes from 1 to 25. Address the most important risks first, or maximise the number of risks covered. For each risk that is not acceptable, \key{select} and \key{implement countermeasures}. The last step is the \key{audit}: an independent person checks that risks, countermeasures and implementation are correct.
+
+\paragraph{Relations.} Assets are exposed to vulnerabilities; threats exploit vulnerabilities; vulnerabilities increase security risks; risks indicate the \key{security requirements}; requirements are met by \key{security controls}, the elements placed in the system against a specific threat (firewall, VPN, disk encryption).
+
+\paragraph{When something goes wrong,} each term is a special case of the previous one:
+\key{incident} (an event that compromises C, I or A of an asset); \key{(data) breach} (an incident with disclosure or potential \emph{exposure}, i.e. data available to anyone who knows where to find them); \key{(data) disclosure} (a breach for which it is \emph{confirmed} that data reached an unauthorized party).
+
+\section{Security in the system lifecycle}
+There is no single correct moment: security belongs to every phase.
+\begin{ctab}{Q{0.22}Q{0.74}}
+\textbf{Phase} & \textbf{Security activity}\\\midrule\endhead
+Requirements analysis & risk assessment, from which security \key{policies and procedures} are derived\\
+Technical options & identify security products. A database that encrypts by itself solves a problem; a faster one without encryption forces us to design encryption separately, with extra cost\\
+Design & design the security services from the start: retrofitting a prototype is hard\\
+Development & integrate security and check that the design is implemented correctly\\
+Test & include security tests, e.g. unexpected inputs\\
+Implementation & really activate the security functions (often switched off because they cost performance) and change defaults, e.g. the password of a home router\\
+Operation (live system) & manage security daily: the landscape changes constantly\\
+\end{ctab}
+
+\subsection{Five principles}
+\begin{itemize}
+\item \key{Security in depth}: several lines of defence, because the first may have a bug.
+\item \key{Security by design}: integrated from the beginning, not an afterthought.
+\item \key{Security by default}: enabled without user action; disabling it requires a deliberate and significant effort.
+\item \key{Least privilege}: the minimum \emph{operations} for the task; a virus in an over-privileged component reaches everything.
+\item \key{Need-to-know}: the minimum \emph{data} for the task; at Amazon who prepares an order sees what was ordered, not who ordered it nor the destination.
+\end{itemize}
+
+\subsection{Window of exposure and 0-day}
+The \key{window of exposure} is the time between the discovery of a vulnerability and the \emph{installation} of its patch. It lasts days or months, so security is an ongoing effort.
+\cfig[0.66]{images/chapter1/WoE.png}{Window of exposure: risk over time.}
+\begin{enumerate}
+\item \emph{Before discovery} the risk is low, never zero.
+\item \emph{Discovery}: the risk rises; someone exploits the vulnerability and the attack makes it public.
+\item \emph{Publication}: both bad and good guys know it. The vendor must be informed and should notify its customers, who cannot fix it but can update their tools (e.g. IDS signatures) to detect the exploitation.
+\item \emph{Protection}: the risk falls only when the patch is distributed, widely known and \emph{installed}.
+\end{enumerate}
+A \key{0-day} is a vulnerability already known or exploited for which no fix exists (the vendor has had zero days); ``to 0-day'' a vulnerability means publishing it before the fix. The \key{Zero Day Initiative (ZDI)} finds vulnerabilities, notifies the vendor and discloses them after \key{120 days}, fixed or not: a longer deadline would let the bad guys find them. Example of a missed deadline (2018): 8 May, report and acknowledgement; 14 May, the vendor reproduces the issue; 9 Sep, the vendor says the fix may miss the September release; 10 Sep, ZDI cautions about a potential 0-day; 11 Sep, the fix is not in the build; 12 Sep, ZDI confirms publication on 20 Sep.
+
+\section{Threats: who, where, how}
+A cyber threat has three components: \key{threat actor} (who, and why), \key{attack vector} (how: vulnerabilities exploited and context), \key{vulnerable target} (what, with a value for the owner and for the attacker).
+
+\paragraph{Actors,} from the most to the least dangerous: \emph{APT}, Advanced Persistent Threats (nation-state, stealthy); \emph{terrorists} (disruption or intelligence for physical attacks); \emph{organized crime} (profit for themselves or others, CaaS, Crime-as-a-Service); \emph{criminals} (direct or indirect profit); \emph{script kiddies} (fun and bragging).
+
+\paragraph{Motivations, MICE:} \key{M}oney (direct transfer, blackmail, or indirect gain such as reselling data); \key{I}deology (political, religious, hacktivism); \key{C}ompromise (no choice, because of blackmail or threats to oneself or the family); \key{E}go (reputation, ``because we can'').
+
+\paragraph{Three states of data to protect:} \key{in transit} (on a channel), \key{at rest} (in a memory device), \key{in use} (in RAM, used by a process).
+
+\begin{ctab}{Q{0.26}Q{0.7}}
+\textbf{Where is the enemy?} & \textbf{Required defence}\\\midrule\endhead
+Outside the organization & perimeter defence: firewall\\
+Outside, except our partners & firewall plus protected paths to the partners: \key{extranet}, often a VPN (Virtual Private Network) that extends the intranet\\
+Inside the organization & protect the LAN and the intranet applications; hard, because sharing among users must still work\\
+Everywhere & security at \key{application level}, data protected independently of where they are stored (e.g. encrypt before uploading to Dropbox)\\
+\end{ctab}
+Case (Corriere, 2009): US army PCs sold for 650\$ at the Peshawar market, still full of classified data (names, sites, weak points). Nothing protected the data at rest once the PCs had left the army.
+
+\paragraph{Threat model.} \emph{Position}: \key{MITM} (Man-In-The-Middle, between two peers), \key{MATE} (Man-At-The-End, inside one peer), \key{MITB} (Man-In-The-Browser, inside one component of a peer, typically the browser). \emph{Actions}: a \key{passive} attacker only reads; an \key{active} one also modifies, deletes or creates data or traffic.
+\cfig[0.52]{images/chapter1/threat_model.png}{Position of the attacker.}
+
+\section{Technological problems and attacks}
+\key{Four basic problems}: (1) \emph{networks are insecure}: traffic is mostly in clear, LANs work in broadcast (``if it's not for you, don't read''), geographical connections use shared lines and third-party routers, not dedicated end-to-end lines; (2) \emph{user authentication is weak}, normally password-based; (3) \emph{there is no server authentication}; (4) \emph{software contains many bugs}.
+
+\key{Passive attacks} learn information without affecting the resources; \key{active attacks} alter resources or operation by modifying the data stream or creating a false one.
+\begin{ctab}{Q{0.14}Q{0.52}Q{0.29}}
+\textbf{Attack} & \textbf{How it works} & \textbf{Countermeasures}\\\midrule\endhead
+Packet sniffing (passive) & reads packets addressed to others, easily in a broadcast network or at a switching node (router, switch): the card is put in \key{promiscuous mode}. Steals passwords and data & avoid broadcast networks; encrypt the payload\\
+Traffic analysis (passive) & even with encryption, observes location and identity of the hosts, frequency and length of the messages, and guesses the nature of the communication & no direct one\\
+IP spoofing, masquerading (active) & forges the source address, at L3 but easily at L2 too (better name: \emph{source address spoofing}). Aims at forged data and unauthorized access & never rely on address-based authentication\\
+DoS / DDoS (active) & keeps a host busy so that it cannot serve & no direct one, since an attack looks like a surge of legitimate users; monitoring, oversizing, cooperation of security and system managers\\
+Shadow (fake) server (active) & impersonates a server: answers faster than the real one, or alters routing or DNS. Gives wrong answers or captures data & server authentication\\
+Connection hijacking, MITM (active) & takes control of the channel, logically (routing) or physically, to insert, delete or change traffic; also called data spoofing & authentication, integrity, \key{packet serialization} (numbering, against deletion and replay)\\
+Software bug (active) & e.g. WinNT TCP port 135: a malformed packet caused an infinite loop in the RPC service (100\% CPU) & vendor fixes (Service Pack 3)\\
+\end{ctab}
+
+\subsection{DoS and DDoS}
+\begin{itemize}
+\item \key{Mail/log saturation}: tons of mail until the mailbox is full.
+\item \key{Ping flooding (ping bombing)}: ICMP echo requests of maximum size (64 KB) at maximum speed, without waiting for timers.
+\item \key{SYN flood}: many TCP connections opened without the final ACK of the SYN, SYN-ACK, ACK handshake; half-open connections fill the server's table (details and defences in the chapter on IP networks, part~2).
+\end{itemize}
+In a \key{DDoS} the attack comes from a \key{botnet}: compromised hosts (daemons, slaves, zombies, bots) driven by masters through a \key{command and control (C\&C)} infrastructure. \key{Reflectors} are legitimate third parties (e.g. DNS servers): bots send them requests with the victim's address as source, so the answers reach the victim. This hides the attacker and multiplies the effect by an \key{amplification factor} (about 70 for DNS).
+\cfigs{0.47}{images/chapter1/ddos_reflection.png}{DDoS with reflectors and amplification.}{0.47}{images/chapter1/shadow_server.png}{Shadow server reached through DNS manipulation.}
+\begin{itemize}
+\item \emph{Yahoo, 8 Feb 2000, 10:30 am PST}: first well-known DDoS, more than 1 Gbit/s, lots of ICMP. A router went down and routing to the upstream ISP was lost (rebooting one's own router is useless while the one at the other end is down); basic routing was back at 1:30 pm. Traced to a 15-year-old Canadian, Michael Calce (MafiaBoy). In the U.S. the owners of the daemons can be sued for refunds, even if they are victims themselves.
+\item \emph{Krebs on Security, Sep 2016}: 665 Gbit/s from an IoT botnet, with no reflectors or amplifiers but millions of valid requests. Akamai had to drop the blog from its routing tables; the reason was perhaps Krebs' analysis of attacks on game servers.
+\end{itemize}
+
+\section{Malware}
+\begin{ctab}{Q{0.15}Q{0.81}}
+\textbf{Type} & \textbf{Behaviour}\\\midrule\endhead
+Virus & damages the target and duplicates itself; propagated \key{involuntarily by humans}\\
+Worm & damages indirectly by replicating until resources are saturated; \key{propagates automatically}\\
+Trojan horse & carries malware while looking like a valid program (keyloggers, browser extensions); aimed at less expert users, often used for MATE and MITB attacks\\
+Backdoor & unauthorized access point, sometimes left on purpose by developers\\
+Rootkit & tools that give privileged and hidden access\\
+PUA & Potentially Unwanted Application (grayware)\\
+\end{ctab}
+Viruses and worms need \key{complicity}: involuntary user actions, wrong configuration by the system manager, trust in the producer. Defences: awareness, correct configuration, updated antivirus.
+
+\paragraph{Food chain.} A discovered vulnerability can lead to fame (hall of fame), a bug bounty, or hidden marketplaces paid with cryptocurrency: \emph{vulnerability marketplace}, then \emph{malware toolkit} makers, then \emph{distributors} (spam, web), then the victim.
+
+\paragraph{Zeus (Zbot, 2007)} is malware plus a botnet, used directly for MITB attacks (keylogging, form grabbing) and indirectly to deliver other malware (e.g. the CryptoLocker ransomware). In the \key{Zeus Cyber Theft Ring}: (1) a coder writes the malware and sells it; (2) the victim is infected; (3) banking credentials are siphoned to a collection server; (4) the hacker retrieves them; (5) connects through a compromised proxy; (6) logs into the victim's account; (7) transfers the money to \key{money mules}; (8) the mules forward it to the organizers. Mules are recruited by mail with the promise of a percentage: they unknowingly launder money and face the legal consequences. Victims were mostly in the US and UK, coders and exploiters in Eastern Europe.
+
+\subsection{Ransomware}
+It extorts money by encrypting the disk (or changing the passwords). Paying does not guarantee recovery: the server with the key may have been shut down by the police. With \key{ransomware-as-a-service} criminals sell it as a service: TOX, on the TOR network, generated ready-made ransomware, handled the payments and kept a 20\% fee. Technology alone is not enough, \key{procedures} are vital:
+\begin{itemize}
+\item \key{Silent ransomware} corrupts the backups for several days before encrypting the current data.
+\item \key{Offline / inverted backup}: a NAS always connected is encrypted as well. In the inverted scheme the backup node mounts the PC, copies the data and disconnects, so it stays off the network.
+\item \key{Verified backups}: physical corruption (e.g. magnetic fields) can silently ruin them.
+\item \key{Timing}: the exact time of the attack is needed to choose an uncorrupted backup, since the most recent ones may already be spoiled.
+\end{itemize}
+
+\section{Non-technological problems: people}
+Human error defeats the best technology: \key{low awareness} (until problems occur); \key{human mistakes}, amplified by overload and stress; \key{inherent trust} in online interactions; \key{performance}, when users disable tools such as the antivirus because they slow the system.
+
+\key{Social engineering} psychologically manipulates people into performing actions or revealing confidential information, using empathy (``Help me\ldots'') or authority (``do it, or I'll report it to your boss'').
+\begin{itemize}
+\item \key{Phishing}: mail or IM attracts the user to a shadow server, to steal credentials or install malware. \emph{Spear phishing} includes personal data to look legitimate; \emph{whaling} targets VIPs such as CEOs.
+\item \key{Pharming}: the user is redirected even when typing the right address, by changing the hosts file, the nameserver pointers or DHCP servers, or by poisoning the DNS cache.
+\item \key{Fake mail / IM}: easy to create, hard to give the right tone. Fake SMS or IM allow false ATM withdrawal alerts or kidnapping alarms.
+\end{itemize}
+
+\section{Case histories}
+\begin{ctab}{Q{0.17}Q{0.52}Q{0.26}}
+\textbf{Case} & \textbf{What happened} & \textbf{Lesson}\\\midrule\endhead
+Confindustria Brussels (2017) & a fake mail from the director, ``transfer immediately half a million\ldots\ don't call me because I'm out of the office with the president'': 500,000 euros lost, employee fired & verify unusual orders on another channel\\
+T.J. Maxx (2007) & 45 million credit card numbers stolen in 18 months by 10 people, helped by an ex-hacker hired by the US Secret Service. The Wi-Fi between cash registers and back-end used WEP, known to be insecure, instead of WPA: a laptop in a nearby park was enough. 300 banks started a class action & a known insecure protocol must be replaced\\
+US Air Force, Guam (Apr 2010) & a phishing test (casting for ``Transformers~3'') collected sensitive data; an airman published the news and local media believed the film was real & people fall for phishing, and tests have side effects\\
+Stuxnet (2010) & first cyber-attack with physical damage: SCADA (Supervisory Control And Data Acquisition) of an Iranian uranium plant, entered with a USB pen drive, four attack vectors with two 0-days, centrifuges beyond safe speed without alarms & an air gap is not security; disable unneeded services; strict software validation lists\\
+Fancy Bear (APT~28) & linked to the Russian military intelligence (GRU); hit NATO, the White House and, with Android malware, the Ukrainian Rocket Forces & nation-state actors exist\\
+Mirai (2016) & worm that infected millions of cameras and routers and built a DDoS botnet (1 Tbit/s); its code is open source, hence many variants & strong, non-default passwords; external access only from trusted networks; prompt patches\\
+BrickerBot (2017) & Wind-Infostrada modems with telnetd on port 8023 and admin/admin: random data over the partitions, devices to be physically replaced & as for Mirai\\
+\end{ctab}
+
+\paragraph{Statistics.} AV-TEST (Windows, Sep 2026) counts malware in the order of $10^6$ per month: the chart goes from about 2 to 7 million, the original notes say about 10 million attacks per month. Antivirus software must therefore always be updated. Across all sectors 44\% of web servers were vulnerable every day of the year; banking has the best record (51\% rarely vulnerable, i.e. 30 days or less a year), education the worst (71\% always vulnerable).
+
+\paragraph{Labels of attack maps:} OAS (On-Access Scan), ODS (On-Demand Scan), MAV (Mail Anti-Virus), WAV (Web Anti-Virus), IDS (Intrusion Detection System), VUL (Vulnerability Scan), BAD (Botnet Activity Detection).
+
+\section{Organising security}
+\begin{ctab}{Q{0.47}Q{0.49}}
+\textbf{Three (four) pillars} & \textbf{NIST Cybersecurity Framework}\\\midrule\endhead
+\key{0. Planning}: security policy, risk assessment & \key{Identify}: inventory, static and dynamic\\
+\key{1. Avoidance}: firewall, VPN, PKI (Public Key Infrastructure) & \key{Protect}: defensive security controls\\
+\key{2. Detection}: IDS, monitors & \key{Detect}: alarm security controls\\
+\key{3. Investigation}: forensic analysis, internal audit; its results feed planning and avoidance & \key{Respond}: emergency response plan. \key{Recover}: re-design, re-implement (all around a central \emph{Govern} function)\\
+\end{ctab}
+\paragraph{Standardization bodies} (generically SDO, Standards Developing Organization, or SSO, Standards Setting Organization): ISO; ITU-T (telecommunication sector of ITU); ISOC with IETF (which writes the RFCs) and IRTF (research); NIST, ANSI (USA) and IEEE; ETSI, CEN, CENELEC (Europe: telecommunications, general, electrotechnical); BSI (UK); UNI with UNINFO (Italy, information technology).
+
+\paragraph{Law.} It does not prescribe specific measures, it requires defences according to the \key{state of the art}: the security manager must stay up to date.
+
+\section{Key distinctions}
+\begin{ctab}{Q{0.31}Q{0.65}}
+\textbf{Pair} & \textbf{Difference}\\\midrule\endhead
+Authentication / authorization & who are you? / what may you do?\\
+Authentication / identification & a stolen password still authenticates / only the real person can do it\\
+Integrity / preventing changes & integrity detects a change, it cannot prevent it\\
+Encryption / integrity & encryption hides the content, it does not reveal changes nor stop a replay\\
+Forgery / replay & a replayed message is a perfect copy of a valid one: only numbering reveals it\\
+Least privilege / need-to-know & minimum operations / minimum data\\
+By design / by default & integrated from the start / active without user action\\
+Vulnerability / threat & weakness / weakness exploitable in the real context\\
+Attack / event & deliberate / accidental\\
+Breach / disclosure & data exposed / confirmed to have reached an unauthorized party\\
+Virus / worm & spread by people / spreads by itself\\
+Phishing / pharming & a message lures you / you are redirected even with the right address\\
+\end{ctab}
+\endgroup

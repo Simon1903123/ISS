@@ -1,0 +1,33 @@
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[p/.style={fld, fill=intc, minimum width=9mm, font=\sffamily\small}, c/.style={fld, fill=badc!18, minimum width=9mm, font=\sffamily\small},
+ e/.style={box, fill=extc, minimum width=13mm, font=\sffamily\footnotesize}, xo/.style={font=\large, inner sep=0pt, text=lc}, iv/.style={fld, fill=infoc!18, minimum width=9mm, font=\sffamily\small}]
+ % ECB
+ \begin{scope}
+  \foreach \i in {1,2,3}{ \node[p] (P\i) at (1.6*\i,0) {$P_\i$}; \node[e] (E\i) at (1.6*\i,-1.75) {enc K}; \node[c] (C\i) at (1.6*\i,-3.2) {$C_\i$};
+   \draw[flow] (P\i)--(E\i); \draw[flow] (E\i)--(C\i);}
+  \node[zlabel] at (3.2,0.85) {ECB: every block alone};
+  \node[note, text=badc] at (3.2,-4.05) {equal blocks, equal ciphertext;\\blocks can be swapped: never use};
+ \end{scope}
+ % CBC
+ \begin{scope}[xshift=7.1cm]
+  \node[iv] (IV) at (0,-0.85) {IV};
+  \foreach \i in {1,2,3}{ \node[p] (P\i) at (1.75*\i-0.1,0) {$P_\i$}; \node[xo] (X\i) at (1.75*\i-0.1,-0.85) {$\oplus$}; \node[e] (E\i) at (1.75*\i-0.1,-1.75) {enc K}; \node[c] (C\i) at (1.75*\i-0.1,-3.2) {$C_\i$};
+   \draw[flow] (P\i)--(X\i); \draw[flow] (X\i)--(E\i); \draw[flow] (E\i)--(C\i);}
+  \draw[flow] (IV)--(X1);
+  \draw[flow, infoc] (C1.east) -| ($(E1)!0.5!(E2)$) |- (X2.west);
+  \draw[flow, infoc] (C2.east) -| ($(E2)!0.5!(E3)$) |- (X3.west);
+  \node[zlabel] at (3.2,0.85) {CBC: each block depends on the previous};
+  \node[note, text=okc] at (3.2,-4.05) {IV is a nonce; an error affects two blocks;\\last block needs padding or CTS};
+ \end{scope}
+ % CTR
+ \begin{scope}[xshift=14.6cm]
+  \foreach \i/\n in {1/i,2/i{+}1}{ \node[iv, minimum width=23mm] (R\i) at (2.7*\i-1.2,0) {$f(nonce,\n)$}; \node[e] (E\i) at (2.7*\i-1.2,-1.1) {enc K}; \node[note] (L\i) at (2.7*\i-1.2,-2.0) {leftmost group}; \node[xo] (X\i) at (2.7*\i-1.2,-2.75) {$\oplus$};
+    \node[p, minimum width=6mm] (P\i) at (2.7*\i-2.1,-2.75) {$P_g$}; \node[c, minimum width=6mm] (C\i) at (2.7*\i-0.3,-2.75) {$C_g$};
+    \draw[flow] (R\i)--(E\i); \draw[thick] (E\i)--(L\i); \draw[flow] (L\i)--(X\i); \draw[flow] (P\i)--(X\i); \draw[flow] (X\i)--(C\i);}
+  \node[zlabel] at (2.85,0.85) {CTR: a register is encrypted, not the data};
+  \node[note, text=okc] at (2.85,-4.05) {no padding, random access to any group;\\nonce and counter must stay synchronized};
+ \end{scope}
+ \draw[lifeline] (6.2,1)--(6.2,-4.5); \draw[lifeline] (13.7,1)--(13.7,-4.5);
+\end{tikzpicture}
+\end{document}

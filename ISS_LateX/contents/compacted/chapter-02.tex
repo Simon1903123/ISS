@@ -1,0 +1,309 @@
+\begingroup
+\input{contents/compacted/style}
+\chapter{Cryptographic techniques for cybersecurity}
+
+\section{Basics}
+\key{Cryptography} is a mathematical technique based on two algorithms, \emph{encryption} (key $K_1$) and \emph{decryption} (key $K_2$), used for communication and for storage. \key{Plaintext} or cleartext, P, is the message in clear; \key{ciphertext}, C, is the encrypted one (``enciphered'' is preferred where ``encrypted'' recalls the cult of the dead). Keys are streams of bits.
+
+\paragraph{Kerckhoffs' principle (1883).} The security of a cryptosystem must lie only in its keys; everything else, algorithm included, is public knowledge. It holds if the keys are (1) kept secret, (2) managed only by trusted systems, (3) of adequate length. Publishing the algorithms is even better, because everybody can look for flaws.
+
+\paragraph{Security through obscurity (STO)} hides how a system is protected. Alone it is not valid: once discovered (also by non-technical ways) the protection is gone. The military use it as an additional layer, acceptable only over an algorithm so strong that it does not need secrecy.
+
+\begin{ctab}{Q{0.15}Q{0.385}Q{0.415}}
+ & \textbf{Symmetric (secret key)} & \textbf{Asymmetric (public key), 1970s}\\\midrule\endhead
+Keys & one shared key, $K_1=K_2=K$ & a pair, $K_1\neq K_2$: public PK, private SK; what one encrypts only the other decrypts\\
+Formulas & $C=enc(K,P)=\{P\}_K$; $P=dec(K,C)=enc^{-1}(K,C)$ & $C=enc(PK,P)$, $P=dec(SK,C)$ or with the roles exchanged\\
+Speed & fast & slow, high computational load\\
+Typical use & data in communication and storage & distribution of secret keys, digital signature\\
+Key problem & distributing $N(N-1)/2$ keys & who guarantees that a PK belongs to an identity?\\
+Examples & DES, 3DES, AES, RC4, ChaCha20 & RSA, DSA, ElGamal, Diffie-Hellman, ECC\\
+\end{ctab}
+With a wrong key decryption still gives an output, but a wrong one.
+
+\section{Symmetric cryptography: block algorithms}
+They work on a fixed number of bits at a time (a \key{block}). There are many because many algorithms do not suit CPUs with low computing power.
+\begin{ctab}{Q{0.18}Q{0.17}Q{0.13}Q{0.45}}
+\textbf{Name} & \textbf{Key (bit)} & \textbf{Block (bit)} & \textbf{Notes}\\\midrule\endhead
+DES & 56 (nominal 64) & 64 & obsolete, never use\\
+3DES, 2 keys & 112 & 64 & strength 56 to 112 bits\\
+3DES, 3 keys & 168 & 64 & strength 112 bits\\
+IDEA & 128 & 64 & famous for PGP\\
+RC2 & 8--1024 & 64 & usually 64-bit key\\
+Blowfish & 32--448 & 64 & usually 128-bit key\\
+CAST & 40--128 & 64 & usually 128-bit key\\
+RC5 & 0--2048 & 1--256 & optimal when the block is twice the CPU word (B = 2W)\\
+\key{AES} & 128, 192, 256 & 128 & state of the art, the most used\\
+\end{ctab}
+
+\paragraph{XOR} is the ideal ``confusion'' operator and every CPU has it. Its truth table has 50\% of 0 and 50\% of 1, so random inputs give a random output (AND would favour 0). Properties: $A\oplus B=Z \Rightarrow Z\oplus B=A,\ Z\oplus A=B$; $A\oplus 0=A$; $A\oplus 1=A'$; $A\oplus A=0$; $A\oplus A'=1$.
+
+\paragraph{DES (Data Encryption Standard),} FIPS 46/2 (FIPS: standards issued by NIST for the US government); its modes are in FIPS 81. Developed in the 1970s. The key has 64 bits but 8 are parity (one after every 7), so the \key{effective length is 56 bits}: DES is the only algorithm that distinguishes nominal and effective length. Its operations are XOR and shift (elementary) and \key{permutation} (expensive), hence it was designed for special-purpose hardware.
+
+\paragraph{Triple DES (3DES, TDES),} FIPS 46/3 and ANSI X9.52 (X9: banking). DES applied three times, normally as \key{EDE}:
+$$C=enc(K_3,\,dec(K_2,\,enc(K_1,P)))\qquad\text{two keys: }K_3=K_1$$
+The middle ``decryption'' with another key is just one more transformation; EDE was chosen because $K_1=K_2=K_3$ gives simple DES, so one implementation supports both (EEE is equally strong). Equivalent key: 3 keys, 112 bits; 2 keys, 112 bits, but only 56 bits if the attacker has $2^{59}$ B of memory.
+
+\paragraph{Why not double DES: meet-in-the-middle.} Any algorithm applied twice is exposed to this \emph{known-plaintext} attack. Given N-bit keys and a pair $(P,C)$ with $C=enc(K_2,enc(K_1,P))$, there is an M with $M=enc(K_1,P)$ and $C=enc(K_2,M)$. The attacker computes $2^N$ values $X_i=enc(K_i,P)$ and $2^N$ values $Y_j=dec(K_j,C)$ and looks for $X_i=Y_j$: \key{$2^{N+1}$ operations instead of $2^{2N}$}. False positives are discarded with a second pair. Time doubles, the key gains one bit. If the algorithm is a \emph{group}, there is even a $K_3$ with $enc(K_2,enc(K_1,P))=enc(K_3,P)$, and nothing is gained. The pair is easy to get: send a message over the protected Turin--Milan line and sniff its encryption.
+
+\paragraph{AES (Advanced Encryption Standard),} FIPS-197: US competition with 15 candidates and 5 finalists, won by \key{RIJNDAEL} (2 Oct 2000), published in Nov 2001. Widely adopted only after 2010: algorithms are like wine, the good ones have aged.
+
+\section{Modes of application of block algorithms}
+A mode is \key{not an algorithm}: always specify algorithm, key size and mode, e.g. AES-128-CBC. With B the block size and D the data size:
+\begin{itemize}
+\item D $>$ B: split into blocks and use \key{ECB} (never) or \key{CBC};
+\item D not a multiple of B: \key{padding} or \key{CTS} on the last block;
+\item D $<$ B (e.g. one byte at a time): \key{CFB} (Cipher FeedBack), \key{OFB} (Output FeedBack), \key{CTR} (Counter).
+\end{itemize}
+\cfig[0.98]{images/compacted/c02-modes.png}{Encryption with ECB, CBC and CTR.}
+\begin{ctab}{Q{0.13}Q{0.265}Q{0.265}Q{0.265}}
+ & \textbf{ECB (Electronic Code Book)} & \textbf{CBC (Cipher Block Chaining)} & \textbf{CTR (Counter mode)}\\\midrule\endhead
+Encryption & $C_i=enc(K,P_i)$ & $C_i=enc(K,P_i\oplus C_{i-1})$, $C_0=IV$ & $C_{gi}=P_{gi}\oplus$ leftmost group of $enc(K,f(nonce,i))$\\
+Decryption & $P_i=enc^{-1}(K,C_i)$ & $P_i=enc^{-1}(K,C_i)\oplus C_{i-1}$ & same operation (only \emph{enc} is used)\\
+Needs & nothing & IV known to the receiver & nonce and counter; $f$ = concatenation, sum or XOR\\
+Last block & padding or CTS & padding or CTS & nothing: works on groups of N bits, often a byte\\
+Transmission error & one block & two blocks ($C_1$ wrong: $P_1,P_2$ wrong, $P_3$ correct) & only the affected group\\
+Random access & yes & no, blocks are chained & yes, any group\\
+Judgement & \key{never use it} & best for data longer than a block & behaves like a stream algorithm; vulnerable to cancellation (loss of synchronization), add integrity\\
+\end{ctab}
+
+\paragraph{Why ECB must not be used} on messages longer than one block: (1) \key{block swapping} is not detected; (2) identical blocks give identical ciphertext, so a \key{known-plaintext attack} with precomputation works: encrypt a likely word (``Torino'' for the rector's mail) with all keys and compare with the sniffed blocks. Guessing how the word is written or split over blocks is not even needed: formats have fixed headers, e.g. the first block of every Word file.
+
+\paragraph{The IV (Initialization Vector) of CBC} alters the first block, which is often a predictable header. It must change every time, hopefully random, and be a \key{nonce} (number used once), so encryptions cannot be precomputed. It may travel in clear (the attacker can only start then, and only for that message) or encrypted with ECB, since it is one block. Swapped blocks decrypt wrongly, because they are combined with the wrong element.
+
+\paragraph{CTR example,} byte oriented, $f$ = concatenation: sender \texttt{ctext[i] = ptext[i] xor MSB(enc(K, nonce||i))} for every i; a receiver that needs only byte 30 computes \texttt{ptext[30] = ctext[30] xor MSB(enc(K, nonce||30))}.
+
+\subsection{Padding}
+Bits are added until the size is a multiple of B. Costs: longer ciphertext, and the receiver must recognise the padding. \key{If the data are an exact multiple of B, a whole block of padding is added anyway}, otherwise the last block would be misread. Not used when $|D|<|B|$ (ad-hoc modes instead).
+\begin{ctab}{Q{0.43}Q{0.53}}
+\textbf{Technique} & \textbf{If the last byte is the length L, the others are}\\\midrule\endhead
+null bytes, if the length is known (C string): 00 00 00 & Schneier: null bytes, 00 00 03\\
+original DES: one bit 1, then 0s: 1000000 & SSL/TLS: value L, 03 03 03\\
+one byte 128, then null bytes: 80 00 00 & SSH2: random, 05 F2 03 (identical data give different ciphertext)\\
+last byte = length L of the padding: ?? ?? 03 & IPsec/ESP: progressive, 01 02 03. Variant: all bytes L-1, 02 02 02\\
+\end{ctab}
+Some techniques give a minimal integrity control (a wrong key or manipulated data produce incoherent padding). The padding type determines some of the possible attacks, together with the algorithm.
+
+\subsection{Ciphertext stealing (CTS)}
+\key{Goal}: ciphertext as long as the plaintext, without padding (disk encryption, embedded devices and smartphones), with a slightly longer computation. The last partial block is completed with bytes ``stolen'' from the previous ciphertext block, and the last two blocks are \key{exchanged}: if the head went first, the start of the next block would be read as its missing part. $|P_{n-1}|=B$, $|P_n|=M$ with $1\le M\le B$; $C_{n-2}$ may be the IV; $Head$/$Tail(x,a)$ are the first/last $a$ bits.
+\begin{ctab}{Q{0.05}Q{0.42}Q{0.48}}
+ & \textbf{CTS with ECB (only to explain it)} & \textbf{CTS with CBC (widely used)}\\\midrule\endhead
+1 & $E_{n-1}=enc(K,P_{n-1})$ & $X_{n-1}=P_{n-1}\oplus C_{n-2}$; $E_{n-1}=enc(K,X_{n-1})$\\
+2 & $C_n=Head(E_{n-1},M)$ & $C_n=Head(E_{n-1},M)$\\
+3 & $D_n=P_n\parallel Tail(E_{n-1},B-M)$ & $P=P_n\parallel 0^{B-M}$; $D_n=E_{n-1}\oplus P$\\
+4 & $C_{n-1}=enc(K,D_n)$ & $C_{n-1}=enc(K,D_n)$\\
+\end{ctab}
+The tail of $E_{n-1}$ is encrypted twice. With CBC it is not lost: XOR with zero copies it into $D_n$, and the receiver recovers it by decrypting $C_{n-1}$.
+\cfigs{0.42}{images/chapter2/CTS_with_ECB.png}{CTS with ECB.}{0.42}{images/chapter2/CTS_with_CBC.png}{CTS with CBC.}
+
+\section{Symmetric cryptography: stream algorithms}
+They work on one bit or byte at a time: plaintext XOR a \key{key stream} produced by a generator whose \emph{seed} is the key, identical and synchronized on both sides. XOR is enough because the key stream is unpredictable. They are fast; if part of the ciphertext is deleted, everything after it is decrypted wrongly. The \key{one-time pad} is the only ideal one, but its key is as long as the message. Old: RC4, SEAL. Modern: Salsa20, ChaCha20.
+
+\paragraph{Salsa20 and ChaCha20} (D. J. Bernstein): 128 or 256-bit key, base operation \key{ARX} (add-rotate-XOR) on 32 bits, $f(Key_{256},Nonce_{64},Counter_{64})=$ 512-bit keystream block, so any block is decrypted in $O(1)$. 20 mixing rounds; Salsa20/12 and Salsa20/8 are faster but less secure. ChaCha20 has more \emph{diffusion} (one input bit changes more output bits) and is faster on some architectures. \key{RFC-8439} (ChaCha20 and Poly1305) uses a 96-bit nonce and a 32-bit block counter, which may start from 1 if block 0 generates the one-time authentication key: hence a limit of 256 GB ($2^{32}$ blocks of 64 bytes), avoided with Bernstein's original definition. Used by Google (Chrome on Android), OpenSSH and CSPRNGs (\texttt{/dev/urandom} since Linux 4.8).
+
+\section{Distributing symmetric keys}
+Each pair of users needs its key: \key{$N(N-1)/2$} keys for N parties (a common group key lets every member read everything). Two ways: \key{out-of-band (OOB)}, i.e. on another channel, or \key{key exchange algorithms}.
+
+\paragraph{Exchange with asymmetric encryption.} X generates K (128--256 bits), sends $\epsilon=enc(PK.Y,K)$; Y computes $K=dec(SK.Y,\epsilon)$; then data travel as $enc(K,\ldots)$. It solves both the distribution problem and the slowness of asymmetric algorithms. K changes per message or session, it is not long-term. Drawback: X alone decides K, and Y may not trust its quality (or vice versa).
+
+\subsection{Diffie-Hellman (DH): the key is built together}
+\begin{enumerate}
+\item Public parameters: p, a large prime (its length is the DH key length), and the generator g, a primitive root modulo p, $1<g<p$ (typically 2, 3, 5).
+\item Alice chooses a random $x>0$, computes $A=g^x \bmod p$; Bob chooses $y>0$, computes $B=g^y \bmod p$. A and B are exchanged in clear.
+\item $K_A=B^x \bmod p = K_B=A^y \bmod p = g^{xy} \bmod p$.
+\end{enumerate}
+It is a \key{key-agreement} algorithm (opposed to key distribution), the first public-key algorithm invented, patented in the USA and royalty-free since 29 Apr 1997.
+
+\key{Resists sniffing}: finding x or y is a discrete logarithm, infeasible. \key{Does not resist an active MITM}: Z sends $M=g^z \bmod p$ to both, so Alice computes $K_{AM}=g^{xz}$, Bob $K_{BM}=g^{yz}$, and Z decrypts, reads, changes and re-encrypts everything. Cause: the values are not authenticated. \key{Defence}: certificates for the DH values, or Authenticated DH (\key{MQV}, Menezes-Qu-Vanstone). E.g. in HTTPS the server signs its DH value, or the browser sends the key encrypted with the server's PK.
+\cfigs{0.47}{images/chapter2/meet_in_the_middle.png}{Meet-in-the-middle on double encryption.}{0.47}{images/chapter2/dh_man_in_the_middle.png}{Man-in-the-middle on Diffie-Hellman.}
+
+\section{Asymmetric cryptography}
+\begin{itemize}
+\item \key{Encrypting with SK} (of the sender): everybody can decrypt, so nothing is secret, but the author is proved. It is the basic idea of the digital signature; in practice only a digest is encrypted.
+\item \key{Encrypting with PK} (of the receiver): only the owner of SK can read; \key{confidentiality without shared secrets}, for small data.
+\end{itemize}
+\begin{ctab}{Q{0.1}Q{0.4}Q{0.45}}
+ & \textbf{RSA (Rivest-Shamir-Adleman)} & \textbf{DSA (Digital Signature Algorithm)}\\\midrule\endhead
+Problem & factoring the product of two large primes (21 is easy: 3 and 7) & \key{discrete logarithm}: power easy, exponent hard\\
+Offers & signature and confidentiality & \key{signature only}: it contains a one-way lossy compression, a US government choice so that citizens could not hide information. For confidentiality use El-Gamal (same principle)\\
+Status & US patent expired on 20/09/2000 & NIST standard for DSS (Digital Signature Standard), FIPS-186\\
+\end{ctab}
+\paragraph{Attacks on RSA.} \key{TWINKLE} (Weizmann Institute Key Locating Engine, presented by Shamir at the Eurocrypt rump session): electro-optical device for the sieving step, two to three orders of magnitude faster than a PC, 10 GHz, LEDs, wafer scale, about \$5,000; never shown. \key{TWIRL} (Relation Locator): VLSI design for the sieving step of the Number Field Sieve, 1024 bits in one year for a few dozen million dollars; never built. \key{TI83+} calculator: 512-bit RSA firmware signature factored in July 2009 in 73 days on a 1.9 GHz dual-core Athlon64 (in 1999: 8000 MIPS-years plus a Cray C916), so users can now sign modified firmware.
+
+\subsection{Elliptic curve cryptography (ECC)}
+Operations on the points of a 2D elliptic curve instead of modular arithmetic: the discrete logarithm is harder, so \key{keys are about 1/10 as long}. RSA cannot be adapted.
+\begin{itemize}
+\item \key{ECDSA}: signature; normal digest (e.g. SHA-256), result is a pair of scalars. \key{ECDH}: key agreement. \key{ECMQV}: authenticated key agreement.
+\item \key{ECIES} (EC Integrated Encryption Scheme): key distribution; generates a symmetric key (e.g. AES-128) with curve operations and gives the receiver the data, based on its PK, to recompute it.
+\end{itemize}
+\key{Sony PS3}: the loader accepts only firmware and binaries signed with ECDSA, which needs a random nonce for each signature, otherwise SK can be computed. Sony used a fixed number: the private key was computed and published. The judge dismissed Sony's lawsuit because the protection was not implemented correctly.
+
+\section{Key length}
+If the algorithm is well designed, the keys are secret and the execution is trusted (no malware), the only attack is \key{brute force}: $T\propto 2^{Nbit}$, and the search can run in parallel.
+\begin{ctab}{Q{0.36}Q{0.12}Q{0.12}Q{0.16}Q{0.16}}
+ & \multicolumn{2}{l}{\textbf{low security}} & \textbf{minimum today} & \textbf{high}\\\midrule\endhead
+Symmetric & 40 & 80 & \key{128} & 256\\
+Asymmetric FFC (DH, DSA), IFC (RSA) & 512 & 1024 & \key{2048} & 4096\\
+Asymmetric ECC & 80 & 160 & \key{256} & 512\\
+\end{ctab}
+FFC = Finite Field, IFC = Integer Factorization Cryptography. The low-security area grows every year, so consider how long the data must stay secret. Longer keys cost: doubling the key halves the speed of symmetric algorithms and divides that of asymmetric ones by 4 to 10.
+
+\section{Integrity: digest and hash functions}
+An attacker can change an encrypted message, not at will but unpredictably (flipping bits). If the result is unintelligible the receiver asks again (repeated: a DoS); if it is, say, a bank account number, it may be another valid number, dangerous between automatic systems. UK army study: only 10\% of communications need confidentiality, \key{100\% need integrity}. Integrity implies authentication: an unmodified message is the sender's one.
+
+A \key{digest} is a fixed-length summary of the message. A checksum is similar but easy to attack. It must be \key{fast to compute}, \key{very hard to invert}, \key{resistant to collisions}. A \key{cryptographic hash function} splits M into $M_1\ldots M_N$ and iterates $V_k=f(V_{k-1},M_k)$, $V_0=IV$ (fixed, public), $h=V_N$.
+\begin{ctab}{Q{0.23}Q{0.13}Q{0.12}Q{0.21}Q{0.24}}
+\textbf{Name} & \textbf{Block (bit)} & \textbf{Digest} & \textbf{Definition} & \textbf{Notes}\\\midrule\endhead
+MD2, MD4, MD5 & 8, 512, 512 & 128 & RFC-1319, 1320, 1321 & obsolete\\
+RIPEMD-160 & 512 & 160 & ISO/IEC 10118-3 & old and rare\\
+SHA-1 & 512 & 160 & FIPS 180-1 & broken, never use\\
+SHA-2: 224, 256, 384, 512 & 512 (1024 for 384, 512) & 224 to 512 & FIPS 180-2, 180-3 & good; inherits the structure of SHA-1\\
+SHA-3 & 1152 to 576 & 224 to 512 & FIPS 202, 180-4 & excellent\\
+\end{ctab}
+SHA-256 uses 32-bit words, SHA-512 64-bit words.
+
+\paragraph{Digest length.} \key{Aliasing} is a collision between two messages; with N bits $P_A\propto 1/2^{N}$. By the \key{birthday paradox} an N-bit digest is insecure after about $2^{N/2}$ digests ($P_A\sim50\%$): an attacker who stores messages and digests finds two with the same digest and exchanges them. A cryptosystem is \key{balanced} when encryption and digest have the same resistance, so the digest is twice the key: SHA-256 with AES-128, SHA-512 with AES-256, SHA-160 with Skipjack-80 (NSA).
+
+\paragraph{SHA-3} was chosen by competition because SHA-2 may be weak: winner \key{Keccak} (2 Oct 2012), FIPS-202, elegant, easy to analyse, fast in hardware, runs well on many devices. SHA3-N(M) $= Keccak[2N](M\parallel 01,N)$ replaces the SHA-2 function with the same output.
+\begin{ctab}{Q{0.2}Q{0.15}Q{0.15}Q{0.15}Q{0.15}}
+\textbf{Function} & \textbf{Output} & \textbf{Block} & \textbf{Capacity} & \textbf{Strength}\\\midrule\endhead
+SHA3-224 & 224 & 1152 & 448 & 112\\
+SHA3-256 & 256 & 1088 & 512 & 128\\
+SHA3-384 & 384 & 832 & 768 & 192\\
+SHA3-512 & 512 & 576 & 1024 & 256\\
+\end{ctab}
+Variable-length outputs exist (shorter means weaker). NIST SP 800-185 adds \emph{cSHAKE} (customizable domain), \emph{KMAC} (keyed digest), \emph{TupleHash} (tuples, order matters), \emph{ParallelHash} (exploits CPU parallelism).
+
+\section{Protecting the digest: MAC}
+A digest must itself be protected: for a file, store it in another secure place; for a transmission, make it intrinsically secure with a \key{keyed digest} or with \key{authenticated encryption}. \key{MIC} (Message Integrity Code, networking) and \key{MAC} (Message Authentication Code, applications) are the same thing, normally keyed. A \key{MID} (Message IDentifier) is added against replay, which attacks the integrity of the transmission, not of the single message.
+
+\paragraph{Keyed digest.} Sender: $d=digest(K,M)$, sends $M\parallel d$. Receiver: $d'=digest(K,M)$, accepts if $d=d'$. It is the \key{fastest} way to get integrity and authentication (one operation, few extra data). \key{No non-repudiation}: both parties have K, so in court the receiver could have produced the digest.
+
+\paragraph{HMAC (RFC-2104)} is not a hash function but a way to build a secure MAC from a hash H with block B bytes and output L, $B>L$. ipad = 0x36 and opad = 0x5C repeated B times. $|K|<L$ is deprecated (HMAC-SHA1 needs at least 160 bits). $K'=H(K)$ if $|K|>B$, else K; then 0-padded to B bytes.
+$$hmac=H(K'\oplus opad\parallel H(K'\oplus ipad\parallel data))$$
+Much stronger than prepending or appending the key; the most used MAC.
+
+\paragraph{CBC-MAC} uses a block algorithm in CBC mode: $V_0=IV=0$, $V_k=enc(K,M_k\oplus V_{k-1})$, $MAC=V_N$, as long as one block (128 bits with AES). Best DES version: Data Authentication Algorithm (FIPS 113, ANSI X9.17). It gives no confidentiality (a null IV would be weak for that) and is \key{secure only for fixed-length messages}: from $t=mac(M)$ and $t'=mac(M')$ the attacker builds $M''=M\parallel(M'_1\oplus t)\parallel M'_2\parallel\ldots\parallel M'_N$, whose MAC is $t'$, without K. For variable length use \key{CMAC} or \key{OMAC}.
+
+\subsection{Key derivation functions (KDF)}
+A key must be random, a password is not: $K=KDF(P,S,I)$ with password P, \key{salt} S (large random number, like an IV, against precomputation; may travel with the message), \key{iterations} I (slow down the attacker).
+\begin{itemize}
+\item \key{PBKDF2 (RFC-2898)}, with SHA-1, $|S|\ge64$, $I\ge1000$: $DK=PBKDF2(PRF,PWD,Salt,C,dkLen)$, with PRF a pseudorandom function such as a keyed HMAC with output hLen, C the iterations, $DK=T_1\parallel\ldots\parallel T_{dkLen/hLen}$. WPA2: $PBKDF2(HMAC\text{-}SHA1,PWD,ssid,4096,256)$. Weakness: needs much computation but little RAM, so ASICs and GPUs attack it; the countermeasure is to require more RAM.
+\item \key{HKDF (RFC-5869)}, with HMAC.
+\end{itemize}
+
+\section{Integrity and secrecy together}
+$K_1$ for encryption, $K_2$ for the MAC. Secure algorithms badly combined may give an insecure result.
+\begin{ctab}{Q{0.155}Q{0.245}Q{0.2}Q{0.12}Q{0.21}}
+\textbf{Scheme} & \textbf{Formula} & \textbf{Integrity check} & \textbf{Used by} & \textbf{Security}\\\midrule\endhead
+Authenticate-and-encrypt (A\&E) & $enc(K_1,p)\parallel mac(K_2,p)$ & after decryption (DoS); the MAC may leak information on p & SSH & insecure unless in a single step\\
+Authenticate-then-encrypt (AtE) & $enc(K_1,p\parallel mac(K_2,p))$ & after decryption (DoS); MAC encrypted, no leak & SSL, TLS up to 1.2 & secure only with CBC or stream\\
+Encrypt-then-authenticate (EtA) & $enc(K_1,p)\parallel mac(K_2,enc(K_1,p))$ & \key{before} decryption: no DoS & IPsec & the most secure; the MAC must also cover IV and algorithm names\\
+\end{ctab}
+
+\subsection{Authenticated encryption (AE)}
+One operation, \key{one key and one algorithm} for confidentiality, authentication and integrity: more efficient, fewer mistakes. It counters online \key{chosen-ciphertext attacks} (padding or decryption oracles), because integrity is verified before decrypting.
+\begin{itemize}
+\item \key{IGE} (Infinite Garble Extension): like CBC, but an error in a block propagates to all the following ones. The last block has a known content (zeros or the number of blocks) and acts as the \key{tag}.
+\item \key{AEAD} (Authenticated Encryption with Associated Data, \key{RFC 5116}): the header (\emph{associated data}) needs only integrity, the payload also secrecy: right for packets and mail. Input: key, nonce (against replay), header, payload. Output: header and nonce in clear, encrypted payload, tag covering everything.
+\end{itemize}
+\cfigs{0.45}{images/chapter2/mac_compositions.png}{Three ways to combine encryption and MAC.}{0.45}{images/chapter2/AEAD.png}{AEAD: what is secret and what is authenticated.}
+\key{ISO/IEC 19772:2009} defines six modes: OCB 2.0, AESKW (AES Key Wrap), CCM, EAX, Encrypt-then-MAC, GCM.
+\begin{ctab}{Q{0.23}Q{0.1}Q{0.09}Q{0.1}Q{0.41}}
+\textbf{Mode} & \textbf{Passes} & \textbf{On-line} & \textbf{Speed} & \textbf{Notes}\\\midrule\endhead
+\key{GCM} (Galois/Counter) & single & yes & fast & most popular, parallelizable, TLS and OpenSSL. About 4 cycles/byte on Intel with AES-NI (encryption) and PCLMULQDQ (tag); checks the tag, then decrypts\\
+\key{OCB 2.0} (Offset Codebook) & single & yes & fastest & patented (free only for GPL), so scarcely used; now free except for military use\\
+\key{EAX} (CTR + OMAC) & double & yes & slow & small, only the encryption block: good for constrained systems; free\\
+\key{CCM} (CTR + CBC-MAC) & double & no & slowest & tag of plaintext and associated data with CBC-MAC, then plaintext and tag encrypted in CTR; 128-bit block\\
+\end{ctab}
+Double pass is about twice as slow in software.
+
+\paragraph{GCM parameters.} $(C,T)=algo\_GCM\_enc(K,IV,P,A)$ and $P=algo\_GCM\_dec(K,IV,C,A,T)$, or FAIL. IV from 1 to $2^{64}$ bits (96 most efficient); P up to $2^{39}-256$; A up to $2^{56}$; $|C|=|P|$; tag up to 128 bits, which protects like a 256-bit digest, since no hash (birthday) is involved. Only for 128-bit block algorithms (AES yes, DES no).
+
+\paragraph{Applications.} TLS 1.3: GCM and CCM. 802.11i: CCM. ZigBee (short-range IoT): CCM* (CCM + auth-only + enc-only). ANSI C12.22 (power meters over the electric wire, where there is no firewall: privacy, since zero consumption means an empty house, and authenticity): \key{EAX'}, a simplified EAX that is \key{broken} (Minematsu, Morita, Iwata). ANSI gave up a formal proof of security to save 3--5 encryption steps and 40 bytes of memory.
+
+\paragraph{Lightweight cryptography (LWC).} NIST initiative (Aug 2018) for embedded systems, won by \key{ASCON} (7 Feb 2023): encryption, AEAD and hash for constrained devices, not a replacement of AES or SHA-3.
+\begin{ctab}{Q{0.36}Q{0.16}Q{0.1}Q{0.12}Q{0.16}}
+\textbf{Configuration} & \textbf{Output / tag} & \textbf{Rate} & \textbf{Capacity} & \textbf{Permut. pa, pb}\\\midrule\endhead
+ASCON-128 (key, nonce 128) & 128 & 64 & 256 & 12, 6\\
+ASCON-128a (key, nonce 128) & 128 & 128 & 192 & 12, 8\\
+ASCON-hash / ASCON-hasha & 256 & 64 & 256 & 12, 12 / 12, 8\\
+ASCON-xof / ASCON-xofa & arbitrary & 64 & 256 & 12, 12 / 12, 8\\
+\end{ctab}
+
+\section{Digital signature}
+Digest plus asymmetric encryption with the signer's private key: integrity, authentication and \key{non-repudiation}.
+$$\text{S: } sig=enc(SK.S,hash(M)),\ \text{sends } M\parallel sig\quad\ \text{V: } dec(PK.S,sig)=hash(M)\,?$$
+\cfig[0.98]{images/compacted/c02-signature-chain.png}{Signature, certificate and certification chain: every arrow must be verified up to a trusted root.}
+Any change to data or signature makes the verification fail (it cannot tell which one changed). A signature copied from another document also fails, because it contains the digest of the original data. One private key makes infinitely many signatures, each bound to one document; a \key{handwritten} signature gives authentication only, a digital one also integrity.
+\begin{ctab}{Q{0.2}Q{0.37}Q{0.38}}
+ & \textbf{Keyed digest (shared secret)} & \textbf{Digital signature (asymmetric)}\\\midrule\endhead
+Useful to & the receiver only & anybody: formal proof\\
+Third party & no proof without disclosing the key & proof, if the owner of PK can be demonstrated (certificate)\\
+Speed & fast & slow, so on the digest only\\
+Good for & two peers that trust each other, against others & non-repudiation, legal evidence\\
+\end{ctab}
+
+\section{Public key certificates and PKI}
+Public keys must be spread widely; the problem is \key{who guarantees the binding with an identity}. Solutions: OOB (key party) or a \key{public key certificate}, ``a data structure used to securely bind a public key to some attributes'' (an identity, but also e.g. an IP address). The \key{certification authority (CA)} signs it, which gives authentication and integrity of the binding. It has a limited lifetime and can be revoked.
+
+\paragraph{Formats.} \key{X.509}: v1, v2 (ISO), little success; \key{v3} (ISO + IETF), the most common, good for Internet protocols. Alternatives by people who do not trust big corporations: \emph{PGP} (underground), \emph{SPKI} (IETF). \emph{PKCS\#6}: RSA, older, partly compatible, obsolete.
+\begin{ctab}{Q{0.27}Q{0.37}Q{0.31}}
+\textbf{X.509 certificate field} & \textbf{Content} & \textbf{Example}\\\midrule\endhead
+version, serial number & format version; unique identifier & 2 (i.e. v3); 1231\\
+signature algorithm & algorithm of the CA signature & RSA with MD5, 1024\\
+issuer & the CA, as a DN (distinguished name): C country, O organization, OU unit & C=IT, O=Polito, OU=CA\\
+validity & period in which the CA guarantees the binding & 1/1/97 -- 31/12/97\\
+subject & who controls the private key: also CN (common name), Email (needed by the applications to protect) & C=IT, O=Polito, CN=Antonio Lioy, Email=\ldots\\
+subjectPublicKeyInfo & algorithm, length, key bits & RSA, 1024, xx\ldots x\\
+CA digital signature & over the whole certificate & yy\ldots y\\
+\end{ctab}
+
+\key{PKI (Public-Key Infrastructure)} has technical tasks (creating certificates) and administrative ones (checking the identity of the requestor); it creates, distributes and revokes certificates.
+
+\subsection{Revocation}
+Before the expiry date a certificate can be revoked by the \emph{owner} (private key no longer controlled, e.g. a stolen smartcard: the most common case, as urgent as a lost credit card) or by the \emph{creator} (issued to a fake identity). The CA does not know where the key will be used, so the \key{relying party (RP)}, who receives the signature, must check that the certificate was valid when the signature was made.
+\begin{ctab}{Q{0.14}Q{0.41}Q{0.41}}
+ & \textbf{CRL (Certificate Revocation List)} & \textbf{OCSP (On-line Certificate Status Protocol)}\\\midrule\endhead
+What & list signed by the CA & client-server protocol, answer signed by the server\\
+Status & at any past time, complete history & only the current one\\
+Drawback & the whole list must be downloaded & no previous states\\
+Use & old signatures & real-time checks, transactions\\
+\end{ctab}
+X.509 CRL fields: version, signature algorithm, issuer, \key{thisUpdate} (creation time: for events after it a newer CRL is needed), then for each certificate userCertificate and revocationDate, finally the CA signature.
+
+\subsection{Certification chain}
+To verify a signature we need the signer's certificate, then the certificate of the CA that signed it, and so on: a hierarchy. Antonio Lioy $\leftarrow$ Politecnico $\leftarrow$ CA Torino $\leftarrow$ CA IT $\leftarrow$ CA EU. The last is \key{self-signed} and \key{trusted a priori}: \key{TLCA} (Top-Level CA), Root CA, or ``God''. There are many roots, for \key{security} (who controlled the only one would control all CAs) and \key{commercial} reasons (certificates are paid). Lists differ between systems: Microsoft once made light checks but asked \$250,000 to be included. The list is managed by the operating system or by the application: an attacker with administrative rights can add a \key{fake root}, and the whole system is useless on that device.
+
+\section{Performance and recommended algorithms}
+Performance depends on the CPU (architecture, instruction set, cache, special instructions). It is rarely a problem for clients, except weak (IoT, embedded) or overloaded ones; it can be for servers and network nodes. Solutions: \key{HSM} (Hardware Security Module, primitives for many algorithms), \key{special-purpose accelerators} that also process packets of a protocol (SSL, IPsec), \key{generic accelerators} for one algorithm (AES).
+
+\key{CNSA} (Commercial National Security Algorithm Suite, NSA, 2018): AES-256 (CTR for low bandwidth, GCM for high bandwidth, with authenticated encryption); SHA-384; ECDH and ECMQV; ECDSA on curve P-384. Legacy systems: DH-3072 (key agreement), RSA-3072 (key exchange, signature). Quantum-resistant algorithms were expected by 2022.
+
+\section{Which tool for which property}
+\begin{ctab}{Q{0.28}Q{0.13}Q{0.11}Q{0.13}Q{0.13}Q{0.13}}
+\textbf{Tool} & \textbf{Confident.} & \textbf{Integrity} & \textbf{Authentic.} & \textbf{Non-repud.} & \textbf{Key}\\\midrule\endhead
+Symmetric encryption & yes & no & no & no & shared\\
+Hash alone & no & only if the digest is protected & no & no & none\\
+Keyed digest (HMAC, CBC-MAC) & no & yes & yes & no & shared\\
+AE / AEAD (GCM, CCM) & payload only & yes & yes & no & shared\\
+Encryption with receiver's PK & yes & no & no & no & receiver's pair\\
+Digital signature & no & yes & yes & yes, with certificate & signer's pair\\
+\end{ctab}
+
+\section{Key distinctions}
+\begin{ctab}{Q{0.31}Q{0.65}}
+\textbf{Pair} & \textbf{Difference}\\\midrule\endhead
+Algorithm / mode & AES / how AES is applied (CBC, CTR, GCM)\\
+Block / stream & fixed blocks / a bit or byte at a time with a key stream\\
+Padding / CTS & ciphertext longer / same length as the plaintext\\
+IV / key & used once, may be public / secret\\
+Key distribution / agreement & one side decides K / both contribute (DH)\\
+Meet- / man-in-the-middle & on double encryption, with memory / on an exchange, by an active attacker\\
+Digest / MAC / signature & no key / shared key / private key\\
+MAC / MIC / MID & the first two are the same / the third identifies the message against replay\\
+CBC / CBC-MAC & random IV, secrecy / null IV, integrity\\
+AE / AEAD & everything secret and authenticated / the header authenticated but in clear\\
+CRL / OCSP & list with history / current status on demand\\
+RSA / DSA & signature and encryption / signature only\\
+\end{ctab}
+\endgroup

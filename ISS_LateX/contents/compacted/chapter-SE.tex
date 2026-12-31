@@ -1,0 +1,323 @@
+\begingroup
+\input{contents/compacted/style}
+\chapter{Social engineering: a sociological perspective}
+
+Most incidents involve people: instead of breaking an algorithm, it is often enough to obtain the cooperation of someone who has the authority to act. \key{Social engineering} is the manipulation of human interactions to make a person perform an action that serves the attacker. The \emph{technical} account explains the channel and the operation; the \key{sociological} one explains \key{why the operation worked on that person}, looking at positions, expectations, rules, and the situation as the person understood it. A complete analysis needs both, and the second makes the first useful for prevention. The aim is an interpretation better than stereotypes, prejudice, common sense or ignorance.
+\ext{This part of the course is evaluated with two open questions (10 points each, one quarter of the final grade): usually one on theory and one short case, to which the method is applied. Naming a concept is not enough: explain what it makes visible in the case and which details support it. A different interpretation is accepted if defended with the evidence. Points are lost by not knowing $R_i=(q_i,C_i,a_i)$, inventing elements, or presenting a conjecture as information.}
+\cfig[1]{images/compacted/cSE-toolbox.png}{The whole chapter in one picture: how a request becomes an action, and with which concepts each part is analysed.}
+
+\section{Definitions}
+\key{Cybersecurity} (Craigen, Diakun-Thibault, Purse, 2014): the organisation and collection of resources, processes and structures used to protect cyberspace and cyberspace-enabled systems from occurrences that misalign \emph{de jure} from \emph{de facto} property rights.
+\begin{itemize}
+\item \key{Organisation}: an activity, designing and doing (as communication is doing something by saying something).
+\item \key{Resources}: money, hardware, software, but also symbolic ones: relationships, emotions, expectations.
+\item \key{Processes}: interactions among positions in a network, governed by roles and norms. Repeated routines become institutionalised, transparent, performed on autopilot.
+\item \key{Structures}: pillars at different scales, like the organs of a body (seat, room, university, larger network): which one does the attack reach?
+\item \key{Cyberspace}: network of machines, people and software. \emph{Cyberspace-enabled systems} now include appliances (the ``fridge crisis'' in the US and France, believed a cyber attack), locks, lights, cars (who is accountable if an autonomous car harms a pedestrian?).
+\item \key{\emph{De jure} / \emph{de facto}}: the recognised owner of an asset may be unable to control it. Cybercrime makes the two diverge; the question is always where they come apart.
+\end{itemize}
+\emph{Game theory}: a fraud on money is \key{zero-sum} (what one loses the other gains); with digital assets the sum can be \key{positive}: the copy leaves the owner the data and the \emph{de jure} right, but not the exclusive \emph{de facto} control.
+
+\key{Social engineering in cybersecurity} (Wang, Sun, Zhu, 2020): a type of attack in which the attackers exploit \key{human vulnerabilities} through \key{social interaction} to breach cybersecurity. It is a subset of cybersecurity; the difference is the human variable. The term was born before, with economic and political-social uses.
+
+\section{Request and context}
+\subsection{The request and what makes it actionable}
+An incident begins with a \key{request}: information, a payment, an access. The same words have different implications according to the \key{relationship}: a document asked by a project partner, or by the person who assesses the project, is the same text with different stakes. A request becomes \key{actionable} when (1) someone recognises the task, (2) someone decides who is responsible for it, (3) there is a way to proceed. Rules and procedures provide these conditions: a request may fit a procedure \key{or invoke an exception}, and the security problem is often there, together with who decides when people are uncertain.
+\emph{Example}: ``add this person to the shared folder, urgently''. What matters is not the button but who asks, whether they are entitled, whether there is a procedure or a colleague to check with, whether there is pressure: questions about the organisation, not the software.
+\key{Technical design} participates (an interface displays an institutional identity, allows a transfer, asks for confirmation, makes some information visible), but behaviour depends on the \key{conditions of use}: pressure, expectations, available information.
+
+\subsection{Context: the frame of an event}
+\key{Context}: the frame that surrounds an event, separates what belongs to it from what lies outside, and gives the information to interpret it: people, channel, positions, earlier exchanges, place, timing. Like the \emph{frame of a painting}, it is not the subject but tells how to read it; in interactions it is mostly symbolic, understood because we are socialised to norms. The idea of frame is \key{Goffman}'s.
+\begin{itemize}
+\item \key{Why necessary}: reality is a continuous flow, so people simplify, often without noticing. This makes the frame \key{fallible}: what lies outside is not considered, even if relevant.
+\item \key{Shannon--Weaver} (source, message, channel, receiver) plus a human variable: the receiver interprets through a frame, and different receivers build different ones. This makes social engineering possible.
+\item \emph{Example}: ``can you send it today?'' leaves everything open (what, why today, who asks?). An earlier message about a draft, a sender who compiles the report and a deadline make it interpretable; an unfamiliar account does not. Routines answer automatically and hide our assumptions.
+\item \key{Tool of the attacker}: the frame is built on purpose, before the request. Typical technique: \key{announce} what will happen (``a lawyer will call''): the call is no longer an anomaly, fewer questions, no moment in which the story is checked. The \key{past} is also context: built trust, previous favours, earlier instructions without problems.
+\item \key{Solidity instead of truth}: the ``true'' meaning is hard to establish and not necessary. The goal is an interpretation \key{solid} (survives a stress test), \key{valid} (accounts for the relevant evidence), \key{reliable} (another analyst reaches the same conclusion). Context gives the metadata, not the answer.
+\end{itemize}
+
+\subsection{Communicating is acting}
+\key{Words produce facts}: ``a lawyer will call'' creates an expectation; a judge's sentence changes a legal situation; a degree certificate affects a career. Communication is binding because of \key{norms} (a teacher's request works because of norms, not personal power).
+\key{Temperature} of a message: degree of confidentiality, closeness and emotional tone. ``Keep it under your hat'' is a joke among friends or an insult in a meeting. In an attack it \key{reduces questions}: a confidential request forbids consulting the colleagues who could expose it, so confidentiality is part of its \emph{function}.
+
+\section{Status, role, authority}
+\begin{itemize}
+\item \key{Status}: rank in a social hierarchy. \key{Role}: behaviour expected of a person with a certain status. Neither tells what the person actually did; people may fail or disagree on what a position requires, hence rules and job descriptions. A position matters for what it makes relevant to the recipient (a group CEO \emph{for a subsidiary}, about \emph{an operation}).
+\item \key{Authority}: tendency to defer to people taken to be knowledgeable or entitled to direct us; it grows with the role. It is not a complete explanation; three relationships must be kept apart: \emph{senior} without expertise; \emph{expert} without being authorised; \emph{entitled to communicate} on behalf of someone else.
+\item \key{Potential energy} image: status is the height; giving an order turns potential into kinetic energy. So the attacker claims the \key{highest role that is plausible} for the request.
+\end{itemize}
+\begin{ctab}{Q{0.12}Q{0.31}Q{0.24}Q{0.27}}
+\textbf{Position} & \textbf{Question} & \textbf{When it is known} & \textbf{Case A}\\\midrule\endhead
+\key{Claimed} & What did the sender claim? & with the message & ``group chief executive''\\
+\key{Actual} & What does the reconstruction establish? & only after the incident & an attacker\\
+\key{Attributed} & What did the recipient understand? & to be \key{investigated, not assumed} & what the subsidiary's CEO believed then\\
+\end{ctab}
+The jump from claim to attribution is a mistake: the recipient may have believed, checked with someone, or had another reason. An \key{authentic identity does not settle the matter} either: a genuine coordinator may ask for something outside their responsibilities.
+
+\section{Expectations, norms, definition of the situation}
+\begin{ctab}{Q{0.16}Q{0.31}Q{0.24}Q{0.23}}
+\textbf{Concept} & \textbf{What it is} & \textbf{Example} & \textbf{What shows it}\\\midrule\endhead
+\key{Empirical expectation} & belief about what relevant others \key{actually do} & messages are answered the same day & what the person believed others do\\
+\key{Normative expectation} & belief about what relevant others \key{think ought to be done} (a belief about beliefs) & the others consider it part of being reliable & what the person believed others think\\
+\key{Social norm} & \key{cultural, situated} rule that prescribes or proscribes a conduct & drafts must be shared in time for review & complaints, apologies when breached\\
+\key{Observed behaviour} & what people do & drafts arrive at the last moment & observation: neither proves nor disproves a norm\\
+\end{ctab}
+\begin{itemize}
+\item The two expectations can diverge: everybody replies late but says that one should be prompt; I find a next-morning reply reasonable but believe that the others do not.
+\item An expectation is \key{not a command}. Always specify: who holds it, about which relevant others, in which situation, which behaviour, which evidence that it entered the decision (``expected disapproval'': from whom?). Predicting an event (a lawyer will call) is not yet an expectation about compliance.
+\item Norms make behaviour more \key{predictable}, not certain. They are built by people (\emph{cultural}), change with place, group, time (\emph{situated}), and both \emph{prescribe} and \emph{proscribe}.
+\item \key{Circularity}: do not infer a norm from a result and then explain the result with it. A written rule shows a stated requirement; did the person have access to it, understand that it applied, recall it at that moment? No rulebook does not mean no expectations.
+\item ``The \key{culture} made them do it'' says nothing, unless one says by whom which conduct was expected, and with what evidence.
+\end{itemize}
+\key{Definition of the situation} (Goffman): what the participants understand to be happening, usually automatic; it decides which expectations and conducts are relevant. \emph{Example}: a ``routine feedback'' meeting turns out to be a formal assessment: same words, same activity, other questions. The attacker defines an activity (a confidential operation), and documents, calls, messages are read as contributions to it, each reinforcing the others across time. The analyst knows that it is a fraud and must keep the \key{two definitions separate}: not only ``should the person have known?'', but \key{``was it knowable at the time?''}
+
+\section{The formal record $R=(q,C,a)$}
+From the accident investigations of the \key{NTSB} (National Transportation Safety Board, US): formalise the process in simple, discrete elements, to be examined and, if necessary, rejected. One record for each request and the decision it produced.
+\begin{itemize}
+\item \key{$q$, request}: what is asked. Confirming a contact, preparing an operation, giving information, executing a transfer are different requests.
+\item \key{$C$, context}: what was available \key{to the recipient at the moment of the decision}: the recipient's definition of the situation, not the analyst's. Justify each element.
+\item \key{$a$, action}: what must be explained; reply, disclosure, approval, execution are different. It must match the request.
+\end{itemize}
+It is not a calculation and assigns no weights: it makes claims easier to inspect and gaps easier to find. \key{Rules}: (1) decide whose action and at which moment; (2) do not merge different decision-makers in one record; (3) \key{later information stays out of an earlier context} (a mailbox found compromised belongs to the reconstruction, not to $C$); (4) note the origin of each entry: fact, interpretation, conjecture. Question marks are normal, and their list is the \key{agenda of the investigation}. Listing in advance everything observable is unfruitful: reason through concepts and review periodically.
+\cfigs{0.47}{images/chapter_SE/records_hindsight.png}{One record per recipient and moment; later findings stay out.}{0.47}{images/chapter_SE/investigation_cycle.png}{The three stages of the method, with their loops.}
+
+\section{Reconstructing an incident}
+\key{Three stages}: (1) \key{fact-gathering}, an account as complete and reliable as possible; (2) \key{analysis of findings}, an explanation that connects the facts through the concepts, developed and tested; (3) \key{recommendations}, never before an explanation exists. They are not strictly sequential: connections raise questions that send back to the facts, and the same scene is seen with different eyes. The work proceeds in levels of depth on the same case.
+\begin{itemize}
+\item \key{Starting explanation}: written from the first reading, kept as first version and revised, so that the change is visible.
+\item \key{A reported event is not an explanation}: ``a lawyer was announced, then a caller used that identity'' is a sequence; ``the announcement helped the recipient accept the call'' is an \key{interpretation} that needs support. Distinguishing them is the first skill.
+\item \key{Sources are situated} (press, government, company): each has needs, knowledge, interests, reputation. Not lying, but to be read with its position in mind; keep the attribution of each statement. For second-hand information ask: exact wording? record of the check? who approved, knowing what?
+\item \key{Explanations are provisional}: hypotheses that grow stronger as they survive the evidence (months, years). A good analysis shows its limits and the evidence it would need.
+\item \key{``A story that does not need to justify itself is a fairy tale''}: separate facts from interpretations and conjectures, each traceable to its source.
+\item \key{Question marks are part of the model}: the gap between account and evidence says which document, person or record to look for.
+\item \key{Investigations end and restart}: by solution or by stall (no effort, money, tools); they restart with new elements or social and political pressure. State what would reopen the conclusion (flight MH370 and the debris; old crimes and DNA).
+\item \key{Recommendations come last}, linked to what was established. Media reverse the order. Partial explanations and recommendations are legitimate.
+\end{itemize}
+
+\section{The two cases}
+\key{Case A, the confidential acquisition.} The CEO of a banking group's subsidiary receives a message from an unknown number: the sender says they are the \emph{group CEO} and asks for a confidential acquisition abroad, which the parent company cannot handle because a leak could jeopardise the deal. The message \emph{announces a lawyer}, who then calls (recognised firm, voice reportedly imitated with AI). A confidentiality agreement, an apparent power of attorney and payment instructions arrive. A separate caller, posing as the \emph{subsidiary's CEO}, asks the \emph{treasury} for urgent confidential transfers. Money goes abroad; the fraud is soon detected, part of the funds is blocked or recovered, a significant part is missing.
+
+\key{Case B, the institutional mailbox.} A national cyber security agency analyses an e-mail supplied by a company and finds that a \emph{genuine institutional mailbox} was compromised and used for fraudulent requests of customer information. The company complied; it states that systems and funds were not affected and assists the customers (also the cost of new identity documents). A data-protection authority asks banks to check for similar messages.
+\cfigs{0.47}{images/chapter_SE/case_a_sequence.png}{Case A step by step.}{0.45}{images/chapter_SE/source_vs_request.png}{Authenticity of the channel and legitimacy of the request.}
+\begin{ctab}{Q{0.14}Q{0.41}Q{0.41}}
+ & \textbf{Case A} & \textbf{Case B}\\\midrule\endhead
+Channel & unknown number, then calls (AI voice) & genuine e-mail, compromised mailbox\\
+Claimed sender & group CEO, lawyer, subsidiary's CEO & office entitled to ask for data\\
+Request / action & secret acquisition, urgent transfers / money sent abroad & customer information / disclosure\\
+Key question & who is really behind the claimed position? & is the request legitimate, although the channel is genuine?\\
+\end{ctab}
+\paragraph{Reading Case A.}
+\begin{itemize}
+\item \key{Positions}: a request from the top of the group to someone inside it. The unknown number is an obvious warning \key{only with hindsight}.
+\item \key{Confidentiality} explains why the parent does not act and why colleagues must not know. The \key{announcement} prepares a place for the call.
+\item \key{Three documents, three functions}: agreement = secrecy; power of attorney = basis to act for others; payment instructions = command. A document is not thereby valid, an instruction is not a completed transfer.
+\item \key{Many contacts are not independent confirmations}: they can all belong to the same deception. CEO and treasury did not know the same things.
+\item \key{Variations test the explanation}: change one element (a junior employee, a union representative who urges to be quick) and see on which relationship it depends. A junior does not make every message illegitimate, nor a senior every request legitimate. The sentence that best explains the case concerns context and roles, not technology.
+\end{itemize}
+\paragraph{Reading Case B.} From ``is this e-mail real?'' to \key{``could this request come from this office, and was it checked properly?''} The compromise was found later: it does not show what the recipient knew. ``Systems and funds not affected'' is accurate, but the disclosure is another consequence and stays in the account. An entitled institution creates a duty to comply, quickly; still, a second check is needed: is the sender entitled to \emph{this} request, does it come from the office that normally makes it? Was that answerable at the time?
+
+\section{Three constants of social engineering (Hatfield, 2018)}
+Attacks change quickly, principles slowly: these hold whatever the channel.
+\begin{ctab}{Q{0.15}Q{0.3}Q{0.26}Q{0.24}}
+\textbf{Constant} & \textbf{Definition} & \textbf{Example} & \textbf{Question}\\\midrule\endhead
+\key{Epistemic asymmetry} (\emph{episteme}, knowledge) & significant advantage of knowledge of one person or group over another \key{within a specific domain} & a senior executive cannot imagine that a message comes from generative AI: authority seen as seniority, not technical updating & which knowledge was needed to judge the request, and who had it?\\
+\key{Technocratic dominance} & the holder of technical knowledge \key{uses it to change others' behaviour}, reducing their power or authority in that domain & a physician who recommends surgery is legitimate; one who operates against the patient's choice dominates & which behaviour changed, whose power decreased, in which domain?\\
+\key{Teleological replacement} (\emph{telos}, purpose; not \emph{tele}, far) & the original purpose of the target is \key{replaced by that of the social engineer}, often by altering the behaviour itself & ``only until Sunday'', ``last pieces'': unplanned purchases & would the person have acted, then or at all, without the request?\\
+\end{ctab}
+\begin{itemize}
+\item Asymmetry is \key{relative to a domain} (the recipient knows the organisation better; a teacher knows more sociology, not more in general) and is a \key{precondition} of dominance, not the same thing. Knowledge and power: Foucault (the phrase is Bacon's); \emph{potential} power is not used, \emph{actual} power is.
+\item A \key{certified e-mail address} certifies the source, not the truth or the legitimacy of the request.
+\item In Case A the behaviour that changed: the CEO apparently never called back on a known number nor involved the IT function (speed, secrecy).
+\item Teleological replacement works like a \emph{remote control} on attention, time, effort, and may be \key{unconscious}. Marketing uses urgency, scarcity, unity, liking, profiling without scamming; ``I wish I could, but it is too expensive'' is a goal already replaced; so are trends. Keep apart \key{stated purpose, intention, outcome}: in Case A probably good faith (acquisition), and the result a diversion.
+\end{itemize}
+
+\section{Recordings and contested evidence}
+Disputes were settled by power (kings; \emph{kratos} in ``technocracy''), then by debate (prosecutor and defence before a judge or jury, to limit abuse of power), then by \key{recordings}: seeing as believing. \key{Epistemic backstop} (Rini, 2020): video and audio recordings regulate our testimonial practices, sometimes bluntly, often subtly, even before a dispute.
+\begin{itemize}
+\item \key{From speech to recording}: \emph{verba volant, scripta manent}; writing, printing, industrial printing, voices and images (about two hundred years).
+\item \key{Knowledge we do not check}: we trust institutions and chains of knowledge (constitutions, science from Aristotle to Newton to today). Hence the value of evidence that others can check.
+\item \key{Deterrence}: people who may be recorded behave differently (cameras, phones, GPS, tickets; the taxi driver's camera protects and discourages, like an insurance).
+\item \key{Regulatory function}: the \key{existence} of a recording affects behaviour and ends disputes, even if nobody consults it. It relegates unsupported claims to weak versions (the business jet crash in Florida: the videos reduced conspiracy theories, not for a conspiracy mindset, which accepts no evidence).
+\item \key{Corrector}: a disputed reconstruction is corrected by a recording; an initial mistake is much more probable than a manipulated recording.
+\end{itemize}
+\key{Contested evidence.} ``Seeing is believing'' is less and less valid with generative AI (transformers: \emph{Attention Is All You Need}, 2017). Two effects: a forgery challenges the trust in recordings, and it \key{makes a genuine recording easier to deny}. Recordings may soon weigh like testimony, which is not reliable alone; time stamps and digital signatures were meant to resist this. Two risks for the investigator: \key{fabricated content taken as genuine}, and \key{genuine content met with suspicion}. Scepticism spreads like a pandemic: we block messages of trusted people, or keep the door closed (or open it carelessly) because we cannot tell the visitors apart. The wider risk is to lose the agreement on the \key{methods} to establish the truth: controversies then break a society (wars, crises, revolutions, ``us'' and ``them'').
+\key{Shared alphabet}: a rocket cannot reach Mars if engineers do not agree on mathematics and physics. Contesting a \emph{method} breaks the common alphabet; disagreeing on a \emph{result} can be solved inside it.
+
+\section{Case A revisited: sources, requests, records}
+\begin{itemize}
+\item \key{The voice as a source}: content cannot prove its own reliability. \key{Aesthetics} = formal characteristics of a message (interface and emoticons of an app; sound, tone, register, vocabulary, inflection of a voice). When AI reaches statistical likeness, the medium stops being a backstop.
+\item \key{A recording produced later} (scenario invented for teaching): first question, where does it come from? Forensic analysis of digital traces; content could be altered also before AI.
+\item \key{Evidence $e$ and proposition $p$}: who spoke, and what was requested. $e$ may represent $p$ without $p$ being true; $e$ fabricated does not prove $p$ false. A legitimate request can come through an inappropriate channel, a fake source can produce a true request.
+\item \key{Mandate}: scope of what a role is entitled to request. A genuine source may exceed it: in the NTSB reports the actors are almost always genuine. Skipping this boring step turns a variable into a constant, an unexamined assumption.
+\item \key{Two recipients, two records}. $R_1$, subsidiary's CEO: $q_1$ ``make this transfer as soon as possible'', $C_1$ ``secret acquisition, keep it under your hat, otherwise we lose the opportunity'', $a_1$ approval. $R_2$, treasury: the execution, with its own context (time in the company, frequent changes of CEO or CFO, which suggest defensive decisions). Shared elements cannot simply be copied.
+\item \key{Executed transfer} $T(m,d)$, amount and actual destination: $a_i=T(m_i,d_i)$ is reconstructed from the \key{proof of the transfer}, not from the instruction.
+\item \key{H1}: the executed transfer used the instructed destination (last-minute changes or mistakes happen). \key{H2}: the instructed destination belongs to the attack network. If \key{both} hold, the money went to the attacker's domain and one may conclude for social engineering: a \key{conditional} conclusion, each premise with its evidence and gaps. Different groups can work on different hypotheses and integrate the results. Same method for Case B: from the institutional address to the disclosure, each link with its evidence.
+\item \key{Purpose is not a hidden equality}: H1 and H2 say nothing about what the recipient intended (naive, or partner in the crime). Keep apart stated purpose, effect, and what is still to be established: intention, loss, gap between perceived and actual destination, legal classification.
+\end{itemize}
+\begin{ctab}{Q{0.21}Q{0.38}Q{0.37}}
+\textbf{Inquiry} & \textbf{Question} & \textbf{Evidence}\\\midrule\endhead
+Source & who spoke or wrote? & origin of the message, digital forensics\\
+Request (proposition) & what exactly was asked? & exact wording\\
+Mandate & is it within the role of the source? & scope of the role\\
+Execution (H1) & was the instructed destination used? & proof of transfer against instructions\\
+Destination (H2) & does it belong to the attack network? & link with the attacker's accounts\\
+Intention & what did the recipient intend? & separate evidence about the person\\
+\end{ctab}
+
+\paragraph{Communicating an analysis in progress.} Plain language, uncertainty in the foreground: the spokesperson of an air accident investigation says ``we don't know yet'', does not speculate, ignores conspiracy questions, expresses condolences. Distinguish what is known from what must be investigated, without personal judgement. Do not infer negligence from age, nor guilt from \key{silence}, nervousness or literacy: if the mandate allows the question, the law may provide a way to get an answer; otherwise no inference. Do not assume that the recipient shared the attacker's goals.
+
+\section{The Challenger case: advice and decision}\label{sec:cse-challenger}
+\key{28 January 1986}: the shuttle is lost about 70 seconds after lift-off (Columbia, the second tragedy, almost twenty years later). \key{Not a cybersecurity incident}, and no evidence of social engineering: it is a lesson on decision-making. An organisational, cultural and communication problem related to a technical failure: how did a red signal become green? No blame.
+
+\key{Facts.} The boosters are built in segments sealed by \key{O-rings}, safe only within a window of temperatures. The supplier \key{Thiokol} indicates at least $53^{\circ}$F (about 12$^{\circ}$C); the nights are colder, and the launch had already been rescheduled several times. In a \key{teleconference} NASA (Marshall) asks for a recommendation: Thiokol cannot recommend launch. Pause: the \key{management review changes the position}, two engineers still oppose. Oral recommendation in favour; NASA asks for it \key{in writing}, Thiokol signs, and the document goes to Kennedy and Marshall. Later, \key{four senior NASA officials} testify that they had not known of the objections.
+\cfig[0.74]{images/chapter_SE/challenger_records.png}{The two records and the review between them.}
+\begin{itemize}
+\item \key{Uncertainty turns a technical question into a decision process}: organisational cultures, pressures, public opinion, economic and political variables. They are not illegitimate: science and technology are human activities, not in a void.
+\item \key{Map of actors}: first step of an analysis; people with a role and a position, hence expectations and norms. Here four positions at Thiokol (seal engineer, vice-presidents for engineering and for booster programmes, senior vice-president for operations) and two at Marshall (booster project manager, deputy director of science and engineering). Positions matter, not names. Investigated by the \key{Rogers Commission} (with Feynman).
+\item \key{Chain}: the action of $R_1$ becomes context of $R_2$. The \key{order matters}: the position had changed \emph{before} the written request. The more formal a process, the more documented the proof it needs; a teleconference leaves nothing, so whoever goes backwards must find the written permission itself. $R_1$ rests on \key{later testimony}, $R_2$ on a \key{contemporaneous document}.
+\item \key{What changed}: no new technical data (thermometers and instructions were not found wrong). The uncertainty was reduced by something else: roles, and the social representation of \key{risks}, in the plural (safety, reputational, economic, political, geopolitical: the space race). A \emph{hypothesis} on a variable to investigate, not the motive.
+\item \key{Definition of the situation}: who knew only ``pause, discussion, positive recommendation'' did not know that a controversy existed: another situation entirely. So set the \key{point of view} first: what could be seen from there? No god's-eye view. A possible recommendation: make each step transparent to everybody involved.
+\end{itemize}
+\paragraph{Evidence.} Documents first (official reports of meetings), then interviews: different solidity, to be combined. Accuracy is not style, and the analyst must also know \key{what is not known} (Socratic principle). If a document is destroyed on one side, look for it on the other.
+\begin{ctab}{Q{0.24}Q{0.38}Q{0.33}}
+\textbf{Evidence} & \textbf{What it can establish} & \textbf{Limit}\\\midrule\endhead
+Oral exchange (teleconference) & what was said, according to the participants & nothing remains at its end\\
+Interview, hearing & what each actor knew, the atmosphere & later, from one position\\
+Internal report & official version of a meeting & only what was written down\\
+Signed document & the exact position at that moment & not how it was reached\\
+Confirmation of a fax & that the exchange took place, like a certificate & not the content by itself\\
+\end{ctab}
+\paragraph{Opening the black box} (the internal discussion).
+\begin{itemize}
+\item \key{Structure of the organisation}: in a \emph{horizontal} one issues are heard on their merit; in a \emph{pyramid} a message crosses so many levels that it is more likely lost than delivered, or the sender gives up. Both have advantages and limits.
+\item \key{Agency}: possibility of actively affecting the structure through one's behaviour. Near collapse people censor themselves: doing something seems the same as doing nothing.
+\item \key{Codified / non-codified norms}: written permissions and procedures (also how the organisation wants to be seen) / pressures, vertical culture, managers against technicians. The second are reached only by interviews.
+\item \key{Prove, do not label}: ``wrong culture'', ``toxic atmosphere'' are ex-post prejudices until proved. Three dimensions of engineering advice: \key{roles} (who can assess, recommend, ask?), \key{information} (which objection reaches which decision-maker?), \key{influence} (how does an assessment enter the recommendation?).
+\end{itemize}
+\ext{The two records alone do not show that senior roles pressured junior ones: a conjecture until testimonies prove it. The commission gathered them and concluded (report, ch.~V) that Thiokol's management reversed its position at the urging of Marshall, contrary to its engineers, to accommodate a major customer.}
+
+\section{Culture, deviation, trust}
+\subsection{Deviation and patterns}
+\key{Culture}: stratification of elements meaningful for a group. Single episodes are not enough: past decisions are \key{strata of practices}, a proxy of internal culture and leadership. Without these data, the role of pressures or stereotypes stays a conjecture.
+\key{Procedure}: (1) list of past events; (2) detection of anomalies; (3) description and analysis of each; (4) interpretation; (5) recognition of patterns; (6) analysis of the incident in this light.
+\key{Deviation}: any shift from a codified norm of behaviour. Repeated, it becomes a \key{pattern}, then a \key{routine}, although the official procedure says otherwise. Micro-events are then no longer noise but possible symptoms.
+\begin{itemize}
+\item \key{Generic example} (not what happened in Challenger): codified, data-driven process A, B, then decision C; deviant process: C is already taken, and A and B are adjusted to it. \key{Goals and means are switched}: even a good practice (``put it in writing'') may become a cover. A reading that needs evidence.
+\item \key{Trust in the supplier}: who created the component knows it best; its yes or no is followed, by \key{epistemic asymmetry}.
+\item \key{Deviation exists}, sociology has always known it: the task is to interpret and \key{prove it in the specific incident}.
+\end{itemize}
+\cfig[0.7]{images/chapter_SE/deviation_pattern.png}{A deviant process, and how a deviation becomes a routine.}
+
+\subsection{Trust and expert systems}
+Probably the most important sociological concept for social engineering. Societies are \key{complex} (many interacting variables, no simple cause and effect) and \key{complicated} (defining the situation costs much energy).
+\begin{itemize}
+\item \key{Condition for acting}: acting is choosing and giving up alternatives (Kierkegaard); without trust we would be paralysed (career, doctor, car, online purchase: less knowledge than NASA had in 1986).
+\item \key{Expertise}: special, profound knowledge in a field, a scarce resource by default, which most people cannot even understand.
+\item \key{Expert systems are trusted by default}: in a lecture room we take for granted statics, materials, electrical and air systems, connection. Trust rests on the past (ours and of those before us) and on a probability mostly on ``yes''.
+\item \key{Attacks on trust}: stealing is ordinary crime; a \key{terroristic} attack wants to erode trust in an expert system (false bomb alarms to schools; aviation, transport, banks). The difference is the \key{magnitude of the social impact}.
+\item \key{Final good}: the glue that holds together people, technologies, routines, well-being. Hence severe sentences for financial fraud (it hits trust, not only the victims), and the gravity of attacks on schools. Protecting the possibility of trusting without knowing is a \key{social mission} of engineers.
+\end{itemize}
+
+\section{Influence: Cialdini's seven principles}
+Patterns shared by almost all human beings, studied in psychology, consumer behaviour, diplomacy, marketing. \key{Not a checklist of attacks}: they help to explain why a request was accepted, not whether it was legitimate.
+\begin{ctab}{Q{0.16}Q{0.24}Q{0.29}Q{0.26}}
+\textbf{Principle} & \textbf{Mechanism} & \textbf{Example or experiment} & \textbf{In an attack}\\\midrule\endhead
+\key{Reciprocity} & obligation to repay; norm of every culture, without contract or force & a classmate helped you, then asks to swap presentation slots & a favour or secret as pressure: ``I kept that secret, now I need your help''\\
+\key{Commitment, consistency} & act coherently with what was said, done, accepted & who organises the submission is given another coordination task & small favours over a long period make a large request coherent\\
+\key{Social proof} & follow the choices of \key{relevant others} (selected, dynamic, even a stranger) & New York, people looking up at a sixth-floor window: with 1 observer about 4\% of the passers-by stop, with 15 about 40\% & a colleague or senior person who has already complied\\
+\key{Authority} & defer to those taken as knowledgeable or entitled & same request, different compliance according to dress, environment, presentation & the highest plausible role, with its \key{symbols}\\
+\key{Liking} & agree with people we like, for mundane reasons & same birthday as a stranger: more than 6 in 10 agree to review an 8-page essay, far fewer in the control group & friendly contact on a hobby, later a link to ``confirm the account''\\
+\key{Unity} & openness to those who share our \key{identity} (family, town, tribe, cause) & Manchester United fans help an injured person with their shirt; fans of football in general help also rival shirts & a new account ``of your team'' asks for the participant list\\
+\key{Scarcity} & more value to what is rare, dwindling, hard to obtain & same cookies, more desirable from the jar with 2 than with 10 & ``last places'' of a funded event, identity documents before the expiry\\
+\end{ctab}
+\begin{itemize}
+\item \key{Reciprocity}: ask what the earlier favour contributes to the new request; help received is not permission for a riskier action.
+\item \key{Social proof} is a rational shortcut (choices carry information) but may be biased or dangerous (panic). Ask not whether it existed in general, but \key{which relationship} played the role, with which evidence.
+\item \key{Authority} is a property of the relationship between person, claimed role and context, not of the person: which role is invoked, which signals support it, does the request belong to it?
+\item \key{Liking and unity} overlap but differ: one can like without being a group, and belong without liking each member. Liking brings biological and psychological rewards (shared passions, a quick reply); a small shared trait is enough.
+\item \key{Unity} works at different \key{scales} (rival fans who ask to stop a derby after an injury, club players in the national team, two Formula One drivers of one team) and has two faces: it gathers the similar and makes the different suspicious. Organisations build it (team-building, welfare, a hotel before a match): what counts is also that those who decide \emph{believe} it works.
+\item \key{Scarcity} can be symbolic (attention, the typing dots of a chat) and is linked to a past in which scarcity was danger. It shortens the \key{time to check}: is the opportunity really disappearing, and is the request legitimate? Two separate questions. Time is the first missing resource, routine the second (requests confirmed on autopilot); experience does not protect, senior people become negligent. In Case A: speed, secrecy, probably no procedure for such a strange request.
+\end{itemize}
+
+\section{The retail incident: missing information}
+A large retailer, only from \key{public sources} (company communications, evidence to a parliamentary committee): the position in which many investigations begin. The difficulty is what is missing.
+\cfig[0.72]{images/chapter_SE/retail_timeline.png}{Timeline: what was public, and what emerged only later.}
+The chair later describes \key{impersonation}, with a \key{third party} in the point of entry (role unclear). A company report says that \key{warehouse systems were disconnected} in response to the attack, and links the pause of online orders to it; shops continued with manual processes, services were reactivated slowly, refunds were immediate.
+\begin{itemize}
+\item \key{Blank board}: accept that little can be said, do not fill it with guesses. First ally: the \key{timeline} (date, description, sources, what is missing), including the \key{target's own actions}: each communication is both an action and a source.
+\item Days 1 and 3 are an \key{ex-post reconstruction}: what did anyone know on Day 1? Ask when, by whom and how the incident was discovered, with documents and logs. Six days before the publication are not a record: many incidents are discovered after months or years.
+\item \key{Levels of secrecy}: details not public were reported to the authorities. Not public is \key{not missing}.
+\item \key{Filling $R_i$}: $q_i$ unspecified in public (the original exchange would show request and addressee); $C_i$ impersonation is known, not what the recipient saw or heard; $a_i$ entry is reported, not the individual action. Write down the gaps and prepare for different scenarios.
+\item What an actor is likely to know depends on \key{role and position}, not on personal traits; roles also suggest who is under pressure, or has an interest in omitting or downplaying.
+\end{itemize}
+\paragraph{A claimed identity: three dimensions.}
+\begin{ctab}{Q{0.16}Q{0.2}Q{0.31}Q{0.28}}
+\textbf{Dimension} & \textbf{Kind} & \textbf{Question} & \textbf{How to check}\\\midrule\endhead
+\key{Position and role} & social network & which position, and what does it normally request? & the real person denies; traces left by the position\\
+\key{Authority} & psychological, psychosocial & did the recipient give weight to expertise or standing? & the recipient's account; the position chosen\\
+\key{Authorisation} & social, political, economic power & which mandate covers \emph{this} request? & perimeter of the authority\\
+\end{ctab}
+$\mathit{prop}\not\Rightarrow\mathit{Authorised}(q)$: that the person named really made request $q$ ($\mathit{prop}$) does not imply that $q$ falls within the mandate. The \key{perimeter of authority} is like the domain of a function: where is ``I can do these things'' defined?
+\key{Who knew what}: an organisation is not a single body; asymmetry is everywhere in it (a researcher needs the legal office for minors and privacy). Ask who should have known what, who could check, how. It is not a judgement.
+\paragraph{Why did the service stop?} Accepting an order \emph{depends on} fulfilling it (locate, pick, dispatch), which depends on warehouse work and systems: one small element can stop everything. Two explanations, possibly both: \key{disruption before containment} (a failure caused by the attack) or \key{during containment} (a system taken offline for protection). The difference counts for \key{legal, economic, reputational} consequences (an order is a contract); engineers may be consultants of a court.
+\paragraph{What can be said.} \key{Entry}: impersonation reported, request and response open. \key{Impact}: pause linked to a protective disconnection. \key{To seek}: original exchange and action record; order and system records to date an earlier failure. Never mix \key{what the actors said}, \key{what the evidence supports}, \key{what the analyst thinks} fills the gaps.
+
+\section{A taxonomy of social engineering attacks}
+A classification by one or more criteria; none is indisputable (Krombholz et al., 2015; Mouton et al., 2014; Syafitri et al., 2022). Three criteria: \key{channel}, \key{target}, \key{technique}; real attacks combine several.
+\cfig[0.68]{images/chapter_SE/attack_taxonomy.png}{The three criteria, applied to Case A.}
+\begin{ctab}{Q{0.11}Q{0.25}Q{0.59}}
+\textbf{Criterion} & \textbf{Label} & \textbf{Meaning}\\\midrule\endhead
+Channel & \key{In person} & conversation under a pretext, tailgating, physical bait\\
+ & \key{At a distance} & e-mail, chat; SMS (\key{smishing}); voice (\key{vishing}); QR code (\key{quishing}); fake website or app\\\midrule
+Target & \key{Phishing} & umbrella term: a message or interface posing as a trusted source seeks disclosure or another action; broad distribution\\
+ & \key{Spear phishing} & tailored to a selected person or group\\
+ & \key{Whaling} & spear phishing at senior or high-profile roles (Case A)\\\midrule
+Technique & \key{Impersonation} & claims someone else's identity or affiliation; \emph{AI-assisted}: synthetic voice, images, video\\
+ & \key{Pretexting} & an invented situation gives an apparently legitimate reason\\
+ & \key{Baiting} & enticing object or offer\\
+ & \key{Quid pro quo} & a benefit in exchange for information, access, action (the volunteer maintainer of a free software, helped for two years, then betrayed with malicious code)\\
+ & \key{Reverse social engineering} & the \emph{target} asks for help from an apparently legitimate source: the attacker creates the conditions and waits\\
+ & \key{Tailgating} & follows an authorised person into a controlled area\\\midrule
+Messages, permissions & \key{Business e-mail compromise} & fraudulent e-mail that appears to come from a trusted contact and asks for an action, such as a payment\\
+ & \key{Thread hijacking} & fraudulent message inserted in an existing conversation\\
+ & \key{MFA fatigue} & repeated authentication prompts until the person approves one\\
+ & \key{Consent phishing} & asks permission for an app to access data or services\\\midrule
+Boundary & \key{Scareware} & false security warning that pushes to an unsafe action\\
+ & \key{Shoulder surfing} & observing a screen or an input\\
+ & \key{Dumpster diving} & information from discarded material (born before the digital era; an emptied recycle bin does not erase the file)\\
+ & \key{Watering hole} & compromise of a site that a group already visits; whether someone was induced to act is a separate question\\
+\end{ctab}
+\key{Boundary}: is there evidence of human involvement? \key{A label is a conclusion} and needs its own evidence: in the retail case \emph{impersonation} is supported by testimony; \emph{vishing} would need evidence of phishing by voice, \emph{whaling} of a targeted senior person.
+
+\section{The method in five steps}
+\begin{enumerate}
+\item Identify the \key{requests} and the records they generate.
+\item For each record, reconstruct the \key{context available to the recipient} at the time.
+\item Identify the \key{positions, roles, expectations} that give the request its weight.
+\item Check what is \key{supported by evidence} and what is conjecture.
+\item Make the \key{limits} visible: which information would be needed to go further?
+\end{enumerate}
+
+\section{Key distinctions}
+\begin{ctab}{Q{0.34}Q{0.62}}
+\textbf{Pair} & \textbf{Difference}\\\midrule\endhead
+Status / role / authority & rank / expected behaviour / tendency to defer\\
+Claimed / actual / attributed & presented / established afterwards / understood by the recipient\\
+Empirical / normative expectation & what others do / what others think ought to be done\\
+Norm / observed behaviour & prescription / fact, which neither proves nor disproves it\\
+Recipient's / analyst's definition & what was knowable then / what is known now\\
+Reported event / explanation & sequence / connection that needs support\\
+Channel authenticity / request legitimacy & is the source genuine? / may it ask for this?\\
+Evidence / proposition & the file that represents a claim / the claim\\
+Instruction / executed transfer & what was asked / $T(m,d)$, from the proof\\
+Asymmetry / dominance & advantage of knowledge / its use to change behaviour\\
+Purpose / intention / outcome & stated / of the person, to be proven / what happened\\
+Codified / non-codified norms & written procedures / pressures, habits, culture\\
+Deviation / pattern / routine & one shift from a codified norm / it keeps happening / it is how things are done\\
+Authority / authorisation & weight given to a person / mandate for this request\\
+Missing / not public & nobody has it / held by authorities or reserved\\
+Disruption before / during containment & failure caused by the attack / effect of the protection\\
+Phishing / spear phishing / whaling & broad / selected target / senior target\\
+Ordinary / terroristic attack & to steal / to erode trust in an expert system\\
+\end{ctab}
+\endgroup

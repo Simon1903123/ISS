@@ -14,7 +14,7 @@ The aim is a better interpretation of an incident than the ones produced by ster
 \end{nota}
 
 \begin{nota}{A method for the reader}
-	The chapter follows the order in which the concepts are needed. It starts from the request and from the notion of context. It then introduces the concepts of status, role and authority, the notions of expectation and social norm, and the idea of the definition of the situation. These concepts are organised in a formal record and in a method for reconstructing an incident, which is applied to two cases. The chapter continues with three constants of social engineering, the role of recordings as evidence and the problems raised by contested evidence, and then returns to the first case with these tools. It ends with the communication of an analysis in progress and with the principles of influence that explain why some requests are accepted more easily than others.
+	The chapter follows the order in which the concepts are needed. It starts from the request and from the notion of context. It then introduces the concepts of status, role and authority, the notions of expectation and social norm, and the idea of the definition of the situation. These concepts are organised in a formal record and in a method for reconstructing an incident, which is applied to two cases. The chapter continues with three constants of social engineering, the role of recordings as evidence and the problems raised by contested evidence, and then returns to the first case with these tools. After the communication of an analysis in progress, a case outside cybersecurity, the Challenger launch decision, brings organisational culture, deviation and trust into the analysis. The principles of influence then explain why some requests are accepted more easily than others. The chapter closes with a retail incident investigated with missing information, and with a taxonomy of social engineering attacks.
 
 	Each concept is introduced through an example from everyday university life before it is applied to a security case. The aim is not to memorise labels, but to be able to recognise each concept in a new situation and to use it to make an explanation more precise.
 \end{nota}
@@ -361,7 +361,7 @@ The company's statement that its systems and funds were unaffected is accurate a
 \section{Three constants of social engineering}
 Lists of attacks change quickly, while principles change more slowly. For this reason, the chapter relies on three principles that Hatfield (2018) identifies as constant across the social engineering attacks known to him. They are sociological and philosophical rather than technical, and they can be applied to an incident whatever its channel (Table~\ref{tab:se-constants}).
 
-\subsection{Epistemic asymmetry}
+\subsection{Epistemic asymmetry}\label{sec:se-asymmetry}
 The word \emph{episteme} comes from ancient Greek and means knowledge; \emph{epistemic} refers to the way we produce, share and deem knowledge reliable. Epistemic asymmetry occurs when one person or group enjoys a significant advantage of knowledge over another within a specific domain to which that knowledge applies (Hatfield, 2018). Asymmetry is always relative to a domain: an attacker may know how a pretext is built, while the recipient may know the organisation far better.
 
 \begin{nota}{Example}
@@ -380,7 +380,7 @@ In social engineering, the attacker holds a significant advantage over the victi
 
 The source of a message and the truth or legitimacy of its content are two different things, and an analysis must not confuse them.
 
-\subsection{Technocratic dominance}
+\subsection{Technocratic dominance}\label{sec:se-dominance}
 Foucault's analysis of the link between knowledge and power (the phrase ``knowledge is power'' goes back to Francis Bacon) is a useful starting point, provided that power is distinguished as potential or actual. Potential power is power one could use but decides not to use. Epistemic asymmetry describes a situation, and it can exist without anyone exploiting it. Technocratic dominance occurs when the holder of technical knowledge uses it to change the behaviour of others, reducing their power or authority within the affected domain (Hatfield, 2018).
 
 \begin{nota}{Example}
@@ -502,7 +502,7 @@ A recording must support two different claims: who spoke, and what request they 
 
 In Case A, the inquiry into the source and the inquiry into the request must be kept apart. A legitimate request can come through an inappropriate channel, and a fake source can produce a true request (Figure~\ref{fig:se-source-request}).
 
-\subsection{Attribution and mandate}
+\subsection{Attribution and mandate}\label{sec:se-mandate}
 The starting hypothesis is that the lawyer made the request, and the next question is whether the request falls within the lawyer's \emph{mandate}, i.e., the scope of what the role is entitled to request. One should not take for granted that, because a source is genuine, its content is also appropriate. In the reports on transport accidents studied through the NTSB method, the actors involved are, in the vast majority of cases, genuine. The problematic cases arise when someone makes requests that go beyond the mandate attached to their role.
 
 This step is boring, but it is necessary. If one does not examine every detail, a variable becomes a constant and is no longer disputed: an association that seemed a necessary premise becomes an unexamined assumption.
@@ -579,6 +579,256 @@ The investigators kept their focus. They distinguished what was already known fr
 
 Refusals to answer need the same care. If someone refuses to answer, they should not be treated as a partner in the incident or as a suspect without proof. If the mandate allows the question to be asked, the law may provide a way to obtain a reply; if not, one cannot draw inferences from silence. Nor should one attach prejudices about whether someone answers, is literate or seems nervous, because one does not know how they react in the situation.
 
+\section[The Challenger case]{The Challenger case: engineering advice and the launch decision}\label{sec:se-challenger}
+The cases examined so far are cybersecurity incidents. This section changes both the scale and the context of the inquiry. On 28 January 1986 the Space Shuttle Challenger was lost about seventy seconds after lift-off. It was the first of the two main tragedies of the Space Shuttle programme; the second, the loss of Columbia, came almost twenty years later. The Challenger disaster is not a cybersecurity incident, and there is no evidence of a social engineering attack in it. Yet the decision-making process that led to the launch is a fruitful field of lessons for anyone who analyses cybersecurity incidents.
+
+Sociologically, the disaster can be read as an organisational, cultural and communication problem related to a technical failure. Technology is always present in the analysis; the sociological reading adds further layers over it. The analysis here does not concern the technical causes of the explosion, but the chain of decisions, and of changes in decisions, that turned a red signal into a green one. The case is discussed with respect for the victims and their families, and without blaming the people involved.
+
+\begin{casehistory}{Challenger (launch decision, 1986)}
+	The solid rocket boosters of the Space Shuttle were built from several segments, and the joints between them were sealed by O-rings. The seals were deemed safe only within a window of temperatures, and the temperatures measured on the nights before the launch were low. Thiokol, the company that supplied the boosters, recommended an O-ring temperature of at least $53^{\circ}$F, about 11--12$^{\circ}$C, at launch. During a teleconference, the manager of the Solid Rocket Booster Project at NASA's Marshall Space Flight Center asked Thiokol for a launch recommendation, and Thiokol's vice-president for space booster programmes replied that Thiokol could not recommend launch on that engineering basis. Thiokol asked for a pause and reviewed its position internally: the management review changed the position, while the booster seal engineer and another engineer continued to oppose the launch. When the teleconference resumed, Thiokol presented a favourable oral recommendation. The deputy director of science and engineering at Marshall then asked for the recommendation in writing, and Thiokol signed a written recommendation to launch, which was sent to the Kennedy and Marshall centres. The launch had already been rescheduled several times. After the accident, a presidential commission investigated it, and four senior NASA officials testified that they had not known of Thiokol's objections before the launch.
+\end{casehistory}
+
+\subsection{From a technical concern to a decision}
+The technical concern is simple to state. The boosters were not a single solid element: they were built from several parts joined together, and the joints had to be sealed to resist forces, accelerations and temperatures. The problem came with low temperature, because there was a window of temperatures within which the boosters could be deemed safe and operative. This is the core of the problem, and it is a technical one.
+
+But when a situation is uncertain, and different elements come together and contrast one another, the question is no longer technical: it becomes a decision-making process. Such processes are not certain. They rely on organisational cultures and on internal and external pressures, such as the principles of influence described later in this chapter (Section~\ref{sec:se-influence}). They also depend on the public, on public opinion and on the media, and on economic and political variables.
+
+This is not a judgement. Economic and political variables are not illegitimate in such a process, because science and technology do not exist in a void. They are human activities, and humans are social and political by design: we evolved precisely because we built political and social relationships and contexts, which existed long before modern science did.
+
+In the Challenger case, the question was whether the O-ring seals would resist the low temperatures measured over the days before the launch. The launch had already been rescheduled a few times before 28 January, and this was already a pressure. It concerned not only public opinion and the reputation of the institutions, but also the work of unloading and reloading, going back and redoing procedures. A great deal was at stake. At the end of the day there was an uncertain situation, an issue with low temperature, and a decision waiting to be taken by somebody.
+
+\subsection{A map of actors}
+Moving back to cybersecurity incidents, the first step of an analysis is to reconstruct a map of the participants. In sociology this is called a \emph{map of actors}. As in Goffman, actors are people with a role and a position, and therefore with expectations and norms attached to them.
+
+In the Challenger case the map includes four positions at Thiokol, the supplier of the boosters (the booster seal engineer, the vice-president for engineering, the vice-president for space booster programmes and the senior vice-president for operations), and two positions at NASA's Marshall Space Flight Center (the manager of the Solid Rocket Booster Project and the deputy director of science and engineering). The names do not matter for the analysis, even though they are public: what matters is the positions. The accident was investigated by a presidential commission, the Rogers Commission, of which the physicist Richard Feynman was a member, and its report is publicly available (Presidential Commission on the Space Shuttle Challenger Accident, 1986).
+
+\subsection{Two records in the same sequence}
+The initial position can be called $T_0$: no clearance for the launch, because the temperatures were below the minimum that Thiokol had indicated. NASA, the public institution responsible for the programme, then asked its supplier for a recommendation.
+
+\begin{nota}{Example}
+	A company runs a large IT transformation programme. Along the way, a technical component is found to be outside its safety range, and someone asks a partner in the programme for a safety check: should we stop, or go on? The question has the same structure as the one asked before the Challenger launch.
+\end{nota}
+
+This is the first action to trace with the method adopted in this chapter, adapted from the NTSB method. It produces a first record:
+\[
+R_1 = (q_1,\ C_1,\ a_1)
+\]
+\begin{description}
+	\item[$q_1$.] NASA-Boosters asks Thiokol for a launch recommendation.
+	\item[$C_1$.] The technical presentation and the recommendation against launching below the stated O-ring temperature: the low temperatures of the previous nights and the operational window of the seals.
+	\item[$a_1$.] Thiokol cannot recommend launch on that engineering basis.
+\end{description}
+
+The action can also be described as double: Thiokol opens an internal discussion, and NASA waits. The internal discussion put engineers and technicians in controversy with managers. In the end the managers, who were responsible for the decision, decided to take the risk. They did not have a tragedy in mind, and the analysis does not judge their decision morally: it remains evaluative and rational. What it records is that those in charge changed the recommendation, and that the new recommendation was first given orally in the teleconference.
+
+A second record follows:
+\[
+R_2 = (q_2,\ C_2,\ a_2)
+\]
+\begin{description}
+	\item[$q_2$.] NASA-Engineering asks for the recommendation in writing.
+	\item[$C_2$.] The internal review is completed, and a favourable oral recommendation has already been presented.
+	\item[$a_2$.] Thiokol signs the written recommendation to launch.
+\end{description}
+
+Part of the action of the previous phase becomes the context of the next one. This is why the sequence is a chain: everything is connected and adds elements to the context. The order matters. The recommendation had already changed before NASA asked for a written copy, so the written request concerns a position that was already favourable. An oral okay was not enough, because the more formal a process is, the more solid, written and documented proof it requires. A teleconference is an oral exchange: people hear what is said, but nothing remains at its end. The written permission is therefore not the same thing as the teleconference, and whoever reconstructs the sequence backwards has to find proof of the written permission itself.
+
+The two records (Figure~\ref{fig:se-challenger-records}) also rest on different sources. $R_1$ is reconstructed from later testimony, while $R_2$ rests on a contemporaneous document, the signed recommendation. Comparing the two records, the request changes (a recommendation, then a written copy) and so does the response (cannot recommend launch, then a signed favourable recommendation). The change in recommendation still requires an explanation.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter_SE/challenger_records.png}
+	\caption{The two records of the Challenger case and the internal review between them}
+	\label{fig:se-challenger-records}
+\end{figure}
+
+\subsection{What changed, and what did not}
+The change was not due to new technical information. Nobody discovered that the thermometer measuring the temperature over the previous nights was unreliable, and nobody found that the technical instructions setting the window of safe operating temperatures were wrong. The change must therefore have occurred at a different level. The uncertainty was reduced by a decision driven by something else: organisational roles, and the social representation of the risks involved.
+
+The word \emph{risks} is in the plural on purpose. There are operational and safety risks, but also reputational, economic, political, social and geopolitical risks. The race to space was born during the Cold War, and although in 1986 the Cold War was coming to an end (the Berlin Wall fell three years later), one may formulate a hypothesis: what would happen to a country's international reputation as the leader of the space race if it could not even send the shuttle into orbit, kept rescheduling the launch, and could not provide boosters that worked at low temperatures? This is a hypothesis, not the truth, and not a claim about the motive. It is a variable whose role has to be investigated, rather than assumed or ignored.
+
+The case shows that technical knowledge does not cover all the variables involved in technical decisions. A technical education prepares one to assess the seals; it does not by itself explain why an assessment changed.
+
+\subsection{Documents, interviews and missing evidence}
+To investigate these elements, technical data are not sufficient, and neither are job titles. The commission analysed documents and reports produced after meetings. After every official meeting at the institutional level, whether in a company, a university or a non-governmental organisation, there should be a report, and the analysis starts from these documents because they are official. When documents are missing or insufficient, the people who took part in the meetings are interviewed. A report and an interview are not equivalent: they have different levels of reliability, solidity and accuracy, and they have to be combined (Table~\ref{tab:se-solidity}). This is why the work is called an investigation. There are no certainties; one gathers enough clues to make one's explanation more solid than any alternative, and one may go back and revise it.
+
+Accuracy is not a matter of style. Without it, the analysis of a social engineering attack is worth nothing, and nothing in it should remain at an abstract level. The analyst must also know what is not known: not everything, but everything that is unknown, missing or out of reach. It is a kind of Socratic principle applied to social engineering analysis.
+
+\begin{nota}{Example}
+	An analyst should be able to sing the reconstruction like a pop star, or better like a metal band, with all the energy available, including the parts that are still missing and that the analyst does not hold.
+\end{nota}
+
+A hypothesis about the missing evidence shows how this works. Between the favourable oral recommendation and the start of the launch procedure, the written recommendation probably travelled by fax, the means of communication used before email became widespread. A fax machine scanned one or more sheets of paper, sent them over a telephone line, and the receiving machine decoded the signal and printed the same content. If a document of this kind may be the link between what the analyst has and what is missing, the analyst has to go and look for it, or for its printed copy.
+
+Suppose the document had been destroyed. In some incidents an actor may decide to destroy evidence. If evidence is destroyed on the recipient's side, it can be sought on the sender's side. In the case of a fax, the sender kept a copy of the original and a confirmation that the transmission had ended without errors. Such a confirmation works like a certificate, comparable to today's cryptographic certificates: it testifies to the exchange even when the evidence has been destroyed.
+
+\begin{table}[htbp]
+	\centering
+	\small
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth} >{\raggedright\arraybackslash}p{0.38\textwidth} >{\raggedright\arraybackslash}p{0.32\textwidth}@{}}
+		\arrayrulecolor{black!70}\hline
+		\textbf{Evidence} & \textbf{What it can establish} & \textbf{Its limit} \\
+		\arrayrulecolor{black!20}\hline
+		Oral exchange (teleconference) & What was said, according to those who took part & Nothing remains at its end \\
+		\hline
+		Interview or hearing & What each actor knew, and the atmosphere of the meeting & A later account, seen from one position \\
+		\hline
+		Internal report & The official version of a meeting & Only what was officially written down \\
+		\hline
+		Signed document & The exact position taken, at that moment & It does not say how the decision was reached \\
+		\hline
+		Confirmation of a fax & That the exchange took place, even if the document was destroyed & It does not show the content by itself \\
+		\arrayrulecolor{black!70}\hline
+	\end{tabular}
+	\caption{Different pieces of evidence have different solidity.}
+	\label{tab:se-solidity}
+\end{table}
+
+\subsection{Opening the black box}
+The two records redraw the decision path, but the internal discussion remains a black box. For a sociological analysis of social engineering this is the crucial part, because it is imbued with organisational cultures, written and unwritten norms, and procedures. One element that helps to open it is the way an organisation is structured.
+
+\begin{nota}{Example}
+	Consider a technology provider organised horizontally, with few differences between roles. One may expect it to listen to issues and recommendations on their merit rather than according to the role of whoever raises them: everyone can reach everyone else, including the chief executive or the founders when they still hold operational roles. In a pyramid, a message must pass through an office leader, a group leader, a section leader, an area leader, a business unit leader and some vice-presidents before reaching the chief executive or the founder. The sender may give up; and if they do not, there are so many turning points where the information can be lost that it is more likely to be lost than to reach the top. The sender tried, but the message died before reaching its recipient (Figure~\ref{fig:se-organisation}).
+\end{nota}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter_SE/organisation_structures.png}
+	\caption{How a warning reaches the top in a pyramid and in a horizontal organisation}
+	\label{fig:se-organisation}
+\end{figure}
+
+It would be naive to conclude that every organisation should be horizontal: both structures have advantages and limits. But the structure gives the analyst concrete questions. What was the role of the technicians? How was the company organised? Did its members have agency? \emph{Agency} is the possibility of actively affecting the structure of an organisation through one's behaviour. When an organisation is close to collapse, people censor themselves and stop trying, because they believe, often on the basis of a track record, that doing something is the same as doing nothing: nothing moves, nothing changes, and the impact of their actions cannot be seen. Understanding how an organisation works helps to detect whether an internal discussion followed a rigid method of interaction or a more open one, in which people felt free to speak.
+
+\subsection{Point of view and the definition of the situation}
+A commission of inquiry has investigative powers, but its main tool, like that of any investigator or consultant, is the interview. In different hearings new details emerge, and not all actors turn out to have had the same amount of information. This is a matter of information theory as much as of sociology.
+
+For this reason one variable must be set before using the formal tools: the point of view from which the event is traced. Following one perspective, the analyst must establish what evidence could have been seen from that perspective. An investigation does not adopt the point of view of a universal observer; the analyst cannot take a god's-eye view. Otherwise the analysis mixes up who should or could have known what, and loses the premises of a rational explanation.
+
+The commission's report shows why this matters. Some actors testified that they had not known a relevant piece of information, namely that the supplier's first recommendation had been not to launch. Whether this happened by design or not, the process allowed a piece of information not to be transparent to everybody involved, and this changed the definition of the situation. A situation in which there was a negative recommendation, a controversy about uncertain measurements, a pause and then a positive recommendation is completely different from one in which there was only a pause, a discussion and a positive recommendation. Those who know only the second version are unaware that a controversy ever existed. This is not a small difference: it changes the definition of the situation (Section~\ref{sec:se-definition-situation}) entirely, as shown in Figure~\ref{fig:se-challenger-definitions}.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.9\linewidth]{images/chapter_SE/challenger_definitions.png}
+	\caption{The same decision, defined with or without the initial objection}
+	\label{fig:se-challenger-definitions}
+\end{figure}
+
+The last part of a final report concerns recommendations for avoiding similar incidents. Speaking generally, one such recommendation could concern the way information circulates among the players in a process, so that every step is transparent to everybody involved. The purpose of the analysis is not to blame, but to learn what the process allowed.
+
+\subsection{Exercise on the Challenger case}
+Two questions help to apply these tools. First, as a member of the commission investigating the decision-making process, which communication would one examine to explain how the objection failed to reach senior review? The answer should identify one or more pieces of evidence that would explain precisely why some officials stated that they had not known about the initial negative recommendation. Second, how solid would such evidence be? A fax, an internal report written after a meeting, and a call or an oral statement have different degrees of solidity, and the answer should say what each could establish.
+
+\subsection{Proving rather than labelling}
+Re-analysing events of this kind invites ex-post prejudices: it was a wrong culture, a toxic atmosphere, unequipped people in the main roles. These statements are not necessarily false, but whatever is stated in an analytical report has to be proved.
+
+A good way to proceed, after mapping the interactions among the players and their organisations, is to ask what a person within this network could have learned by living and participating in it. Written permissions and codified procedures are eloquent documents, but about one part of the organisation: its formal procedures, and the way it would like to be perceived inside and outside. This is the distinction between codified and non-codified norms. The written part of the events corresponds to the codified norms; pressures, a vertical culture and a controversy between managers and technicians are not codified. A large literature has studied this case, on risk management in companies and on the social perception of risk and uncertainty, and one may add the way people with different backgrounds interact or conflict in a highly technical and multicultural organisation. The only way to reach these elements is, as the commission did, to interview each person involved about what happened and about the atmosphere in which it happened.
+
+Engineering advice within an organisation can therefore be examined along three dimensions:
+\begin{itemize}
+	\item \textbf{Roles}: who can assess, recommend or ask for clarification?
+	\item \textbf{Information}: which objection reaches which decision-maker?
+	\item \textbf{Influence}: how does an assessment enter the recommendation?
+\end{itemize}
+These lead to further questions about pressures, organisational practices and the conditions under which people speak up.
+
+\section{Culture, deviation and patterns}\label{sec:se-deviation}
+\subsection{The past as strata of practices}
+Interviews about a single event are not enough, because something is still missing: the past. Culture is the stratification of elements that are meaningful for a group, an organisation, a people or a tribe. Addressing only single episodes is different from digging into the strata of decision-making practices, which are a proxy of an organisation's internal culture and of its leadership.
+
+The Challenger launch was not the first launch in the history of the Space Shuttle programme, and there was a track record of past launches. The analyst can ask what can be learned from these records, and how the culture of decision-making stratified within the organisation. The answer is a symptom of the processes and practices at work when difficult and uncertain decisions have to be made. Without these data, the idea that pressures, stereotypes separating technicians and managers, or economic, reputational and political constraints played a role remains a conjecture, unless a data-driven context compatible with these plausible symptoms can be provided.
+
+\subsection{From past events to patterns of deviation}
+The analysis of the past can be formalised as a sequence:
+\begin{enumerate}
+	\item a list of past events, such as past launches;
+	\item the detection of anomalies;
+	\item the description and analysis of each anomaly;
+	\item its interpretation;
+	\item the recognition of patterns;
+	\item the analysis of the incident in the light of this past evidence.
+\end{enumerate}
+The first steps amount to a review of the history of the organisation's past decisions, which shows whether there is a pattern of deviation. When the analysis of an accident begins, the analyst starts blank; then the environment is analysed and understood, and the analysis moves to the history of possible, plausible anomalies.
+
+In sociology, \emph{deviation} is any shift from a codified norm of behaviour. A deviation that keeps happening becomes a pattern, and then a routine, even though the official procedure says something else (Figure~\ref{fig:se-deviation}).
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter_SE/deviation_pattern.png}
+	\caption{A deviant decision process, and how a deviation becomes a routine}
+	\label{fig:se-deviation}
+\end{figure}
+
+Once a pattern has been detected, the analyst looks at the case with different eyes. Small elements, micro-events, are no longer chaos or noise: they may be symptoms of the pattern, and they can be grouped, identified and read in a different way.
+
+\subsection{Trust in the supplier}
+One conjecture concerns the relationship between the agency and its supplier. The supplier holds specialised knowledge: whatever the agency's own expertise, the supplier of a component is the best entity to ask about that component, because it created the technology. So if it says yes or no, it is trusted. This trust derives from the epistemic asymmetry discussed in Section~\ref{sec:se-asymmetry}. Because the supplier is trusted, the agency complies: if it says yes, all the knowable variables are assumed to have been analysed; if it says no, prudence is required.
+
+\subsection{An example of deviance}
+A generic example shows what a deviation can look like. It does not describe what happened in the Challenger case.
+
+\begin{nota}{Example}
+	The top decision-maker of a project is under reputational, economic, political and practical pressures, and has already decided to launch. To justify the decision, the process must still be followed, and the supplier, who holds the specialised knowledge, must arrive at the same decision. The codified procedure requires starting from A, passing through B and arriving at the decision C: this is a data-driven decision-making process. In the deviant process the decision-maker starts from C and adjusts A and B to comply with it. The sequence is no longer A, B, C, but C, A, B, and C existed before A and B. That is the deviation.
+\end{nota}
+
+In a pattern where those who hold the highest roles are treated as indisputable, even an element that looks like good practice can take on a different meaning. A request to put the approval of a launch in writing could be read as part of such a deviant cycle: not ``we launch because you said yes and we trust your specialised knowledge'', but ``we want written proof because we have already decided, and if something goes wrong we need evidence that everything was done as codified in the procedure''. In that case goals and means are switched. This is a reading that would need evidence, not a conclusion.
+
+\subsection{Deviation exists; the task is to prove it}
+In a world where everything is quantified, where risks are measured and move a great deal of money, uncertainty, although part of life, tends to be dismissed as the worst thing that can happen. In such a world it is not uncommon to analyse incidents in which deviations of this kind are at the root of what happened.
+
+The analyst's task is not to establish that deviation exists. Sociology has known this since its beginnings, around the middle of the nineteenth century. The task is to interpret deviation and to prove it within the context of the specific incident under analysis.
+
+\section{Trust and expert systems}\label{sec:se-trust}
+\subsection{Complex and complicated societies}
+Trust is probably the most important sociological concept for the analysis of social engineering. Today's societies are complex and complicated. They are \emph{complex} because outcomes derive from the interaction and interference of many variables, so describing social reality in terms of simple cause and effect is difficult and poor. They are \emph{complicated} because people struggle to understand their situation: defining the situation requires a great deal of energy to identify, analyse and understand it, and to recognise patterns of the kind described above.
+
+\subsection{Trust as a condition for acting}
+In such a context we would be paralysed without trust. The idea draws on the philosophy of action of Kierkegaard, in which acting means choosing and giving up alternatives. Without trust we would not have enough elements to decide yes or no in almost any situation we face every day.
+
+\begin{nota}{Example}
+	Choosing a career, a university, a course or a city; deciding whom to befriend, whose medical advice deserves trust, and who will help in case of need; getting into a car, which is more a supercomputer than a kinetic machine; connecting to the internet, keeping social media profiles, spending money online, waiting for a product to arrive, or going to a concert. In most of these activities we have less knowledge than NASA had in 1986 for the Challenger launch, and we do not see the process.
+\end{nota}
+
+A person trained in engineering may understand something about some of these processes, but misses many others, and engineers are a very small share of the population. Society is too large, and too many people lack any given specialised knowledge. Society has become more and more specialised, and practically every part of life is technically driven and based on expertise.
+
+\subsection{Expertise}
+\emph{Expertise} is an abstract concept, harder to define than it seems. It identifies who, in a certain field, holds a special knowledge that is a scarce resource by default: a profound knowledge that the vast majority of people cannot even understand. Knowledge today is so vast, and branched into so many fields, that not even Leonardo da Vinci could be Leonardo da Vinci today.
+
+\subsection{Trust by default}
+If the principle at the basis of society were ``I need to see to believe, I need to check to agree, I need to control and understand everything perfectly to follow'', society would be paralysed.
+
+\begin{nota}{Example}
+	People attending a lecture in a university room usually did not see the room being built. They do not know whether everything was done properly, whether somebody deviated from the procedures, whether the roof is safe or the electrical system is sound, and they believe, logically and understandably, that nobody will hurt them while they are there. They take for granted the statics of the room, its materials, the internet connection, the air system, and the fact that the university is a well-constructed, well-organised and safe place. They did not take part in any of these expert systems before deciding to come; they trust them by default (Figure~\ref{fig:se-trust}).
+\end{nota}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter_SE/expert_systems_trust.png}
+	\caption{What we see, what we take for granted, and what a terroristic attack targets}
+	\label{fig:se-trust}
+\end{figure}
+
+This is one reason why past experience matters in an analysis. One of the strata on which trust is built is what happened in the past: to the people who used the same places and systems before us, and to ourselves before today. In addition, the societies we live in give us enough elements to believe that, at least for now, most of the expert systems that govern them are trustworthy, even though the world as a whole is full of injustice, violence, inequality and danger. In a distribution of probabilities, most of the weight lies on yes, not on no.
+
+\subsection{Attacks on trust}
+Many cyber attacks are meant to steal something. When they are not, or when theft is only part of a larger aim, the key point may be terror. A terroristic attack is a criminal activity meant to terrify public opinion. Some cyber attacks are therefore terroristic attacks, while others are ordinary criminal activities, and the difference lies in the magnitude of the impact at the social level. Wanting to steal money does not by itself make someone a terroristic cybercriminal; wanting to erode trust in an expert system does.
+
+\begin{nota}{Example}
+	False bomb alarms sent to schools, which required some form of cyber attack to be delivered, were meant to take down trust in an expert system. Attacks on civil aviation, transportation, public places, banks and credit cards can have the same aim.
+\end{nota}
+
+\subsection{The final good}
+Incidents and accidents like the Challenger are investigated not only to protect the goods and resources involved in a system. The highest good at stake in some incidents is the glue that holds together groups, people, technologies, routines, habits and well-being in highly specialised and technologically advanced societies. That is the final good.
+
+\begin{nota}{Example}
+	A society that relies heavily on financial activities pays particular attention to financial crime. A fraudster who has killed nobody may be sentenced to 150 years in prison, as if they were a mass murderer. The disproportion is rational once one asks what the system is trying to condemn and protect in that situation: not only the people who were defrauded, but an expert system, namely trust in financial activities.
+\end{nota}
+
+For the same reason, attacks on schools are not chosen by chance. In many countries, though unfortunately not in all, going to school is part of the daily routine of the younger generations, who are the future of a society and its most vulnerable and most valuable part. An attack that targets them targets the future of a society, and tries to turn a routine into an anomaly, something that can no longer be trusted, in the place that should be the safest of all.
+
+Engineers who analyse cybercrime, mitigate cyber attacks and design solutions to these problems also work, in part, as sociologists. They protect the most valuable element of today's societies: the possibility of trusting without knowing, and without being part of an expert system, so that society can function and reproduce itself with the least possible worry about the consequences of trusting. It is a social mission.
+
 \section{Influence: why some requests are accepted}\label{sec:se-influence}
 Social engineering works because people follow patterns of influence that are shared by almost all human beings. The psychologist Robert Cialdini described seven principles of influence, studied in psychology, social psychology, consumer behaviour, diplomacy and marketing. These contexts share many elements with social interaction in general, so their findings can be adapted to the analysis of social engineering. This section introduces the seven principles: reciprocity, commitment and consistency, social proof, authority, liking, unity and scarcity. The principles are not a checklist of attacks: they are patterns that help to explain why a request was accepted (Table~\ref{tab:se-influence}).
 
@@ -652,22 +902,7 @@ A classic experiment placed people in three groups: one organised around Manches
 
 Unity has two faces: it gathers similar people into a group, and it makes whatever is not similar appear suspicious. In an attack, unity appears as an appeal to membership. A new account presents itself as a member of the recipient's student team and asks for a private participant list for an internal purpose. The appeal leaves both actual membership and access rights to be established.
 
-\subsection{Scarcity}
-Scarcity is the tendency to assign more value to things that are rare, dwindling or hard to obtain. In an experiment, students tasted cookies from a jar: those who took them from a jar containing two cookies rated them as more desirable than those who took them from a jar containing ten, although the cookies were exactly the same.
-
-Scarcity can also be symbolic: an attention, a feeling or a reply that seems hard to obtain acquires value. Today this is the person who does not reply, or the typing dots on WhatsApp that leave us wondering whether an answer will come. The principle is linked to a past in which scarcity meant danger, when food, drinkable water, materials for shelter and medicine were scarce. An analogy with sugar illustrates the idea: a resource that was scarce for our ancestors is abundant today. It is an analogy, not evidence, and it is not used here as an argument.
-
-Scarcity appears in marketing as limited offers and countdowns, and in everyday life in the rush to book tickets.
-
-\begin{nota}{Example}
-	Tickets for a concert, a theatre or a cinema can sell out quickly, and the same pressure appears when a medical appointment is needed for one's health.
-\end{nota}
-
-In attacks, scarcity shortens the time available for checking. An offer that advertises the last places of a funded training event, and asks for identity documents through an unfamiliar form before the offer expires, raises two different questions: whether the opportunity is really disappearing, and whether the request for documents is legitimate. The analysis must keep them apart.
-
-Scarcity also acts on time and attention. In an analysis, time is often the first resource that is missing, and routine the second: requests are confirmed on autopilot, without checking the number that was already available. Experience does not protect against this: senior people can become negligent, and attention to routine requests drops. Case A shows the same pattern: the request asked for speed and secrecy, and the subsidiary probably had no procedure for such a strange request.
-
-\begin{table}[htbp]
+\begin{table}[!t]
 	\centering
 	\small
 	\renewcommand{\arraystretch}{1.2}
@@ -694,20 +929,291 @@ Scarcity also acts on time and attention. In an analysis, time is often the firs
 	\label{tab:se-influence}
 \end{table}
 
+\subsection{Scarcity}
+Scarcity is the tendency to assign more value to things that are rare, dwindling or hard to obtain. In an experiment, students tasted cookies from a jar: those who took them from a jar containing two cookies rated them as more desirable than those who took them from a jar containing ten, although the cookies were exactly the same.
+
+Scarcity can also be symbolic: an attention, a feeling or a reply that seems hard to obtain acquires value. Today this is the person who does not reply, or the typing dots on WhatsApp that leave us wondering whether an answer will come. The principle is linked to a past in which scarcity meant danger, when food, drinkable water, materials for shelter and medicine were scarce. An analogy with sugar illustrates the idea: a resource that was scarce for our ancestors is abundant today. It is an analogy, not evidence, and it is not used here as an argument.
+
+Scarcity appears in marketing as limited offers and countdowns, and in everyday life in the rush to book tickets.
+
+\begin{nota}{Example}
+	Tickets for a concert, a theatre or a cinema can sell out quickly, and the same pressure appears when a medical appointment is needed for one's health.
+\end{nota}
+
+In attacks, scarcity shortens the time available for checking. An offer that advertises the last places of a funded training event, and asks for identity documents through an unfamiliar form before the offer expires, raises two different questions: whether the opportunity is really disappearing, and whether the request for documents is legitimate. The analysis must keep them apart.
+
+Scarcity also acts on time and attention. In an analysis, time is often the first resource that is missing, and routine the second: requests are confirmed on autopilot, without checking the number that was already available. Experience does not protect against this: senior people can become negligent, and attention to routine requests drops. Case A shows the same pattern: the request asked for speed and secrecy, and the subsidiary probably had no procedure for such a strange request.
+
+\section[The retail incident]{The retail incident: investigating with missing information}\label{sec:se-retail}
+The last case of the chapter is a real incident that affected a large retailer, reconstructed only from public material: the company's own communications and the evidence given to a parliamentary committee. In professional life an analyst may receive reserved or even top-secret documents. Here the restriction to public sources is deliberate: it reproduces the position in which many investigations begin, with little information and the awareness that there is much more to know. The complications of the case come precisely from what is missing, and this is what makes it useful.
+
+\begin{casehistory}{Retail incident}
+	According to the later account of the retailer's chair, the intruders first gained access on Day 1. On Day 3 the retailer detected the intrusion late in the afternoon, and its crisis team met that evening. On Day 6 the retailer made the incident public. On Day 7 the shops were open and customers could order online, but contactless payments were unavailable and customers could not collect online orders in store. On Day 9 the retailer paused new online orders, while customers could still browse the catalogue. In a later hearing the chair described impersonation: the intruders had presented themselves as someone else, and a third party had been involved in the point of entry, although the public testimony leaves that party's role unclear. A later company report explained that warehouse management systems had been disconnected as part of the response to the attack, and linked the pause in online orders to that disconnection. Manual processes supported continued trading and the shops remained open. The services were discontinued and then slowly reactivated, refund policies were activated immediately, and the issues of online and physical shops were tackled in different ways to mitigate the impact.
+\end{casehistory}
+
+\subsection{Starting from a blank board}
+The first question is what can be written on a blank board with almost no information.
+
+\begin{nota}{Example}
+	A customer who wants to buy a jacket from the retailer's website can still browse the catalogue and visit a shop, but learns that the retailer has paused its online shopping functions and cannot take orders. What could one confidently put in a report that afternoon?
+\end{nota}
+
+Very little. One may suppose that something severe and abrupt must have happened to push the company to pause a strategic function of its activity, but with so little information it is difficult to say anything more. The first step of the analysis is to accept this condition rather than to fill it with guesses.
+
+\subsection{The timeline}
+In an uncertain environment the analyst's first ally is the timeline. Each item should be recorded with a date, a brief description, the sources on which the description is based, and a note on what is missing to go further (Figure~\ref{fig:se-timeline}).
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter_SE/retail_timeline.png}
+	\caption{Timeline of the retail incident, with what was public and what emerged later}
+	\label{fig:se-timeline}
+\end{figure}
+
+The incident became public on Day 6. This is not unusual: many social engineering incidents are discovered months or years after the intruder entered a property. Six days are a long time compared with the speed of events online, but they are not a record. In the first days the intrusion was not clear even to the victim itself. From Day 7, strategic functions of the target, in both its digital and its physical environments, became unavailable or stopped working properly.
+
+The timeline must also record the target's own actions, because the target did something, and did it at precise moments. It paused some activities. It may have issued press releases, emails or messages on its website to explain what was happening: why payments were not working even in physical stores, or why customers who had completed orders before the incident was discovered received an email saying that their order should be considered void and would be refunded. Each of these communications is both an action and a source.
+
+\subsection{Later testimony}
+The dates of Day 1 and Day 3 were not known from outside: they emerged later, in a hearing, from the account of the chair, a very important person in the company. This is not a live report of what was happening, but an ex-post reconstruction of what the victim was able to establish from the evidence of the damage and of the attack itself. The question it raises is what anyone at the retailer knew on Day 1.
+
+In this position, the analyst should ask to be told, in as much detail as possible, when, by whom and in which way the incident was discovered within the company. All these details should be recorded, and the declarations should be supported, where possible, by documents and logs that prove what is being said.
+
+\subsection{Inside and outside: levels of secrecy}
+The case presents a ``sliding doors'' situation: the analyst may be inside or outside the incident. From the outside, the public account is the maximum one can obtain. The official reports published by the UK Parliament show that the details of the attack strategy were not disclosed in the hearing and were not made public, but they were reported to law enforcement and to the institutions responsible for cybercrime and cyber defence. The information, therefore, is not missing: it has different levels of secrecy. A professional in cybersecurity engineering will often be in a position to know much more than what is public.
+
+\begin{nota}{Example}
+	A member of a parliamentary hearing committee, acting as a representative of the people, could ask the company to say more about the request. The answer might be a refusal: the authorities already know, the information will not be made public, it is not useful here, it could even be counterproductive. Even so, the committee should also ask how the breach was possible.
+\end{nota}
+
+\subsection{Filling the record}
+As in the Challenger case (Section~\ref{sec:se-challenger}), some data are available, but not all of them. The record $R_i = (q_i, C_i, a_i)$, where $i$ is the recipient at the selected moment, shows where the gaps are.
+\begin{description}
+	\item[$q_i$.] What was the recipient asked to do? The content of the request remains unspecified in the public testimony, but confidential documents certainly contain the answer. The original exchange would allow the analyst to identify the request and its addressee.
+	\item[$C_i$.] What information was available to the recipient at the time? There is a later account of impersonation, but which details the recipient saw or heard remains open. A contemporaneous message or an account from the recipient could help.
+	\item[$a_i$.] What did the recipient actually do? Entry was reported, but the individual action that enabled it remains unestablished in these sources. An action record tied to the exchange could connect request and response.
+\end{description}
+
+Where information is missing, the analyst takes note that it is missing. The next step is to ask what the original exchange could reveal about the request and its accuracy, and what one would expect to find if access were granted to the reserved documents, or to the people whose interviews would reveal details not yet public. The analyst should not merely wait to react to new evidence, but be prepared for different scenarios.
+
+The analyst should also consider how much information is available to the actors from whom information is collected. What an actor is likely to know does not depend on personal characteristics, but on roles and social positions within the organisation or its environment. Expectations can be attached to those roles, and the analyst can become rationally suspicious. Is this role under pressure? Does its utility function make it strategic to tell the truth, to hold it back, to omit something, or to downplay actions, procedures and non-codified routines that may have been followed and may have played a role in the incident?
+
+\subsection{A claimed identity: three dimensions}
+The chair's account of impersonation can be examined along three dimensions, which bring together several concepts of this chapter (Table~\ref{tab:se-dimensions}).
+\begin{description}
+	\item[Position and role.] Which position was claimed, and what would someone in that role normally be expected to request? Position and role are different concepts, but together they form the \emph{social network} dimension.
+	\item[Authority.] What evidence would show that the recipient gave weight to the apparent source's expertise or standing? Authority is one of Cialdini's principles, so this is a psychological, or psychosocial, dimension.
+	\item[Authorisation.] What mandate would cover this particular request? This dimension concerns social, political and economic power, as in the discussion of knowledge and power in Section~\ref{sec:se-dominance}.
+\end{description}
+
+Impersonation can be established in several ways. Empirically, it is shown when someone pretended to be someone else and the real person can demonstrate that it was not them. The social network dimension adds another route: every position in an institution or a company leaves traces that confirm that position and role, and these traces can be checked. The authority principle allows an indirect inference: the attacker probably selected that very position because they were confident that impersonating it would bring the status and authority that come with it.
+
+\begin{table}[htbp]
+	\centering
+	\small
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth} >{\raggedright\arraybackslash}p{0.17\textwidth} >{\raggedright\arraybackslash}p{0.28\textwidth} >{\raggedright\arraybackslash}p{0.27\textwidth}@{}}
+		\arrayrulecolor{black!70}\hline
+		\textbf{Dimension} & \textbf{Kind} & \textbf{Question} & \textbf{How it can be checked} \\
+		\arrayrulecolor{black!20}\hline
+		Position and role & Social network & Which position was claimed, and what does its role normally request? & The real person denies the contact; the traces that every position leaves \\
+		\hline
+		Authority & Psychological or psychosocial & Did the recipient give weight to expertise or standing? & Evidence from the recipient; indirectly, the position chosen by the attacker \\
+		\hline
+		Authorisation & Social, political and economic power & Does a mandate cover this particular request? & The perimeter of the authority attached to the role \\
+		\arrayrulecolor{black!70}\hline
+	\end{tabular}
+	\caption{The three dimensions of a claimed identity.}
+	\label{tab:se-dimensions}
+\end{table}
+
+The third dimension raises a question already met in Case A (Section~\ref{sec:se-mandate}): even admitting, without confirming, that the lawyer was real and not an impersonated figure, was the lawyer authorised to make such a request? The relation can be written as
+\[
+\mathit{prop} \not\Rightarrow \mathit{Authorised}(q),
+\]
+where $\mathit{prop}$ is the proposition that the person named actually made request $q$, and $\mathit{Authorised}(q)$ means that $q$ falls within the relevant mandate. That the request came from the person named does not imply that it was authorised.
+
+Analysing authorisation means defining the perimeter of the authority that comes with a role and a position. In the language of engineering, this is equivalent to finding the domain of a function: logically, it is precisely the same operation. Where is the function ``I have the authority to do the following list of things'' valid, and where does it not exist?
+
+\begin{nota}{Example}
+	Documentaries and series about accidents in civil aviation or in large energy plants show that, in these investigations, one of the first steps after establishing the timeline, gathering the evidence and listing what is missing and what is valid, is to define the perimeter of the authority attached to each actor involved in the incident.
+\end{nota}
+
+\subsection{Who knew what}
+Epistemic asymmetry suggests two further questions: who knew what, and who could check the safety of the system, and how? At the time of the contact, one asks which identity details each party knew, which party could check them, and whether a significant knowledge advantage in a particular domain existed; that advantage is a hypothesis to investigate. From the investigator's desk, later testimony identifies impersonation, but what the recipient recognised at the time is a separate question.
+
+When social engineering attacks are addressed at the organisational level, the organisation is often treated as a single body. It is not. The more complex an organisation is, the more diverse its roles and the people who play them. Epistemic asymmetry is everywhere once things become more complicated than drinking a glass of water, and a large university is full of it: none of its members knows all the complex processes that make such an organisation work at every moment, beyond the small part they experience directly or indirectly. This is not a criticism; it is how complex organisations work.
+
+\begin{nota}{Example}
+	A researcher who runs a study involving schools masters the theory and the analytical and empirical parts of the research. But making a contract with a school, treating participants who are under eighteen and cannot be considered adults, and handling the privacy of the data are matters on which the legal affairs office knows more. That is why such an office exists.
+\end{nota}
+
+Inquiring into epistemic asymmetry is therefore not a judgement. It means understanding who should have known what, and what they should have done to keep the system safe, if they had that responsibility.
+
+\subsection{Service analysis: what an online order depends on}
+The practical part of the analysis is the premise for translating it into operational suggestions and concrete changes to the organisational procedures that did not work when the incident happened. It requires reconstructing the functions that the attack jeopardised, either because they were targeted directly or because they were put on idle to mitigate the impact of the attack.
+
+A customer connects online, browses a shop, fills a cart, and sometimes buys. At that moment, on the other side of the screen, a company enters into a contract and is expected to fulfil it. Fulfilment can be modelled as a chain in which each arrow reads ``depends on'': accepting an order is a commitment to fulfil it; fulfilling the order means locating, picking and dispatching the item; and this work depends on warehouse work and systems, because people need usable stock and order information. The sequence describes fulfilment work in general. Today, fulfilling an online order requires a powerful system of logistics, redundancies, delivery, stock management, customer service and tracking. Hitting one small element that connects all these systems can be enough to make the whole collapse or start malfunctioning.
+
+\subsection{Two possible explanations of the disruption}
+The key question is what made the service stop. Two explanations are possible, and both could apply (Figure~\ref{fig:se-orders}):
+\begin{itemize}
+	\item \textbf{disruption before containment}: an operational failure caused by the attack might already have affected fulfilment;
+	\item \textbf{disruption during containment}: taking a system offline for protection might have interrupted the service.
+\end{itemize}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter_SE/retail_order_chain.png}
+	\caption{The chain behind an online order, and the two possible explanations of its disruption}
+	\label{fig:se-orders}
+\end{figure}
+
+The retailer later explained that its warehouse management systems had been disconnected as part of the response to the attack, and linked the pause in online orders to that disconnection, while manual processes supported continued trading in the shops.
+
+The answer may matter less for protecting the system than for its legal, economic and reputational consequences. Saying that the attack crashed the system is very different from saying that the company took some functions down to prevent a collapse, and that the system was only minimally affected. Incidents come with protests, conflicts, legal controversies and refund policies, and a company can be sued for the malfunction of its systems: the moment someone buys something, even before the goods reach the buyer, there is a contract.
+
+The expertise of cybersecurity engineers can therefore serve not only the technical reconstruction and the future protection of a system. Engineers may act as consultants helping a court decide who is responsible for an incident, for the failure to fulfil a contract, or for the exposure caused by the theft of personal data. Today's attacks are so impactful, and usually so large and pervasive, that they easily become national or international security issues. Reconstructing the chain of events, and the functions and services that were disconnected, broken or suspended, is as relevant as technical consultancy, and relevant in itself.
+
+\subsection{What the investigation can say}
+The conclusions of the analysis can be summarised under three headings.
+\begin{description}
+	\item[Entry.] The chair reported impersonation. The original request and the recipient's response remain open.
+	\item[Impact.] The retailer linked the pause in online orders to a protective disconnection. Shops continued trading with the support of manual processes.
+	\item[Evidence to seek.] The original exchange, together with an action record, could help explain entry. Order and system records could date any earlier failure.
+\end{description}
+
+Three things must be kept apart: what the actors involved in the incident have said; what can be said, with different levels of solidity, from the empirical evidence (documents, interview transcripts and so on); and what the analyst thinks might be a reasonable explanation to fill the gaps. These are three different things, and they cannot be mixed without critical attention. In the Challenger case, for instance, the two records alone contain no evidence that senior roles pressured junior roles in order to obtain the clearance. Such a claim remains a conjecture until testimonies are gathered that prove solid, consistent and empirically testable: something more than an opinion.
+
+\begin{nota}{What the commission concluded}
+	The commission gathered such testimonies. Its report (Presidential Commission on the Space Shuttle Challenger Accident, 1986, Chapter V) concludes that Thiokol's management reversed its position at the urging of Marshall, and contrary to the views of its engineers, in order to accommodate a major customer. The conclusion rests on the hearings, not on the two records: this is the difference between a conjecture and a finding.
+\end{nota}
+
+\section{A taxonomy of social engineering attacks}\label{sec:se-taxonomy}
+The little that is known about the entry in the retail incident (impersonation, and the involvement of a third party) is a starting point for classifying attacks more systematically than by describing them one by one. The literature on this subject is large (Krombholz et al., 2015; Mouton et al., 2014; Syafitri et al., 2022), and no classification is indisputable. A classification is a convenient way to orient oneself in a growing set of cybercriminal activities. In science it is called a \emph{taxonomy}: a way of classifying items according to one or more criteria. The taxonomy proposed here uses three criteria: the channel of the contact, the target selected, and the technique that makes the encounter work (Figure~\ref{fig:se-taxonomy}).
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.95\linewidth]{images/chapter_SE/attack_taxonomy.png}
+	\caption{The three criteria of the taxonomy, applied to Case A}
+	\label{fig:se-taxonomy}
+\end{figure}
+
+\subsection{The channel: how did the contact take place?}
+The first criterion is how the contact happened. There are two possibilities, each with different strategies.
+\begin{itemize}
+	\item \textbf{In person}: a conversation under a pretext; a physical passage, as in tailgating; an object encountered, as in physical baiting.
+	\item \textbf{At a distance}: an email or chat carrying a deceptive message; an SMS (smishing) or a voice call (vishing); a website or app with a deceptive interface, including fabricated websites and mobile apps.
+\end{itemize}
+At a distance, almost every means the cyber sphere uses to put things and people in communication can become a channel. One incident can involve several contacts, and real attacks often combine more than one of these strategies.
+
+\subsection{The target: who was selected?}
+The second criterion is the target. \emph{Phishing} is an umbrella term: a message or interface posing as a trusted source seeks disclosure or another security-relevant action, in an attempt to catch a target by deceiving it. Within it, one can be more precise.
+\begin{itemize}
+	\item \textbf{Broad distribution}: a phishing message sent widely, in an unspecified way.
+	\item \textbf{Selected target}: \emph{spear phishing} addresses a selected person or group, with a strategy tailor-made for that target.
+	\item \textbf{Senior or high-profile target}: \emph{whaling} is a form of spear phishing aimed at senior or top roles in an organisation, company or institution. The label describes the target.
+\end{itemize}
+Case A (Section~\ref{sec:se-case-a}) is an example of whaling, a kind of attack that is happening more and more often.
+
+\subsection{The technique: what makes the encounter work?}
+The third criterion asks how an attack might succeed.
+\begin{description}
+	\item[Impersonation.] A person claims someone else's identity or affiliation.
+	\item[Pretexting.] An invented situation gives a request an apparently legitimate reason, so that it appears indisputable.
+	\item[Baiting.] An enticing object or offer prompts a security-relevant action.
+	\item[Quid pro quo.] A benefit is offered in exchange for information, access or an action.
+	\item[Reverse social engineering.] The person is induced to seek help from an apparently legitimate source. The attacker does not approach the target, but creates the conditions for the target to ask for help or cooperation, and waits to receive them.
+	\item[Tailgating.] Someone follows an authorised entrant into a controlled area without authorisation.
+\end{description}
+
+Quid pro quo is as old as humanity. Many civilisations still use exchange to minimise conflict and maximise cooperation, and it rests on the norms and expectations discussed earlier in this chapter.
+
+\begin{nota}{Example}
+	A piece of free software used by many operating systems was maintained without pay by a volunteer. After two years of friendship and cooperation, an attacker who had gained the maintainer's trust changed the code in a malicious way, creating serious security problems for many systems. Several of Cialdini's principles helped the attacker, but the relationship can also be read as a quid pro quo: I help you, you give me more and more confidential access to the system, and I exploit that opportunity.
+\end{nota}
+
+\subsection{Messages, permissions and media}
+Vocabulary tries to keep up with the growing number of technologies and tools that can be abused to attack a digital property.
+\begin{description}
+	\item[Quishing.] A QR code directs someone towards a phishing destination.
+	\item[Business email compromise.] A fraudulent email appears to come from a trusted contact and requests an action, such as a payment.
+	\item[Thread hijacking.] A fraudulent message is inserted into an existing email conversation.
+	\item[MFA fatigue.] Repeated authentication prompts put pressure on the account holder to approve one: the attacker keeps sending requests until the person gets bored or exhausted, lowers their guard and approves.
+	\item[Consent phishing.] A deceptive request seeks permission for an app to access data or services.
+	\item[AI-assisted impersonation.] Synthetic voice, images or video lend support to a claimed identity. Impersonation implemented through generative artificial intelligence is increasingly common.
+\end{description}
+
+\begin{table}[!htbp]
+	\centering
+	\small
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.24\textwidth} >{\raggedright\arraybackslash}p{0.14\textwidth} >{\raggedright\arraybackslash}p{0.52\textwidth}@{}}
+		\arrayrulecolor{black!70}\hline
+		\textbf{Label} & \textbf{Criterion} & \textbf{What the evidence must show} \\
+		\arrayrulecolor{black!20}\hline
+		Smishing, vishing, quishing & Channel & The deceptive contact came by SMS, by voice call or through a QR code \\
+		\hline
+		Phishing & Target (broad) & A message or interface posed as a trusted source, to obtain a disclosure or another action \\
+		\hline
+		Spear phishing & Target & The deception was tailored to a selected person or group \\
+		\hline
+		Whaling & Target & The selected person holds a senior or high-profile role \\
+		\hline
+		Impersonation & Technique & Someone claimed the identity or affiliation of somebody else \\
+		\hline
+		Pretexting & Technique & An invented situation gave the request an apparently legitimate reason \\
+		\hline
+		Baiting, quid pro quo & Technique & An enticing object or offer prompted the action, or a benefit was exchanged for it \\
+		\hline
+		Reverse social engineering & Technique & The target contacted the attacker to ask for help, not the opposite \\
+		\hline
+		Tailgating & Technique & An unauthorised person followed an authorised one into a controlled area \\
+		\arrayrulecolor{black!70}\hline
+	\end{tabular}
+	\caption{Each label needs its own evidence.}
+	\label{tab:se-labels}
+\end{table}
+
+\subsection{Where the boundary falls}
+Some related patterns sit at the boundary of social engineering, and the question is whether there is evidence of human involvement.
+\begin{description}
+	\item[Scareware.] A false security warning pressures someone to take an unsafe action.
+	\item[Shoulder surfing.] Someone observes a screen or an input to obtain private information.
+	\item[Dumpster diving.] Someone recovers information from discarded material.
+	\item[Watering-hole compromise.] A site that a group already visits is compromised. Whether someone was induced to act is a separate question.
+\end{description}
+
+Some of these attacks were not born in the digital era. Dumpster diving has long been used in investigations and frauds in the physical world: it literally means putting one's hands into the trash to retrieve personal information from documents and objects. It can amount to a violation of someone else's privacy.
+
+\begin{nota}{Example}
+	The contents of a household's waste can reveal many habits and routines of its private life. The same holds in the cyber sphere: for a general user, emptying the recycle bin means that a file is gone, but it is not. There are different ways to erase a hard disk, and they do not all offer the same level of security.
+\end{nota}
+
+\subsection{Classifying the retail contact}
+Returning to the evidence of the retail incident, impersonation is supported by the testimony. Other labels would need more: calling it vishing would require evidence of phishing by voice, and calling it whaling would require evidence of targeted phishing directed at a senior or high-profile person. A label is a conclusion, and like any conclusion it must be supported by evidence (Table~\ref{tab:se-labels}).
+
 \clearpage
 
 \section{Summary}
 
 The sociological toolbox developed in this chapter can be summarised in the following concepts, in the order in which they are introduced.
 
-\begin{table}[htbp]
-	\centering
+\begingroup
 	\small
 	\renewcommand{\arraystretch}{1.2}
-	\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.30\textwidth} >{\raggedright\arraybackslash}p{0.62\textwidth}@{}}
+	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.30\textwidth} >{\raggedright\arraybackslash}p{0.62\textwidth}@{}}
 		\arrayrulecolor{black!70}\hline
 		\textbf{Concept} & \textbf{Use in the analysis} \\
 		\arrayrulecolor{black!20}\hline
+		\endhead
+		\arrayrulecolor{black!20}\hline
+		\multicolumn{2}{r}{\footnotesize\emph{Continued on the next page}} \\
+		\endfoot
+		\arrayrulecolor{black!70}\hline
+		\caption{Concepts of the sociological toolbox for social engineering.}\label{tab:se-concepts}
+		\endlastfoot
+		\arrayrulecolor{black!20}
 		\textbf{Cybersecurity} (definition) & Organisation of resources, processes and structures protecting cyberspace from misalignments between \emph{de jure} and \emph{de facto} rights. \\
 		\hline
 		\textbf{Request} ($q$) & What is being asked. Different requests are not interchangeable. \\
@@ -754,6 +1260,18 @@ The sociological toolbox developed in this chapter can be summarised in the foll
 		\hline
 		\textbf{H1, H2, $T(m,d)$} & H1: the executed transfer used the instructed destination; H2: the instructed destination belongs to the attack network; $T(m,d)$: the executed transfer as a function of amount and destination. \\
 		\hline
+		\textbf{Map of actors} & The people involved, each with a role and a position, and therefore with expectations and norms. \\
+		\hline
+		\textbf{Agency} & The possibility of actively affecting the structure of an organisation through one's behaviour. \\
+		\hline
+		\textbf{Codified and non-codified norms} & Written procedures and permissions, as opposed to pressures, habits and cultures that are not written down. \\
+		\hline
+		\textbf{Pattern of deviation} & A shift from a codified norm that keeps happening until it becomes a routine. \\
+		\hline
+		\textbf{Trust in expert systems} & Trust given by default to systems whose working we do not see or control. \\
+		\hline
+		\textbf{Terroristic cyber attack} & An attack whose aim is to erode trust in an expert system, rather than only to steal. \\
+		\hline
 		\textbf{Reciprocity} & The obligation to repay what others have given. \\
 		\hline
 		\textbf{Commitment and consistency} & The pressure to act consistently with earlier commitments. \\
@@ -767,8 +1285,36 @@ The sociological toolbox developed in this chapter can be summarised in the foll
 		\textbf{Unity} & Cialdini's principle of identification with a group: we are more open to those who share our identity. \\
 		\hline
 		\textbf{Scarcity} & Cialdini's principle of value: we give more value to what is scarce. \\
-		\arrayrulecolor{black!70}\hline
-	\end{tabular}
-	\caption{Concepts of the sociological toolbox for social engineering.}
-	\label{tab:se-concepts}
-\end{table}
+		\hline
+		\textbf{Levels of secrecy} & Information that is not public is not necessarily missing: it may be held by authorities or in reserved documents. \\
+		\hline
+		\textbf{Perimeter of authority} & The domain within which a role is entitled to make a request; $\mathit{prop} \not\Rightarrow \mathit{Authorised}(q)$. \\
+		\hline
+		\textbf{Taxonomy of attacks} & A classification by channel, target and technique. \\
+		\hline
+		\textbf{Phishing, spear phishing, whaling} & Broad deception; deception tailored to a selected target; spear phishing aimed at senior roles. \\
+	\end{longtable}
+\endgroup
+
+\filbreak
+\noindent The method follows a simple sequence:
+\begin{enumerate}[nosep]
+	\item identify the requests and the records they generate;
+	\item for each record, reconstruct the context available to the recipient at the time;
+	\item identify the positions, roles and expectations that give the request its weight;
+	\item check which parts of the explanation are supported by evidence, and which are conjectures;
+	\item make the limits of the explanation visible, and say which information would be needed to go further.
+\end{enumerate}
+A good analysis does not claim to know everything: it shows clearly what it knows, what it infers and what it still has to establish.
+
+\begin{nota}{Information about the exam}
+	\begin{itemize}[itemsep=1pt]
+		\item \textbf{Mock exam}: a whole-course simulation is scheduled for 7~January 2027 (08:30--10:00). Most information on the exam is given after the winter holidays.
+		\item \textbf{Structure}: two open-ended questions on social engineering, each marked out of 10. One question is based on the theory and the concepts; the other is usually a short case study, described in a few lines or up to one page, to which the method has to be applied freely. At least one of the two questions asks to apply the method.
+		\item \textbf{Weight}: this part counts for 25\% of the overall ISS grade, in proportion to its share of teaching hours. A score of 20 is not added to the total, but weighted as one quarter.
+		\item \textbf{Applying the method}: locate the action (the actor and the moment under examination); build the account (use the evidence in the case to explain the request, the available context and the action, and follow a relevant impact when the question asks for it); state the limit (if a step is open, say which evidence would allow a decision).
+		\item \textbf{Evaluation}: unlike other parts of the ISS exam, there is no single valid solution, but not every answer is valid or worth the same score. The evaluation is generous, for two reasons. First, the subject is new to engineering students: the generosity is a form of academic recognition of the extra effort made to leave one's routine and comfort zone, not a moral favour. Second, social interactions are not rigid, and there are many ways to reach a solution, both in the analysis and in the consultancy part. Answers are read without prejudice, and with curiosity about how the method is applied to the case.
+		\item \textbf{What loses points}: not knowing the slides or the formalisation $R_i = (q_i, C_i, a_i)$; inventing elements that are neither in the material nor in the literature (an answer outside the basics of the subject is not originality, but unawareness of the matter); presenting a conjecture as information, without declaring a hypothesis or the missing data. A single mistake does not bring an answer from 10 points down to 1, and a single missing element matters only if it is macroscopic.
+		\item \textbf{After the exam}: corrected tests can be viewed and discussed with the instructors. Comparing answers with classmates is discouraged: a part that a classmate included and you did not is no proof of a lower grade.
+	\end{itemize}
+\end{nota}

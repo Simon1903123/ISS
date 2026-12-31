@@ -1,0 +1,29 @@
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[b/.style={box, text width=27mm, minimum height=15mm}, hm/.style={minimum width=7mm, minimum height=4.6mm, inner sep=0pt, font=\sffamily\tiny, text=lc, draw=white}]
+  \node[b, fill=extc] (srv) at (0,0) {\textbf{Service}\\to be protected};
+  \node[b, fill=extc] (as) at (3.95,0) {\textbf{Assets}\\{\footnotesize ICT resources, data, location, people}};
+  \node[b, fill=dmzc] (vu) at (7.9,0) {\textbf{Vulnerabilities}\\{\footnotesize weaknesses\\of the assets}};
+  \node[b, fill=dmzc] (th) at (11.85,0) {\textbf{Threats}\\{\footnotesize what is exploitable in the real context}};
+  \node[b, draw=badc, fill=badc!12, thick] (ri) at (15.8,0) {\textbf{Risk}\\{\footnotesize impact $\times$ probability}};
+  \draw[flow] (srv)--node[above,note]{uses}(as);
+  \draw[flow] (as)--node[above,note]{expose}(vu);
+  \draw[flow] (th)--node[above,note]{exploit}(vu);
+  \draw[flow] (th)--node[above,note]{raise}(ri);
+  \node[b, fill=intc] (rq) at (15.8,-3.6) {\textbf{Requirements}\\{\footnotesize indicated by the risks}};
+  \node[b, fill=intc] (se) at (11.85,-3.6) {\textbf{Select}\\countermeasures\\{\footnotesize (security controls)}};
+  \node[b, fill=intc] (im) at (7.9,-3.6) {\textbf{Implement}\\countermeasures};
+  \node[b, fill=decc] (au) at (3.95,-3.6) {\textbf{Audit}\\{\footnotesize independent check of the whole work}};
+  \draw[flow] (ri)--node[right,note]{prioritize:\\heat map}(rq);
+  \draw[flow] (rq)--node[above,note]{met by}(se);
+  \draw[flow] (se)--(im); \draw[flow] (im)--(au);
+  \draw[flow, dashed, infoc] (au.west) -| node[pos=0.25,above,note,text=infoc]{continuous process} (srv.south);
+  \draw[flow, okc] (se.north) -- node[right, pos=0.45, note, text=okc]{protect against\\threats, reduce risk} (th.south);
+  \begin{scope}[on background layer]
+    \node[zone=extc, fill=extc!40, fit=(srv)(ri), inner ysep=12pt] (z1) {};
+    \node[zlabel, anchor=south west] at (z1.north west) {ANALYSIS (risk estimation)};
+    \node[zone=intc, fill=intc!50, fit=(au)(rq), inner ysep=12pt] (z2) {};
+    \node[zlabel, anchor=north west] at (z2.south west) {MANAGEMENT};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,17 @@
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[h/.style={fld, minimum height=7mm, font=\sffamily\small\bfseries, fill=lc!12}, c/.style={fld, minimum height=11.5mm, font=\sffamily\footnotesize, align=center}]
+ \def\row#1#2#3#4#5#6{ % y, fill, proto, weakness, attack, defence
+  \node[c, fill=#2, text width=27mm] at (0,#1) {#3};
+  \node[c, text width=45mm] at (3.75,#1) {#4};
+  \node[c, text width=50mm, text=badc] at (8.65,#1) {#5};
+  \node[c, text width=56mm, text=okc] at (14.1,#1) {#6};}
+ \node[h, text width=27mm] at (0,0) {Protocol}; \node[h, text width=45mm] at (3.75,0) {Weakness}; \node[h, text width=50mm] at (8.65,0) {Attacks}; \node[h, text width=56mm] at (14.1,0) {Defences};
+ \row{-0.93}{decc}{\textbf{DNS}\\application}{no authentication,\\caches, queries in clear}{shadow server, cache poisoning,\\flash crowd, loss of privacy}{DNSSEC, TSIG, random port,\\DoT / DoH (privacy only)}
+ \row{-2.08}{intc}{\textbf{TCP}\\transport}{the server keeps state\\after the first SYN}{SYN flooding}{interceptor, monitor, SYN cookie}
+ \row{-3.23}{extc}{\textbf{ICMP, UDP echo}\\network}{messages accepted\\from anybody}{ping flood, fake unreachable or\\redirect, smurfing, fraggle}{no directed broadcast, monitoring,\\rate limits, echo disabled}
+ \row{-4.38}{extc}{\textbf{IP}\\network}{source address\\not authenticated}{spoofing, sniffing, replay}{ingress and egress filters, uRPF;\\IPsec (AH, ESP)}
+ \row{-5.53}{dmzc}{\textbf{DHCP}\\over broadcast}{the first answer wins,\\nobody proves who it is}{fake server: DoS, MITM with /30,\\fake nameserver; starvation}{DHCP snooping, IP Source Guard,\\RFC 3118 (rare)}
+ \row{-6.68}{dmzc}{\textbf{ARP}\\data link}{unsolicited replies\\accepted and cached}{ARP poisoning: MITM on the LAN}{Dynamic ARP Inspection,\\static entries, arpwatch}
+\end{tikzpicture}
+\end{document}

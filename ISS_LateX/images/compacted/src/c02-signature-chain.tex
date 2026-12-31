@@ -1,0 +1,25 @@
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[b/.style={box, minimum height=9mm}]
+ \node[zlabel, anchor=west] at (-1.4,1.35) {SIGNER S};
+ \node[b, fill=extc] (m) at (0,0) {message M};
+ \node[b] (h) at (2.7,0) {hash};
+ \node[b, draw=fwc, fill=fwc!12] (e) at (5.6,0) {enc with \textbf{SK.S}};
+ \node[b, fill=dmzc] (sig) at (9.2,0) {M $\parallel$ sig};
+ \draw[flow] (m)--(h); \draw[flow] (h)--node[above,note]{digest}(e); \draw[flow] (e)--(sig);
+ \node[zlabel, anchor=west] at (-1.4,-1.35) {VERIFIER};
+ \node[b] (h2) at (9.2,-2.5) {hash(M)};
+ \node[b] (d) at (5.6,-2.5) {dec with \textbf{PK.S}};
+ \node[b, draw=okc, fill=okc!15] (cmp) at (0.7,-2.5) {\textbf{equal?} intact, and\\signed by the owner of SK.S};
+ \draw[flow] (sig)--node[right,note]{M}(h2); \draw[flow] (sig.south west)--node[above left,note,pos=0.6]{sig}(d.north east);
+ \draw[flow] (d)--(cmp); \draw[flow] (h2.south) -- ++(0,-0.45) -| (cmp.south);
+ % chain
+ \foreach \n/\t/\s/\x in {c1/Certificate of S/Politecnico/11.7, c2/Cert.\ of Politecnico/CA Torino/15.4, c3/Certificate of CA IT/CA EU/19.1}
+   \node[b, fill=intc, text width=30mm, font=\sffamily\footnotesize] (\n) at (\x,-2.5) {\textbf{\t}\\name $\leftrightarrow$ PK\\signed by \s};
+ \node[b, fill=decc, text width=30mm, font=\sffamily\footnotesize] (root) at (19.1,0) {\textbf{Root CA (CA EU)}\\self-signed,\\trusted a priori};
+ \draw[flow, okc] (c1.south) -- ++(0,-0.75) -| node[pos=0.25,below,note,text=okc]{gives a trustworthy PK.S} (d.south);
+ \draw[flow] (c2)--node[above,note]{PK}(c1); \draw[flow] (c3)--node[above,note]{\ldots}(c2); \draw[flow] (root)--node[right,note]{PK}(c3);
+ \node[b, draw=infoc, fill=infoc!12, text width=50mm, font=\sffamily\footnotesize] (rev) at (13.55,0) {\textbf{for each certificate}: check signature,\\validity period, not revoked (CRL or OCSP)};
+ \draw[flow, dashed, infoc] (rev)--(c1); \draw[flow, dashed, infoc] (rev)--(c2);
+\end{tikzpicture}
+\end{document}

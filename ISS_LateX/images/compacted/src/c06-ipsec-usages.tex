@@ -1,0 +1,15 @@
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[h/.style={box, fill=extc, minimum width=14mm, font=\sffamily\footnotesize}, g/.style={fw, minimum width=11mm, font=\sffamily\footnotesize},
+  w/.style={base, draw=lc, fill=white, ellipse, minimum width=15mm, minimum height=7mm, inner sep=0pt, font=\sffamily\footnotesize},
+  tun/.style={infoc, line width=2.2pt, {Stealth[length=2.6mm]}-{Stealth[length=2.6mm]}}, tr/.style={okc, line width=1.4pt, {Stealth[length=2.4mm]}-{Stealth[length=2.4mm]}}, ti/.style={zlabel, anchor=west}]
+ \newcommand{\site}[1]{\node[h] (a#1) at (0,0) {host A}; \node[g] (g1#1) at (2.0,0) {GW1}; \node[w] (w#1) at (3.95,0) {WAN}; \node[g] (g2#1) at (5.9,0) {GW2}; \node[h] (b#1) at (7.9,0) {host B}; \draw[link] (a#1)--(g1#1)--(w#1)--(g2#1)--(b#1);}
+ \newcommand{\mob}[1]{\node[h, fill=decc] (a#1) at (0,0) {mobile}; \node[w] (w#1) at (2.3,0) {Internet}; \node[g] (g2#1) at (4.6,0) {gateway}; \node[h] (b#1) at (7.0,0) {server}; \draw[link] (a#1)--(w#1)--(g2#1)--(b#1);}
+ \begin{scope} \node[ti] at (-0.8,1.2) {1. End-to-end security}; \site{1} \draw[tr] ([yshift=5mm]a1.north) -- ([yshift=5mm]b1.north); \end{scope}
+ \begin{scope}[xshift=10.2cm] \node[ti] at (-0.8,1.2) {2. Basic VPN (site-to-site)}; \site{2} \draw[tun] ([yshift=4mm]g12.north) -- ([yshift=4mm]g22.north); \end{scope}
+ \begin{scope}[yshift=-2.6cm] \node[ti] at (-0.8,1.35) {3. End-to-end + basic VPN}; \site{3} \draw[tr] ([yshift=5.5mm]a3.north) -- ([yshift=5.5mm]b3.north); \draw[tun] ([yshift=2.2mm]g13.north) -- ([yshift=2.2mm]g23.north); \end{scope}
+ \begin{scope}[yshift=-2.6cm, xshift=10.2cm] \node[ti] at (-0.8,1.35) {4. Secure gateway}; \mob{4} \draw[tun] ([yshift=4mm]a4.north) -- ([yshift=4mm]g24.north); \end{scope}
+ \begin{scope}[yshift=-5.2cm] \node[ti] at (-0.8,1.35) {5. Secure remote access}; \mob{5} \draw[tr] ([yshift=5.5mm]a5.north) -- ([yshift=5.5mm]b5.north); \draw[tun] ([yshift=2.2mm]a5.north) -- ([yshift=2.2mm]g25.north); \end{scope}
+ \begin{scope}[yshift=-5.2cm, xshift=10.2cm] \draw[tun] (-0.6,0.4)--(1.2,0.4); \node[note, anchor=west] at (1.4,0.4) {tunnel-mode SA (gateways, access control)}; \draw[tr] (-0.6,-0.2)--(1.2,-0.2); \node[note, anchor=west] at (1.4,-0.2) {transport-mode SA (host to host)}; \end{scope}
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,27 @@
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[r/.style={fld, font=\ttfamily\footnotesize, align=left, text width=62mm, inner xsep=4pt, minimum height=7mm, anchor=north west}, q/.style={box, font=\sffamily\footnotesize, text width=50mm, minimum height=12mm}, dn/.style={box, font=\sffamily\footnotesize, fill=decc, text width=41mm, minimum height=10mm}]
+ \node[zlabel, anchor=south west] at (0,0.05) {what arrives (from IP address 5.6.7.8)};
+ \node[r, fill=dmzc] (m) at (0,0) {MAIL FROM: x@mail.bank.it};
+ \node[r, fill=dmzc] (rc) at (0,-0.7) {RCPT TO: ann@example.org};
+ \node[r, fill=extc] (dk) at (0,-1.6) {DKIM-Signature: d=bank.it; s=sel;\\~~h=from:to:subject; b=...};
+ \node[r, fill=extc] (fr) at (0,-2.6) {From: x@bank.it};
+ \node[r] (bo) at (0,-3.3) {Subject, To, body ...};
+ \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, lc] (-0.12,-0.05) -- node[left=5pt, note, align=right]{envelope\\(not shown)} (-0.12,-1.35);
+ \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, lc] (-0.12,-1.65) -- node[left=5pt, note, align=right]{message} (-0.12,-3.95);
+ \node[note, text=badc, align=left, anchor=north west] at (0,-4.1) {the user sees only the \texttt{From}};
+ \node[q, draw=infoc] (spf) at (10.4,-0.35) {\textbf{SPF}: is 5.6.7.8 in the list of the domain of \texttt{MAIL FROM}?};
+ \node[q, draw=infoc] (dkim) at (10.4,-1.95) {\textbf{DKIM}: is the signature valid with the key of domain \texttt{d}?};
+ \node[q, draw=okc, fill=intc, minimum height=14mm] (dmarc) at (10.4,-3.75) {\textbf{DMARC}: did SPF or DKIM pass \emph{for a domain aligned with the} \texttt{From}?};
+ \node[dn] (d1) at (17.0,-0.35) {\texttt{mail.bank.it} TXT:\\\texttt{v=spf1 ip4:... -all}};
+ \node[dn] (d2) at (17.0,-1.95) {\texttt{sel.\_domainkey.bank.it}\\public key};
+ \node[dn] (d3) at (17.0,-3.75) {\texttt{\_dmarc.bank.it} TXT:\\\texttt{p=quarantine; rua=...}};
+ \node[zlabel] at (17.0,0.75) {in the DNS of the domain};
+ \draw[flow] (m.east) -- (spf.west); \draw[flow] (dk.east) -- (dkim.west); \draw[flow] (fr.east) -- (dmarc.west);
+ \draw[flow, dashed] (d1)--(spf); \draw[flow, dashed] (d2)--(dkim); \draw[flow, dashed] (d3)--(dmarc);
+ \draw[flow, okc] (dkim.south)--(dmarc.north); \draw[flow, okc] ([yshift=-4mm]spf.east) -- ++(0.35,0) |- ([yshift=4mm]dmarc.east);
+ \node[box, draw=okc, fill=okc!12, font=\sffamily\footnotesize] (ok) at (7.6,-5.6) {pass: normal delivery};
+ \node[box, draw=badc, fill=badc!10, font=\sffamily\footnotesize] (ko) at (14.1,-5.6) {fail: policy (none, quarantine, reject) + report to the domain};
+ \draw[flow, okc] ([xshift=-12mm]dmarc.south)--(ok.north); \draw[flow, badc] ([xshift=12mm]dmarc.south)--(ko.north);
+\end{tikzpicture}
+\end{document}

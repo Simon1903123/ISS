@@ -1,0 +1,24 @@
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[b/.style={box, align=left, inner sep=6pt, anchor=north, font=\sffamily\footnotesize}, h/.style={zlabel, font=\sffamily\small\bfseries}, qn/.style={note, align=center, font=\sffamily\footnotesize\itshape}]
+ % top row: the event
+ \node[b, fill=badc!9, draw=badc, text width=49mm] (at) at (0,0) {\textbf{The attacker builds the frame}\\[1pt]\textbullet~claims the highest plausible role\\\textbullet~announces what will happen\\\textbullet~sets the tone: secret, urgent\\\textbullet~uses the principles of influence};
+ \node[b, fill=dmzc, text width=27mm, align=center] (q) at (5.35,-0.35) {\textbf{request} $q$\\[1pt]what exactly\\is asked?};
+ \node[b, fill=extc, text width=56mm] (c) at (10.75,0) {\textbf{context} $C$ \textbf{of the recipient}\\[1pt]\textbullet~attributed position of the sender\\\textbullet~expectations (empirical, normative)\\\textbullet~social norms, procedures, pressure\\\textbullet~definition of the situation};
+ \node[b, fill=intc, text width=27mm, align=center] (a) at (16.25,-0.35) {\textbf{action} $a$\\[1pt]reply, disclosure,\\approval, transfer};
+ \draw[flow] (at.east|-q.west)--(q.west); \draw[flow] (q.east)--(c.west|-q.east); \draw[flow] (c.east|-a.west)--(a.west);
+ \draw[flow, badc, dashed] (at.north) -- ++(0,0.45) -| node[pos=0.25, above, note, text=badc]{the frame is prepared before the request arrives} (c.north);
+ % record brace
+ \draw[decorate, decoration={brace, amplitude=6pt, mirror}, thick, lc] (3.8,-2.75) -- node[below=7pt, h]{one record $R=(q,C,a)$ for each recipient and each moment} (17.8,-2.75);
+ % constants
+ \node[b, fill=decc, text width=49mm] (k) at (0,-3.35) {\textbf{Three constants (Hatfield)}\\[1pt]\textbullet~epistemic asymmetry: knows more\\\textbullet~technocratic dominance: uses it\\\textbullet~teleological replacement:\\\hphantom{\textbullet~}the attacker's goal becomes yours};
+ \node[b, text width=63mm] (m) at (7.0,-4.15) {\textbf{The analyst: three stages}\\[1pt]1.\ facts ~ 2.\ explanation ~ 3.\ recommendations\\\textbullet~nothing known later goes into $C$\\\textbullet~fact, interpretation or conjecture?};
+ \node[b, text width=60mm] (e) at (14.7,-4.15) {\textbf{Questions to keep apart}\\[1pt]\textbullet~source (who?) / request (what?) / mandate\\\textbullet~instruction / executed transfer $T(m,d)$\\\textbullet~stated purpose / intention / outcome};
+ % beyond the single request
+ \node[b, fill=dmzc, text width=49mm] (o) at (0,-6.75) {\textbf{The organisation}\\[1pt]\textbullet~map of actors, structure, agency\\\textbullet~codified / non-codified norms\\\textbullet~deviation, pattern, routine};
+ \node[b, fill=extc, text width=63mm] (t) at (7.0,-6.75) {\textbf{Trust in expert systems}\\[1pt]\textbullet~given by default, a condition for acting\\\textbullet~an attack can target money or data,\\\hphantom{\textbullet~}or the trust itself (terroristic)};
+ \node[b, text width=60mm] (x) at (14.7,-6.75) {\textbf{Taxonomy: three criteria}\\[1pt]\textbullet~channel: in person, at a distance\\\textbullet~target: phishing, spear, whaling\\\textbullet~technique: pretexting, baiting, \dots};
+ \draw[flow] (m.east|-e.west)--(e.west);
+ \draw[flow, dashed] (k.north)--(at.south);
+\end{tikzpicture}
+\end{document}

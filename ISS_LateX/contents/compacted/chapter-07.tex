@@ -1,0 +1,234 @@
+\begingroup
+\input{contents/compacted/style}
+\chapter{Security of network applications}
+
+Most network applications rely on \key{weak authentication}: username and password (snooping) or IP address (spoofing). Strong authentication (OTP, challenge-response) is not enough, because \key{the data remain vulnerable}: snooping, forging, shadow server and MITM, replay, filtering.
+
+\section{Where to put the protection}
+\begin{ctab}{Q{0.17}Q{0.4}Q{0.38}}
+ & \textbf{Channel security} & \textbf{Message (data) security}\\\midrule\endhead
+What & the two nodes negotiate algorithms, parameters, keys and build a secure channel & each piece of data goes in a secure container (PKCS\#7/CMS envelope, as in S/MIME)\\
+Protects & \key{everything that crosses the channel}, also bits that do not need it, \key{only during the transit} & only what the sender chooses, \key{also after the arrival}, stored\\
+Authentication & single or mutual & single (the sender)\\
+Non-repudiation & no & \key{yes}\\
+Applications & little or no change (OS or library) & must be modified\\
+Examples & TLS, SSH, IPsec; \ext{home banking on HTTPS} & S/MIME, PGP; \ext{signed e-mail or contract}\\
+\end{ctab}
+They can be \key{combined} (secure data in a secure channel), but the channel alone is often preferred, especially on the Web.
+
+\paragraph{Inside or outside the application?} Applications share the TCP/IP stack through the \emph{socket}. \key{Inside}: each application implements its own security: implementation errors, no guaranteed interoperability (once the solution, it forced customers to a single vendor). \key{Outside}: a common \key{``secure logical channel'' level} above the socket, playing the role of the session level that TCP/IP lacks: simpler development, fewer errors, optional for each application. It is the \key{de facto standard}.
+
+\paragraph{Secure channel protocols.} \key{TLS/SSL}: by far the most used. \key{SSH}: successful when the USA restricted the export of cryptography; as a generic channel, a niche product. \ext{For remote administration (shell, \texttt{scp}, \texttt{sftp}, Git) it is the standard: SSH-2, RFC 4251--4254, port 22; trust on first use of the server key instead of certificates.} \key{PCT}: Microsoft's alternative to SSL, never popular, removed.
+
+\section{TLS (Transport Layer Security)}
+Born as \key{SSL} (Secure Socket Layer) at Netscape for e-commerce. A secure transport channel at session level with:
+\begin{itemize}
+\item \key{peer authentication} when the channel is opened: server mandatory, client optional; with keys, no password;
+\item \key{message confidentiality}: optional;
+\item \key{message authentication and integrity}: mandatory;
+\item \key{protection against replay and filtering}.
+\end{itemize}
+Any TCP-based protocol can use it (HTTP, SMTP, NNTP, FTP, TELNET): the reason of its success.
+\begin{ctab}{Q{0.21}Q{0.75}}
+\textbf{Version} & \textbf{Status}\\\midrule\endhead
+SSL-2, SSL-3 & \ext{1995, 1996; prohibited by RFC 6176 and RFC 7568}\\
+TLS-1.0, TLS-1.1 & deprecated, insecure. \ext{1999, 2006; RFC 8996 (2021)}\\
+\key{TLS-1.2} & the minimum acceptable. \ext{RFC 5246 (2008), secure with modern cipher suites}\\
+\key{TLS-1.3} & the best. \ext{RFC 8446 (2018), a deep redesign}\\
+\end{ctab}
+\key{Official TCP ports (plain version in brackets)}: https 443 (80); smtps/submissions 465 (25, submission 587); nntps 563 (119); ldaps 636 (389); ftps-data 989, ftps 990 (20, 21); telnets 992 (23); imaps 993 (143); ircs 994 (194); pop3s 995 (110).
+
+\ext{A \key{cipher suite} is the negotiated set of algorithms. Example: \texttt{TLS\_ECDHE\_\allowbreak RSA\_\allowbreak WITH\_\allowbreak AES\_\allowbreak 128\_\allowbreak GCM\_SHA256} = ECDHE key exchange, RSA signature, AES-128 in GCM mode, SHA-256 for key derivation. An \key{extension} is an optional field of the hello messages, which adds features without changing the protocol.}
+
+\subsection{Security properties, one by one}
+\paragraph{Peer authentication.} The \key{server} sends its public key (X.509 certificate) \emph{and} answers an \key{implicit asymmetric challenge}: only the owner of the private key can decrypt the pre-master secret. The \key{client} (optional, few users have a certificate) sends its certificate and answers an \key{explicit challenge} with a signature. If authentication fails, the channel is not opened.
+\ext{The name in the URL must be in \texttt{subjectAltName} (the Common Name is no longer used), the chain must reach a trusted CA, the certificate be in its validity period and not revoked. Maximum validity: 200 days from March 2026, 100 from March 2027, 47 from March 2029, hence automatic renewal (ACME, Let's Encrypt).}
+
+\paragraph{Data authentication and integrity.} A \key{keyed digest} (SHA-1 or better) and an \key{implicit message identifier} against replay and cancellation. TCP already handles lost, duplicated and reordered segments, so after \texttt{id=1} a second \texttt{id=1} is a \emph{replay} and \texttt{id=3} means a \emph{deleted} message: no innocent explanation.
+
+\paragraph{Confidentiality (optional).} The client generates a \key{session key} for symmetric encryption (RC4, 3DES, IDEA, AES, \ldots), exchanged with RSA, Diffie-Hellman or Fortezza-KEA (a DH variant once used by the US military). From TLS-1.2 also \key{AEAD}. \ext{RC4 is prohibited (RFC 7465); 3DES and IDEA are obsolete (64-bit blocks, Sweet32). TLS 1.2 today: only ECDHE with AES-GCM or ChaCha20-Poly1305. TLS 1.3: five suites, all AEAD (\texttt{TLS\_AES\_128\_GCM\_SHA256}, \ldots), key exchange negotiated apart.}
+
+\subsection{Handshake}
+\begin{enumerate}
+\item The browser asks for a secure channel and declares its algorithms.
+\item The server chooses. \key{TLS is a negotiation protocol}: without a common algorithm the connection fails.
+\item The server sends its \key{certificate}, which must contain the name in the URL. (3bis) The client sends the \key{pre-master secret} encrypted with the server's public key: the implicit challenge. A server that cannot decrypt it cannot compute the keys.
+\item Optional: the server asks for the client's certificate; (4bis) explicit challenge, answered with a signature.
+\item Both sides \key{derive the keys}.
+\item The secure channel is established.
+\end{enumerate}
+\ext{The \texttt{Finished} messages, first ones protected with the new keys, contain a MAC of the whole handshake: if somebody removed the strongest algorithms from the list, the values differ and the channel is closed. With ephemeral DH the server sends signed DH parameters in \texttt{ServerKeyExchange}, the client its value in \texttt{ClientKeyExchange}.}
+\cfig[1]{images/compacted/c07-tls12-13.png}{The full TLS 1.2 handshake (two round trips) and the TLS 1.3 handshake (one round trip). Green: encrypted.}
+
+\subsection{Architecture and record protocol}
+Above IP and a reliable transport (TCP), the \key{record protocol} carries four contents (record type in brackets): \key{change cipher spec} (20), from now on the negotiated algorithms and keys are used; \key{alert} (21), errors such as a wrong MAC, or end of the communication; \key{handshake} (22); \key{application data} (23), e.g. HTTP. \ext{The closing alert \texttt{close\_notify} is protected: without it, a forged TCP FIN would cut the data unnoticed (\emph{truncation} attack).}
+\begin{enumerate}
+\item \key{Fragment} the data (at most $2^{14}$ bytes = 16 KB).
+\item \key{Compress}, no longer used. \ext{CRIME (2012): if a secret and attacker's data are compressed together, a right guess gives a shorter record, and the secret is found one character at a time; BREACH does it on HTTP compression. Removed in TLS 1.3.}
+\item Compute the \key{MAC} (authentication, integrity).
+\item Add the \key{padding}, for block ciphers.
+\item \key{Encrypt} compressed data + MAC + padding.
+\item Prepend the \key{header}, 5 bytes: \texttt{type} (uint8), \texttt{version} (uint16: major, minor), \texttt{length} (uint16: $\le 2^{14}$, or $\le 2^{14}+1024$ if compressed; \ext{$\le 2^{14}+2048$ once protected}).
+\end{enumerate}
+Version codes: SSL 3.0 = 3,0; TLS 1.0 = 3,1; TLS 1.1 = 3,2; TLS 1.2 = 3,3. \ext{TLS 1.3 keeps 3,3 in the record, because old middleboxes block unknown values, and negotiates the real version in the extension \texttt{supported\_versions}.}
+
+\paragraph{MAC computation} (everything is protected):
+{\footnotesize\begin{verbatim}
+MAC = message_digest(key, seq_number || type || version || length || fragment)
+\end{verbatim}}
+\begin{itemize}
+\item \texttt{message\_digest}: an HMAC with the hash of the cipher suite.
+\item \texttt{key}: \key{different for each direction}, or a record could be sent back to its sender (reflection attack).
+\item \texttt{seq\_number}: 64 bits, \key{never transmitted}, computed by both sides. At its maximum value the channel must be closed and reopened.
+\end{itemize}
+\paragraph{Authenticate-then-encrypt.} Classic TLS: MAC on the data, then padding, then encryption with an IV (for CBC) and a key different from the MAC key. \ext{The receiver must decrypt before checking: if it reacts differently to a wrong padding and to a wrong MAC, it is a \emph{padding oracle} and data are decrypted byte by byte (POODLE 2014 on SSL 3.0, Lucky Thirteen 2013, timing). Fixes: \emph{encrypt-then-MAC} (RFC 7366), or \key{AEAD}, the only choice in TLS 1.3.}
+\cfig[0.72]{images/chapter7/ch7-record-protocol.png}{TLS record protocol (authenticate-then-encrypt).}
+
+\subsection{Sessions, connections, keys}
+A web page opens and closes many channels (page, images, music), and a full handshake for each is heavy (public-key operations). The server can assign a \key{session-id} to a negotiated set of algorithms and keys: the client sends it in its first message and, if the server accepts, the negotiation is skipped (\emph{abbreviated handshake}). The server may refuse, always or after some time, and must limit how long it keeps them (memory). A sniffed session-id is useless without the master secret.
+\begin{itemize}
+\item \key{TLS session}: logical association created by the handshake; set of cryptographic parameters; shared by one or more connections (1:N).
+\item \key{TLS connection}: transient channel, associated with one session (1:1).
+\end{itemize}
+\begin{ctab}{Q{0.2}Q{0.24}Q{0.51}}
+\textbf{Secret} & \textbf{Created} & \textbf{From}\\\midrule\endhead
+Pre-master secret & at the full handshake & chosen by the client (RSA) or computed by both (DH)\\
+\key{Master secret} & once per session, \key{the only persistent element} & pre-master + client random + server random (TLS PRF); \ext{48 bytes}\\
+Connection keys & at each connection & master secret + \key{new} randoms: MAC keys, encryption keys, IVs, one set per direction\\
+\end{ctab}
+
+\cfig[0.76]{images/chapter7/ch7-key-derivation.png}{Secrets of a session and keys of its connections.}
+The randoms travel in clear: \ext{without them two connections would have the same keys and records could be replayed (the sequence number restarts from zero).}
+\ext{\key{Session tickets} (RFC 5077): the state, encrypted by the server, is kept by the client: good for load balancers. TLS 1.3 uses pre-shared keys (PSK) of a previous session and allows \key{0-RTT} data, not protected from replay, so only for repeatable requests. HTTP/1.1 persistent connections also reduce the handshakes.}
+
+\subsection{Perfect forward secrecy (PFS)}
+If the same long-term key is used for authentication and for key exchange, who records the traffic and later gets the private key decrypts everything, past, present and future. With \key{PFS} the past stays confidential. Conditions: the encryption key is \key{different from the authentication key} \emph{and} \key{different for each session} (one-time).
+
+\key{Ephemeral mechanisms}: a key exchange key generated on the fly, \key{signed} with the long-term private key (a CA would be too slow, often offline). DH is suited, new values are fast; RSA is slow (large primes), so an ephemeral RSA key is reused, typically for 10--100 sessions. A stolen temporary key reveals only its own traffic; a stolen long-term key is an \key{authentication problem}, not a confidentiality one for the past. Today: \key{ECDHE}.
+\ext{In TLS 1.3 always (except PSK resumption without DH). ``Record now, decrypt later'' also applies to quantum computers: Chrome 131 and Firefox 132 use the hybrid \texttt{X25519MLKEM768} (X25519 + ML-KEM), safe if at least one holds; TLS 1.3 only.}
+\cfig[0.72]{images/chapter7/ch7-pfs.png}{What a stolen server key reveals, without and with PFS.}
+
+\subsection{Virtual servers, SNI and ALPN}
+Many names share one IP address (IPv4 shortage). HTTP/1.1 has the \texttt{Host} header, but with HTTPS the certificate must be sent \key{before} HTTP starts, and its name must match the URL. Solutions:
+\begin{itemize}
+\item \key{wildcard certificate} (\texttt{CN=*.myweb.it}): shared private key, uneven browser support. \ext{Matches one level only.}
+\item \key{\texttt{subjectAltName}} with the list of servers: shared key, to be reissued at each change;
+\item \key{SNI} (Server Name Indication, RFC 4366, \ext{now 6066}): extension of the \texttt{ClientHello} with the wanted name. The best; limited support at first, \ext{universal today. The name travels in clear: Encrypted Client Hello (ECH, RFC 9849, March 2026) encrypts it with a server key taken from the DNS.}
+\end{itemize}
+\key{ALPN} (Application-Layer Protocol Negotiation, RFC 7301): the client lists the application protocols in the \texttt{ClientHello}, the server selects one in the \texttt{ServerHello}: no additional round trip, no failed attempts. Values: \texttt{http/1.0}, \texttt{http/1.1}, \texttt{h2} (HTTP/2 over TLS), \texttt{h3}. Crucial for HTTP/2, which Chrome and Firefox support \key{only over TLS}, and for HTTP/3 over QUIC; useful with different certificates for different protocols.
+\ext{QUIC (RFC 9000) is a transport over UDP with TLS 1.3 inside, HTTP/3 (RFC 9114) runs on it. \texttt{h2c} is HTTP/2 in clear, never negotiated in TLS.}
+\cfig[1]{images/compacted/c07-https-visit.png}{One HTTPS visit from the top to the bottom: which mechanism acts at which moment, and against what.}
+
+\subsection{Downgrade attack and TLS\_FALLBACK\_SCSV}
+The client offers its highest version, the server answers with the highest common one: \texttt{3,3} / \texttt{3,3} (TLS 1.2), or \texttt{3,3} / \texttt{3,2} (fallback to 1.1). But some servers \key{close the connection} instead of answering, so clients retry with lower versions. The attacker closes the connection (or sends fake answers) until a vulnerable version is reached (SSL 3) and then attacks it (POODLE). Network errors may cause the same.
+
+\key{SCSV} (Signalling Cipher Suite Value, RFC 7507): a fake cipher suite, \texttt{TLS\_FALLBACK\_SCSV}, that the client \emph{should} add as the last one when it is falling back. A server that supports a higher version \emph{must} answer with the fatal alert \texttt{inappropriate\_fallback}; the client should retry with its highest version. Many servers do not support it, but most now answer correctly, so browsers disabled the insecure fallback (Firefox 2015, Chrome 2016).
+\ext{TLS 1.3: a server asked for 1.2 or lower writes ``DOWNGRD'' + 1 byte at the end of its signed random; a 1.3 client that sees it aborts.}
+
+
+\cfig[0.8]{images/chapter7/ch7-downgrade.png}{The downgrade attack, and how TLS\_FALLBACK\_SCSV stops it.}
+\ext{\key{TLS 1.3 in short}: one round trip (the DH value is already in the \texttt{ClientHello}); always ephemeral (EC)DHE; only AEAD; everything after the \texttt{ServerHello} encrypted, certificate included; no compression, renegotiation, static RSA; HKDF key schedule, formally analyzed.}
+
+\subsection{DTLS (Datagram TLS, RFC 4347)}
+TLS needs a reliable transport; DTLS adapts it to datagrams (UDP), but the properties are not exactly the same, since datagrams are lost, duplicated, reordered. \ext{Explicit sequence number, anti-replay window as in IPsec, handshake retransmitted by timer, cookie against DoS with spoofed addresses. Versions 1.0, 1.2 (RFC 6347), 1.3 (RFC 9147). Used by WebRTC, VPNs, CoAP.} It competes with IPsec and application security. Example, \key{SIP} (Session Initiation Protocol, VoIP): \emph{IPsec} (SIP usually runs over UDP), \emph{TLS} (only SIP over TCP), \emph{DTLS} (only over UDP), \emph{secure SIP} (application level). Often the easiest to deploy wins.
+
+\section{HTTP security}
+HTTP/1.0: \key{address-based} access control (useless, IP spoofing) and \key{password-based} (Basic). HTTP/1.1 adds \key{digest}, a symmetric challenge-response. RFC 2617 documents both \ext{(now RFC 7617 Basic, RFC 7616 Digest with SHA-256, framework in RFC 9110)}. HTTP assumes a secure channel below.
+\begin{enumerate}
+\item The client asks for the page; the server answers \texttt{401 Unauthorized}, keeps the channel open and adds \texttt{WWW-Authenticate} with the scheme and the \key{realm} (name of the protected area, shown in the pop-up).
+\item The browser asks for user and password, and repeats the request with the header \texttt{Authorization}. The server checks and sends the page.
+\end{enumerate}
+\begin{ctab}{Q{0.15}Q{0.35}Q{0.46}}
+ & \textbf{Basic} & \textbf{Digest}\\\midrule\endhead
+Sent & \texttt{user:password} in \key{Base64}: an encoding, decoded without any key & \texttt{response = md5(HA1:nonce:HA2)}, with \texttt{HA1 = md5(user:realm:pwd)}, \texttt{HA2 = md5(method:URI)}\\
+Password & travels, \ext{in every request to the realm} & never travels\\
+Replay & trivial & prevented by the server \key{nonce}\\
+Other fields & & \texttt{opaque}, sent back unchanged: state from the authentication server to the content server (e.g. a SAML token)\\
+Limits & only inside TLS \ext{(still common for APIs)} & \ext{server not authenticated, offline dictionary on MD5, the stored HA1 is password-equivalent. RFC 2617 adds \texttt{qop}, \texttt{cnonce}, \texttt{nc}. Little used today: forms over HTTPS, OAuth 2.0, OpenID Connect}\\
+\end{ctab}
+Digest was first in RFC 2069 (obsolete, basis of RFC 2617).
+
+\subsection{HTTP and TLS}
+\begin{ctab}{Q{0.15}Q{0.4}Q{0.41}}
+ & \textbf{TLS then HTTP} (RFC 2818) & \textbf{HTTP then TLS} (RFC 2817)\\\midrule\endhead
+How & TCP, then TLS, then HTTP; port 443 & one port (80), starts in clear, then \texttt{Upgrade: TLS/1.0}\\
+Applications & nothing to do, TLS managed by system or network managers, always active & the developer activates it only when needed, and is responsible\\
+Firewall & tells protected (443) from unprotected (80) & cannot distinguish\\
+IDS & sees nothing & sees the first part and the moment of the switch\\
+In practice & \ext{universal (now in RFC 9110)} & \ext{never adopted by browsers}\\
+\end{ctab}
+The same choice exists for many protocols. \ext{E-mail uses \texttt{STARTTLS} on 25, 587, 143, 110; risk: \key{STARTTLS stripping}, the offer is removed by an active attacker and the client goes on in clear. RFC 8314 recommends implicit TLS (465, 993, 995).}
+
+\subsection{Authenticate as early as possible}
+TLS client authentication identifies the user \key{without password}, and some web servers map the certificate identity to the users of the HTTP service or of the OS, and to the application. \key{The earlier the access control, the smaller the attack surface}:
+\begin{ctab}{Q{0.29}Q{0.67}}
+\textbf{Where} & \textbf{What an unauthenticated attacker can reach}\\\midrule\endhead
+\key{TLS client authentication} & only the TLS library (small)\\
+\key{HTTP basic / digest} & TLS library + HTTP server (large, more bugs)\\
+\key{Application form} & TLS library + HTTP server + application pages (ASP, PHP, JSP)\\
+\end{ctab}
+\cfig[0.7]{images/chapter7/ch7-attack-surface.png}{The earlier the authentication, the smaller the attack surface.}
+\paragraph{Forms with user and password.} Technically what counts is the URL of the \texttt{action} (\texttt{<form action="https://\ldots/login.php">}), not the page. But if the page itself is not protected, a fake page with another action is \key{phishing}, and few users can check: without HTTPS the site is not authenticated. \ext{Browsers now mark such pages ``Not secure'' and block mixed content: use HTTPS for the whole site.}
+
+\subsection{HSTS (HTTP Strict Transport Security, RFC 6797)}
+Header with which the server requires \key{only HTTPS} from the user agent:
+{\footnotesize\begin{verbatim}
+Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+curl -s -I https://www.paypal.com/ | grep -i strict       (to see who uses it)
+\end{verbatim}}
+\begin{itemize}
+\item Prevents the downgrade from HTTPS to HTTP and cookie hijacking. \ext{Stops \key{SSL stripping} (Marlinspike, 2009): the MITM speaks HTTP with the user and HTTPS with the bank, no certificate error appears.}
+\item Valid only in HTTPS responses; \texttt{max-age} in seconds, renewed at every access; subdomains recommended.
+\item \key{Preload}: browsers know the domain in advance (list kept by Google, \texttt{hstspreload.\allowbreak org}). \ext{Closes the last gap, the first visit; requires at least one year, subdomains, redirect.} Risk: if HTTPS fails there is no fallback.
+\end{itemize}
+
+\subsection{HPKP (HTTP Public Key Pinning, RFC 7469)}
+Against \key{valid certificates issued by CAs that were tricked}. The site sends the hashes of its public keys, the browser stores them (\key{TOFU}, Trust On First Use) and refuses other keys. At least one backup key; risky if a key is lost or must be changed.
+{\footnotesize\begin{verbatim}
+Public-Key-Pins: pin-sha256="<base64>"; pin-sha256="<base64>"; max-age=<seconds>
+     [; includeSubDomains] [; report-uri="<URI>"]
+Public-Key-Pins-Report-Only: (same syntax)
+\end{verbatim}}
+\emph{Enforcing}: the connection is closed; \emph{report-only}: it continues and the violation is reported to the URI. \ext{Obsolete: lost keys made the site unreachable (``HPKP suicide''), attackers could pin their own (``hostile pinning''); removed by Chrome 72 (2019) and Firefox 72 (2020). Replaced by \key{Certificate Transparency}: every certificate goes in public append-only logs that the domain owner can monitor. Apps can still pin keys in their code.}
+
+\section{E-payment systems}
+Failed: \key{digital cash} (DigiCash; technical and political problems) and \key{dedicated protocols} (SET, Secure Electronic Transactions; technical and organizational). Today: \key{the card number over a TLS channel}. This does not prevent fraud: for VISA Europe, Internet was about 2\% of the transactions but 50\% of the fraud attempts. Internet is not where cards are stolen, but \key{where stolen cards are easiest to use}; and the server may be untrusted.
+
+\paragraph{Architecture} (cardholder with a credit card and a browser with TLS):
+\begin{enumerate}
+\item The cardholder fills the basket and places the order at the \key{merchant}, which does not ask for the card but redirects to a \key{payment gateway}.
+\item The gateway receives the card data on its own TLS channel and acts as a \key{virtual POS} (Point Of Sale): it generates a transaction for the \key{payment network}, which checks the card.
+\item The gateway confirms to the merchant, which fulfils the order.
+\end{enumerate}
+The real security level is the one \key{negotiated} between browser and gateway. The \key{gateway knows everything} (payment and goods, so it could profile the user), the \key{merchant only the goods}.
+\cfig[0.56]{images/chapter7/ch7-payment.png}{The most common architecture for credit card payments.}
+\ext{Knowing the card data is still enough to pay, hence \key{3-D Secure} (EMV 3DS): the issuing bank authenticates the cardholder (OTP, app) and takes the liability from the merchant. PSD2 (EU, 2019--2021) requires \key{SCA}, Strong Customer Authentication: two factors among knowledge, possession, inherence; confirmed by PSD3 and the PSR. \emph{Tokenization} (Apple Pay, Google Pay): a token instead of the number.}
+
+\subsection{PCI DSS (Payment Card Industry Data Security Standard)}
+Required by all card issuers to whoever handles card data; very detailed and technical compared with other standards (e.g. HIPAA, Health Insurance Portability and Accountability Act), so most companies rely on a gateway (exception: Amazon).
+Versions: v2.0 Oct 2010; v3.0 Nov 2013; v3.1 Apr 2015 (no SSL or old TLS); v3.2 Apr 2016 (MFA, tests, architecture description); v3.2.1 May 2018. \ext{v4.0 Mar 2022; \key{v4.0.1} Jun 2024, the only valid one. Mandatory since 31 March 2025: MFA for all non-console access to cardholder data, passwords of at least 12 characters, control of the scripts in payment pages (e-skimming).}
+\begin{ctab}{Q{0.23}Q{0.73}}
+\textbf{Goal} & \textbf{Requirements} (\ext{titles made technology-neutral in v4})\\\midrule\endhead
+Secure network & \key{1} firewall (\ext{network security controls}); \key{2} no default passwords and parameters\\
+Cardholders' data & \key{3} protect stored data (encryption or strong access control, to be demonstrated); \key{4} encrypt on open, public networks\\
+Vulnerability management & \key{5} updated antivirus (\ext{anti-malware}); \key{6} develop and maintain secure systems and applications\\
+Strong access control & \key{7} need to know; \key{8} unique ID for each user; \key{9} restrict physical access\\
+Monitoring and testing & \key{10} track all accesses, secure logs; \key{11} periodic tests of systems and procedures\\
+Security policy & \key{12} adopt a security policy: a plan, not reactions after attacks\\
+\end{ctab}
+
+\cpneed{22\baselineskip}\section{Key distinctions}
+\begin{ctab}{Q{0.31}Q{0.65}}
+\textbf{Pair} & \textbf{Difference}\\\midrule\endhead
+Channel / message security & protection in transit / attached to the data, with non-repudiation\\
+Implicit / explicit challenge & server decrypts the pre-master secret / client signs\\
+Handshake / record protocol & negotiates / transports protected data, handshake included\\
+Static RSA key / ephemeral key & theft reveals the past / reveals nothing of the past\\
+Authenticate-then-encrypt / encrypt-then-MAC & decrypt before checking (padding oracle) / reject before decrypting\\
+SNI / ALPN & which server / which application protocol\\
+Wildcard / \texttt{subjectAltName} & all names of one level / explicit list of names\\
+TLS / DTLS & over TCP, implicit number / over UDP, explicit number and window\\
+HSTS / HPKP & only HTTPS (in use) / only these keys (abandoned)\\
+Merchant / payment gateway & knows only the goods / knows goods and card, is the virtual POS\\
+\end{ctab}
+\endgroup

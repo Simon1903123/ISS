@@ -1,0 +1,20 @@
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[a/.style={fld, font=\sffamily\footnotesize, align=center, minimum height=10.5mm}, h/.style={fld, font=\sffamily\small\bfseries, fill=lc!12, minimum height=7mm}]
+ \def\row#1#2#3#4#5#6{
+  \node[numc] at (-2.6,#1) {#2};
+  \node[a, fill=#3, text width=34mm] at (0,#1) {#4};
+  \node[a, text width=66mm] at (5.45,#1) {#5};
+  \node[a, text width=62mm, text=badc] at (12.3,#1) {#6};}
+ \node[h, text width=34mm] at (0,0) {Moment}; \node[h, text width=66mm] at (5.45,0) {Mechanism}; \node[h, text width=62mm] at (12.3,0) {What it is against};
+ \row{-0.88}{1}{decc}{before connecting}{\textbf{HSTS} (stored or preloaded): \texttt{http} becomes \texttt{https}}{SSL stripping, cookie hijacking}
+ \row{-1.93}{2}{extc}{ClientHello}{\textbf{SNI}: which server; \textbf{ALPN}: which protocol\\\textbf{SCSV}: ``I am falling back''}{wrong certificate, extra round trips,\\downgrade attack}
+ \row{-2.98}{3}{extc}{certificate}{name in \texttt{subjectAltName}, chain, validity, revocation\\Certificate Transparency (once \textbf{HPKP})}{shadow server,\\certificates of a tricked CA}
+ \row{-4.03}{4}{extc}{key exchange}{\textbf{ECDHE} signed by the server;\\new random values at each connection}{theft of the private key (PFS),\\replay between connections}
+ \row{-5.08}{5}{extc}{records}{MAC with implicit sequence number,\\one key per direction, AEAD}{forging, replay, deletion, reflection,\\padding oracle}
+ \row{-6.13}{6}{intc}{HTTP request}{\texttt{Host} header; \textbf{basic}, \textbf{digest} or form,\\better TLS client authentication}{unauthorized users\\(the earlier, the smaller the attack surface)}
+ \row{-7.18}{7}{intc}{payment}{redirect to the \textbf{payment gateway}, 3-D Secure}{card data at the merchant, stolen cards}
+ \draw[flow, -{Stealth[length=2.6mm]}] (-3.25,-0.5) -- node[rotate=90, above, font=\sffamily\footnotesize]{time} (-3.25,-7.6);
+ \draw[decorate, decoration={brace, amplitude=4pt}, draw=lc, thick] (15.75,-1.42) -- node[right=5pt, font=\sffamily\small\bfseries]{TLS} (15.75,-5.6);
+\end{tikzpicture}
+\end{document}
